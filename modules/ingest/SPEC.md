@@ -15,26 +15,26 @@ MQTT to DB: idempotent writes, tag-to-cow mapping, the identity resolver and bin
 
 ## Acceptance criteria
 
-- [ ] Replaying the same messages twice produces no duplicate rows.
-- [ ] Invalid messages are rejected, counted and logged, never written.
-- [ ] A tag read at reader R binds to a track only when exactly one track is inside R's ROI within ±2 s; otherwise `id_method = 'unresolved'`.
-- [ ] Three missed heartbeats (or a last-will) open a `data_gap`; the next heartbeat closes it.
-- [ ] Body temperature outside 35–42 °C is stored with `plausible = false`.
+- [x] Replaying the same messages twice produces no duplicate rows.
+- [x] Invalid messages are rejected, counted and logged, never written.
+- [x] A tag read at reader R binds to a track only when exactly one track is inside R's ROI within ±2 s; otherwise `id_method = 'unresolved'`.
+- [x] Three missed heartbeats (or a last-will) open a `data_gap`; the next heartbeat closes it.
+- [x] Body temperature outside 35–42 °C is stored with `plausible = false`.
 
 ## Task checklist
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) Subscribe to the v1 wildcards; validate with `barn_contracts.validate`; dead-letter counter
-- [ ] (Must) Idempotent inserts (`ON CONFLICT DO NOTHING`) for every time-series table
-- [ ] (Must) Tag-to-cow resolution via `cfg_v_tag_cow` (validity dates); unknown tags stored with `cow_id` null
-- [ ] (Must) Identity binding rule (brief 3.3) writing `cow_id`, `id_method`, `id_confidence` on `track_obs`
-- [ ] (Must) Heartbeat / last-will tracking and `data_gap` open/close
-- [ ] (Must) Late data accepted by event time; device clock skew flagged over a few seconds
-- [ ] (Must) Shadow observations stored with `shadow = true`
-- [ ] (Should) Wearable-to-cow mapping via `cfg_v_device_cow`; plausibility flags
-- [ ] (Should) Publish own `system.health.v1` (`ingest`) with lag and reject counters
-- [ ] (Should) Confidence decay with time since binding and occlusion
+- [x] (Must) Subscribe to the v1 wildcards; validate with `barn_contracts.validate`; dead-letter counter — `mqtt_runner.py`, `validation.py`
+- [x] (Must) Idempotent inserts (`ON CONFLICT DO NOTHING`) for every time-series table — `repository.py` (sim_truth: in-memory filter, see gaps)
+- [x] (Must) Tag-to-cow resolution via `cfg_v_tag_cow` (validity dates); unknown tags stored with `cow_id` null — `identity.py`
+- [x] (Must) Identity binding rule (brief 3.3) writing `cow_id`, `id_method`, `id_confidence` on `track_obs` — `binding.py`
+- [x] (Must) Heartbeat / last-will tracking and `data_gap` open/close — `monitor.py`
+- [x] (Must) Late data accepted by event time; device clock skew flagged over a few seconds — `pipeline.py`, `monitor.py`
+- [x] (Must) Shadow observations stored with `shadow = true`
+- [x] (Should) Wearable-to-cow mapping via `cfg_v_device_cow`; plausibility flags — `identity.py`, `plausibility.py`
+- [x] (Should) Publish own `system.health.v1` (`ingest`) with lag and reject counters — `Ingestor.health()`
+- [x] (Should) Confidence decay with time since binding and occlusion — time decay only; occlusion not modelled yet
 - [ ] (Cut) Visual re-identification extending bindings (pilot, after accuracy is proven)
 
 ## Standalone dev mode
@@ -50,13 +50,21 @@ Unit tests replay `contracts/examples` and `barn_testkit.streams` through `FakeB
 
 ## Handoff checklist
 
-- [ ] `make test MODULE=ingest` and `make lint` green
-- [ ] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
-- [ ] README (maturity badge) and this SPEC (task checklist) updated
-- [ ] Fixtures committed under `fixtures/`
-- [ ] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
-- [ ] Known gaps listed below
+- [x] `make test MODULE=ingest` and `make lint` green
+- [x] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
+- [x] README (maturity badge) and this SPEC (task checklist) updated
+- [x] Fixtures committed under `fixtures/`
+- [x] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
+- [x] Known gaps listed below
 
 ### Known gaps
 
-- Skeleton only: no business logic yet.
+- **Backfill over MQTT drops data** with the current broker config (20 in flight, 10 000 queued per client): use `--replay`, or raise `max_inflight_messages` in `modules/infra/mosquitto/mosquitto.conf` (infra owner).
+- **`sim_truth` has no unique key** in the DB contract and `barn_ingest` may not read it, so redelivery is filtered in memory only; a restart during redelivery can store a repeat. A contract PR could add a unique key.
+- **Crash window:** a `kill -9` loses up to `HOLD_S` (5 s) of camera frames held for the binding window; all other messages are at-least-once.
+- **Frames more than `HOLD_S − BIND_WINDOW_S` (3 s) before a read** are already written when the read binds their track, so they stay unresolved.
+- **Clock skew** is flagged from `clock_skew_ms` in heartbeats and from messages dated ahead of arrival (live). A clock running behind cannot be told apart from late data, and replays have no arrival time to compare.
+- **Identity confidence** decays with time only; occlusion is not used yet.
+- **Replay does not infer silence** by default (`--judge-silence` to enable): the simulator backfill sends status changes, not heartbeats.
+- **Gap reason keys** (`gap.reason.*`) need English and Arabic strings in `modules/web` (only `gap.reason.unknown` exists today).
+- The simulator sends its start announcement and first heartbeat with the same `ts`; ingest stores one, by design.
