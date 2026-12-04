@@ -1,0 +1,189 @@
+# Dev and edge stack. Shared infra starts by default; each module has its own profile.
+#   make up                                   # mosquitto + postgres (+ migrations)
+#   docker compose --profile api up -d        # add one module
+#   docker compose --profile video up -d      # go2rtc with a looped video as fake camera
+#   docker compose --profile ollama up -d     # local LLM for agents
+# All credentials come from .env (copy .env.example). Ports bind to 127.0.0.1 only.
+name: barn
+
+x-db-url: &db-url postgres://${POSTGRES_USER:?set in .env}:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/${POSTGRES_DB:?set in .env}?sslmode=disable
+
+x-module: &module
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment: &module-env
+    SITE_ID: ${SITE_ID:-site-dev}
+    DATABASE_URL: *db-url
+    MQTT_HOST: mosquitto
+    MQTT_PORT: "1883"
+    MQTT_USERNAME: ${MQTT_USERNAME:?set in .env}
+    MQTT_PASSWORD: ${MQTT_PASSWORD:?set in .env}
+  depends_on:
+    db-migrate:
+      condition: service_completed_successfully
+    mosquitto:
+      condition: service_healthy
+
+services:
+  # ------------------------------------------------------------- shared infra
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    entrypoint: ["/usr/local/bin/barn-entrypoint.sh"]
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:?set in .env}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?set in .env}
+    volumes:
+      - ./modules/infra/mosquitto/mosquitto.conf:/etc/barn/mosquitto.conf:ro
+      - ./modules/infra/mosquitto/docker-entrypoint.sh:/usr/local/bin/barn-entrypoint.sh:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -u \"$$MQTT_USERNAME\" -P \"$$MQTT_PASSWORD\" -t '$$SYS/broker/uptime' -C 1 -W 3"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: timescale/timescaledb:latest-pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      TZ: UTC
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db-migrate:
+    build:
+      context: .
+      dockerfile: modules/db/Dockerfile
+    environment:
+      DATABASE_URL: *db-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  go2rtc:
+    profiles: [video, edge]
+    image: alexxit/go2rtc:latest
+    restart: unless-stopped
+    volumes:
+      - ./modules/infra/go2rtc/go2rtc.yaml:/config/go2rtc.yaml:ro
+      - ./modules/infra/media:/media:ro
+    ports:
+      - "127.0.0.1:${GO2RTC_API_PORT:-1984}:1984"
+      - "127.0.0.1:${GO2RTC_RTSP_PORT:-8554}:8554"
+
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+
+  caddy:
+    profiles: [edge]
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      BARN_HOSTNAME: ${BARN_HOSTNAME:-barn.local}
+    volumes:
+      - ./modules/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "443:443"
+    depends_on: [api, web]
+
+  # ------------------------------------------------------------- modules (one profile each)
+  simulator:
+    <<: *module
+    profiles: [simulator, demo]
+    build: { context: ., dockerfile: modules/simulator/Dockerfile }
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+  ingest:
+    <<: *module
+    profiles: [ingest, demo, edge]
+    build: { context: ., dockerfile: modules/ingest/Dockerfile }
+
+  detection:
+    <<: *module
+    profiles: [detection, demo, edge]
+    build: { context: ., dockerfile: modules/detection/Dockerfile }
+
+  api:
+    <<: *module
+    profiles: [api, demo, edge]
+    build: { context: ., dockerfile: modules/api/Dockerfile }
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    profiles: [web, demo, edge]
+    build: { context: ., dockerfile: modules/web/Dockerfile }
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+
+  vision:
+    <<: *module
+    profiles: [vision, edge]
+    build: { context: ., dockerfile: modules/vision/Dockerfile }
+    environment:
+      <<: *module-env
+      GO2RTC_RTSP: rtsp://go2rtc:8554
+
+  orchestrator:
+    <<: *module
+    profiles: [orchestrator, demo, edge]
+    build: { context: ., dockerfile: modules/orchestrator/Dockerfile }
+
+  agents:
+    <<: *module
+    profiles: [agents, demo]
+    build: { context: ., dockerfile: modules/agents/Dockerfile }
+    environment:
+      <<: *module-env
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://ollama:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b-instruct}
+
+  docs-worker:
+    <<: *module
+    profiles: [docs-worker, demo, edge]
+    build: { context: ., dockerfile: modules/docs-worker/Dockerfile }
+
+  edge-devices:
+    <<: *module
+    profiles: [edge-devices]
+    build: { context: ., dockerfile: modules/edge-devices/Dockerfile }
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+volumes:
+  mosquitto-data:
+  postgres-data:
+  ollama-data:
+  caddy-data:

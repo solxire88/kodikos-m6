@@ -1,0 +1,19 @@
+# Starts the barn stack on boot (Ubuntu Server LTS). Install:
+#   sudo cp barn-stack.service /etc/systemd/system/ && sudo systemctl enable --now barn-stack
+# Set WorkingDirectory to the repo checkout on the edge host.
+[Unit]
+Description=Barn management stack (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/barn
+ExecStart=/usr/bin/docker compose --profile edge up -d --remove-orphans
+ExecStop=/usr/bin/docker compose --profile edge down
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

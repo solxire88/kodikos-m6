@@ -1,0 +1,12 @@
+# go2rtc: one camera connection fanned out to the vision worker, clip recorder and browser.
+# Dev: cam1 is a looped video file published as a fake RTSP camera (brief 3.1).
+# Real camera: replace the source with rtsp://${CAM1_USER}:${CAM1_PASSWORD}@<ip>/<path> (credentials from env).
+api:
+  listen: ":1984"
+rtsp:
+  listen: ":8554"
+webrtc:
+  listen: ":8555"
+streams:
+  cam1:
+    - exec:ffmpeg -hide_banner -re -stream_loop -1 -i /media/barn-loop.mp4 -c copy -rtsp_transport tcp -f rtsp {output}

@@ -1,0 +1,19 @@
+# Local TLS reverse proxy (profile: edge). `tls internal` issues a local CA cert; no internet needed.
+{
+	admin off
+}
+
+{$BARN_HOSTNAME:barn.local} {
+	tls internal
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /live/* {
+		uri strip_prefix /live
+		reverse_proxy go2rtc:1984
+	}
+	handle {
+		reverse_proxy web:80
+	}
+}

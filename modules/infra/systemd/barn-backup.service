@@ -1,0 +1,8 @@
+[Unit]
+Description=Barn nightly backup
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/barn
+EnvironmentFile=/opt/barn/.env
+ExecStart=/opt/barn/modules/infra/backup/backup.sh
