@@ -6,7 +6,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | --- | --- | --- | --- | --- | --- | --- |
 | contracts | 0 | not started | @TODO-owner | chore/scaffold | 2026-12-04 | v1 drafted by scaffold (schemas, OpenAPI 0.1, tools, DB); needs team review |
 | infra | 0 | not started | @TODO-owner | | 2026-12-04 | compose + Mosquitto auth scaffolded |
-| db | 0 | not started | @TODO-owner | | 2026-12-04 | 3 migrations scaffolded and tested up/down/up |
+| db | 0 | ready for integration | @solxire88 | mod/db/seed-and-roles | 2026-12-04 | seed (40 cows, mock model, admin), role/NOTIFY/time-series tests; grant fix migration |
 | simulator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | ingest | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | detection | 1 | not started | @TODO-owner | | 2026-12-04 | |
