@@ -1,6 +1,6 @@
 # agents
 
-![maturity](https://img.shields.io/badge/maturity-skeleton-lightgrey)
+![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
@@ -20,8 +20,12 @@ Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`]
 
 ```bash
 make -C modules/agents install    # uv sync
-make -C modules/agents run        # starts, logs version, exits (skeleton)
+uv run barn-agents explain --scenario lameness_4127 --no-llm --locale ar   # stub tools, template text
+uv run barn-agents explain --alert-id 77 --locale en                       # real API + LLM (env below)
+uv run barn-agents briefing --scenario lameness_4127 --no-llm
 make test MODULE=agents           # from the repo root
 ```
+
+Environment: `API_BASE_URL`, `AGENT_TOKEN_HERD_INSIGHTS`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, and `DATABASE_URL` + `SITE_ID` to log runs as role `barn_agent_ro` (without `DATABASE_URL` runs are only printed).
 
 No other module needs to be running. See `SPEC.md` → *Standalone dev mode*.

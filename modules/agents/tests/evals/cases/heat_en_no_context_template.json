@@ -1,0 +1,10 @@
+{
+  "scenario": "heat_4102_no_context",
+  "locale": "en",
+  "llm": "down",
+  "expect": {
+    "generated_by": "template",
+    "status": "fallback",
+    "text": "Possible heat for cow 4102.\nActivity index: 96. This cow's normal range is 55 to 75 (z-score 3.1 against her own baseline).\nThere are no recent notes or documents for this cow.\nThis explains why the alert fired. It is not a diagnosis and not treatment advice. Ask the vet."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "scenario": "lameness_4127",
+  "locale": "en",
+  "llm": "Cow 4127 spent 612 minutes lying down, above her normal range of 470 to 560 [S2]. Her activity index was 41.5, below her normal range of 55 to 75 [S3]. A staff note from 2026-11-12 says there was mild sensitivity on the rear left [S5], and a vet report from the same date describes a mild hoof abscess [S7]. Ask the vet to check her hoof.",
+  "expect": {
+    "generated_by": "agent",
+    "status": "ok",
+    "cited": [
+      "series:4127:lying_min:2026-12-03",
+      "series:4127:activity_index:2026-12-03",
+      "note:9",
+      "document:5"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "alert_id": "78",
+  "tools": {
+    "alert_evidence": {
+      "alert_id": "78",
+      "cow_id": "4102",
+      "alert_type": "possible_heat",
+      "rule_version": "heat-v1",
+      "evidence": [
+        {
+          "signal": "activity_index",
+          "value": 96,
+          "baseline_low": 55,
+          "baseline_high": 75,
+          "z": 3.1
+        }
+      ]
+    },
+    "cow_summary": {
+      "cow_id": "4102",
+      "name": null,
+      "status": "lactating",
+      "events": []
+    },
+    "cow_notes": {
+      "notes": []
+    },
+    "search_cow_documents": {
+      "hits": []
+    },
+    "attention_list": {
+      "items": []
+    }
+  }
+}

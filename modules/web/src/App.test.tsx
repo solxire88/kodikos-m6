@@ -52,6 +52,50 @@ let notes: Schemas["Note"][];
 let alertStatus: Schemas["AlertStatus"];
 let feedback: Schemas["AlertFeedback"][];
 let pushAlert: ((event: Schemas["AlertEvent"]) => void) | null;
+let cameras: Schemas["Camera"][];
+let camerasDown: boolean;
+let zonesDown: boolean;
+
+const feedCamera: Schemas["Camera"] = {
+  cam_id: "cam1",
+  name: "Feed alley",
+  live_stream: "cam1",
+  status: "ok",
+};
+const zones: Schemas["Zone"][] = [
+  {
+    id: 1,
+    name: "Feed fence",
+    cam_id: "cam1",
+    roi: [
+      [0.1, 0.2],
+      [0.6, 0.2],
+      [0.6, 0.7],
+      [0.1, 0.7],
+    ],
+    reader_id: "reader-feed-1",
+  },
+  {
+    id: 2,
+    name: "Broken outline",
+    cam_id: "cam1",
+    roi: [
+      [0.1, 0.2],
+      [1.4, 0.2],
+    ],
+    reader_id: null,
+  },
+  {
+    id: 3,
+    name: "Other camera zone",
+    cam_id: "cam2",
+    roi: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+    ],
+  },
+];
 
 const alertDetail = (): Schemas["AlertDetail"] => ({
   id: 981,
@@ -185,6 +229,10 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
     }
     case "GET /system/status":
       return reply(200, systemStatus);
+    case "GET /config/cameras":
+      return camerasDown ? problem(503, "error.service_unavailable") : reply(200, cameras);
+    case "GET /config/zones":
+      return zonesDown ? problem(503, "error.service_unavailable") : reply(200, zones);
     case "GET /cows/9999":
       return problem(404, "error.cow.not_found");
     default:
@@ -199,6 +247,9 @@ beforeEach(() => {
   alertStatus = "open";
   feedback = [];
   pushAlert = null;
+  cameras = [feedCamera];
+  camerasDown = false;
+  zonesDown = false;
   setToken(null);
   window.location.hash = "";
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
@@ -371,6 +422,96 @@ describe("phase 2: alerts, status, live updates", () => {
   });
 });
 
+describe("phase 3: live view", () => {
+  const frame = () => document.querySelector<HTMLImageElement>(".live-frame img");
+
+  it("shows the camera, a snapshot when video is unavailable, and the zone overlay", async () => {
+    await signIn();
+    go("#/live");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("البث المباشر");
+    expect(await screen.findByText("Feed alley")).toBeInTheDocument();
+    expect(screen.getByText("تعمل")).toBeInTheDocument();
+    // jsdom has no MediaSource: the page falls back to a snapshot, and says so.
+    await waitFor(() => expect(frame()).not.toBeNull());
+    expect(frame()!.getAttribute("src")).toMatch(/^\/live\/api\/frame\.jpeg\?src=cam1&n=\d+$/);
+    expect(
+      screen.getByText("البث المباشر غير متاح. تُعرض لقطة تتجدد كل ثانية."),
+    ).toBeInTheDocument();
+    // Only this camera's zones; the invalid outline is listed but not drawn.
+    expect(screen.getByText("Feed fence")).toBeInTheDocument();
+    expect(screen.queryByText("Other camera zone")).not.toBeInTheDocument();
+    expect(screen.getByText(/لم يُرسم الإطار/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".zone-overlay polygon")).toHaveLength(1);
+    expect(document.querySelector(".live-frame")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByRole("link", { name: "البث المباشر" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("hides the zones on request", async () => {
+    await signIn();
+    go("#/live");
+    await screen.findByText("Feed fence");
+    fireEvent.click(screen.getByRole("checkbox", { name: "إظهار المناطق على الفيديو" }));
+    expect(document.querySelectorAll(".zone-overlay polygon")).toHaveLength(0);
+  });
+
+  it("refreshes the snapshot every second", async () => {
+    await signIn();
+    go("#/live");
+    await waitFor(() => expect(frame()).not.toBeNull());
+    await waitFor(() => expect(frame()!.getAttribute("src")).toMatch(/n=1$/), { timeout: 3000 });
+  });
+
+  it("says so when the snapshot cannot be loaded", async () => {
+    await signIn();
+    go("#/live");
+    await waitFor(() => expect(frame()).not.toBeNull());
+    fireEvent.error(frame()!);
+    expect(await screen.findByText("الكاميرا لا تستجيب.")).toBeInTheDocument();
+  });
+
+  it("switches camera by link and ignores an unknown camera id", async () => {
+    cameras = [feedCamera, { cam_id: "cam2", name: "Resting area", live_stream: "cam2-main" }];
+    await signIn();
+    go("#/live/cam2");
+    await screen.findByRole("heading", { level: 2, name: /Resting area/ });
+    await waitFor(() => expect(frame()?.getAttribute("src")).toContain("src=cam2-main"));
+    expect(screen.getByRole("link", { name: "Resting area" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByText("غير معروفة")).toBeInTheDocument(); // no status given
+
+    go("#/live/nope");
+    await screen.findByRole("heading", { level: 2, name: /Feed alley/ });
+  });
+
+  it("shows empty and error states", async () => {
+    cameras = [];
+    await signIn();
+    go("#/live");
+    expect(await screen.findByText("لم تُهيّأ أي كاميرا.")).toBeInTheDocument();
+  });
+
+  it("shows a translated error when cameras cannot be loaded", async () => {
+    camerasDown = true;
+    await signIn();
+    go("#/live");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("still shows the video when the zones cannot be loaded", async () => {
+    zonesDown = true;
+    await signIn();
+    go("#/live");
+    expect(await screen.findByText("تعذّر تحميل المناطق.")).toBeInTheDocument();
+    await waitFor(() => expect(frame()).not.toBeNull());
+    expect(screen.queryByText("لا توجد مناطق معرّفة لهذه الكاميرا.")).not.toBeInTheDocument();
+  });
+});
+
 describe("parseSse", () => {
   it("splits complete messages and keeps the rest", () => {
     const { messages, rest } = parseSse(
@@ -389,6 +530,12 @@ describe("parseSse", () => {
 describe("parseHash", () => {
   it.each([
     ["#/status", { name: "status" }],
+    ["#/live", { name: "live" }],
+    ["#/live/", { name: "live" }],
+    ["#/live/cam1", { name: "live", camId: "cam1" }],
+    ["#/live/cam%201", { name: "live" }],
+    ["#/live/%E0%A4%A", { name: "live" }],
+    ["#/live/a/b", { name: "overview" }],
     ["#/alerts/981", { name: "alert", alertId: 981 }],
     ["#/alerts/0", { name: "overview" }],
     ["#/alerts/abc", { name: "overview" }],
