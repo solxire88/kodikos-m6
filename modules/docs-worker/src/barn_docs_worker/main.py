@@ -1,7 +1,7 @@
 """Entry point: drain the document queue, then wait for `NOTIFY document_pending` or a poll tick.
 
-Environment: DATABASE_URL (required), DOCUMENT_STORE (default ./storage/documents),
-POLL_SECONDS (default 30), PDFTOTEXT (optional path to the binary), LOG_LEVEL,
+Environment: DATABASE_URL (required, except with --load-samples), DOCUMENT_STORE (default
+./storage/documents), POLL_SECONDS (default 30), PDFTOTEXT (optional path to the binary), LOG_LEVEL,
 TESSERACT_LANGS (default ara+eng), OCR (off to skip OCR), MQTT_HOST/MQTT_PORT/MQTT_USERNAME/
 MQTT_PASSWORD + SITE_ID (publish a health heartbeat; off when MQTT_HOST is unset).
 """
@@ -107,10 +107,33 @@ def run(
             backoff = min(backoff * 2, MAX_BACKOFF_S)
 
 
+def _load_samples(api_url: str) -> int:
+    from barn_docs_worker.samples import SamplesError, load_samples
+
+    username = os.environ.get("SAMPLES_USERNAME")
+    password = os.environ.get("SAMPLES_PASSWORD")
+    if not username or not password:
+        log.error("SAMPLES_USERNAME and SAMPLES_PASSWORD must be set (an admin of the API)")
+        return 2
+    try:
+        uploaded, skipped = load_samples(api_url, username, password)
+    except SamplesError as exc:
+        log.error("could not load the samples: %s", exc)
+        return 1
+    log.info("sample reference documents: %d uploaded, %d already there", uploaded, skipped)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="barn-docs-worker")
     parser.add_argument("--version", action="store_true", help="print version and exit")
     parser.add_argument("--once", action="store_true", help="drain the queue once and exit")
+    parser.add_argument(
+        "--load-samples",
+        metavar="API_URL",
+        help="upload the sample reference documents through the API (admin login from"
+        " SAMPLES_USERNAME and SAMPLES_PASSWORD) and exit",
+    )
     args = parser.parse_args(argv)
     if args.version:
         print(__version__)
@@ -118,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelname)s %(name)s %(message)s"
     )
+    if args.load_samples:
+        return _load_samples(args.load_samples)
     database_url = os.environ.get("DATABASE_URL")
     if not database_url:
         log.error("DATABASE_URL is not set")
