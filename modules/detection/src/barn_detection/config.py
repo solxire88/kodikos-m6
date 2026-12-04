@@ -24,6 +24,10 @@ class Settings:
     mqtt_port: int = 1883
     mqtt_username: str | None = None
     mqtt_password: str | None = None
+    # LightGBM label predictions. "shadow" predicts and logs, never touches an alert; "off" skips.
+    ml_mode: str = "shadow"
+    ml_model_dir: Path | None = None  # None: the model shipped in ml/model
+    ml_shadow_log: Path | None = None  # sick predictions, one JSON per line; None: not written
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -43,7 +47,16 @@ class Settings:
             mqtt_port=int(env("MQTT_PORT", "1883")),
             mqtt_username=env("MQTT_USERNAME") or None,
             mqtt_password=env("MQTT_PASSWORD") or None,
+            ml_mode=_ml_mode(env("ML_MODE", "shadow")),
+            ml_model_dir=Path(env("ML_MODEL_DIR")) if env("ML_MODEL_DIR") else None,
+            ml_shadow_log=Path(env("ML_SHADOW_LOG")) if env("ML_SHADOW_LOG") else None,
         )
+
+
+def _ml_mode(value: str) -> str:
+    if value not in ("off", "shadow"):
+        raise ValueError("ML_MODE must be 'off' or 'shadow' (ML never opens alerts in v0)")
+    return value
 
 
 def load_rules(path: Path) -> dict[str, Any]:

@@ -8,6 +8,8 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "pyyaml>=6.0",
   "paho-mqtt>=2.1",
+  "lightgbm>=4.5",
+  "numpy>=2.0",
 ]
 
 [project.scripts]
@@ -15,6 +17,14 @@ barn-detection = "barn_detection.main:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3", "ruff>=0.8", "barn-testkit"]
+ml = [
+    "ipykernel>=6.29",
+    "matplotlib>=3.9",
+    "nbconvert>=7.16",
+    "nbformat>=5.10",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+]
 
 [tool.uv.sources]
 barn-contracts = { path = "../../packages/contracts-py", editable = true }

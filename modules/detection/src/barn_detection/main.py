@@ -4,6 +4,8 @@ barn-detection run                      live: evaluate every RUN_INTERVAL_S seco
 barn-detection once [--at ISO]          one evaluation at a moment (default now)
 barn-detection replay --from A --to B   evaluate the past, step by step (demo, evaluation)
 barn-detection features --from A --to B rebuild cow_feature_1min for a range
+barn-detection predict [--at ISO]       LightGBM labels per cow (healthy/heat/illness/lameness),
+                                        no alert is opened; --all also lists healthy cows
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 from barn_detection import __version__
 from barn_detection.config import Settings, load_rules
 from barn_detection.engine import Engine
+from barn_detection.ml import load_scorer
 from barn_detection.repository import PgRepository
 
 log = logging.getLogger("barn_detection")
@@ -66,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
     replay.add_argument("--from", dest="start", type=parse_time, required=True)
     replay.add_argument("--to", dest="end", type=parse_time, required=True)
     replay.add_argument("--step-h", type=float, default=3.0, help="hours between evaluations")
+    predict = sub.add_parser("predict", help="predict labels with the model (shadow, no alerts)")
+    predict.add_argument("--at", type=parse_time)
+    predict.add_argument("--all", action="store_true", help="include cows predicted healthy")
     feats = sub.add_parser("features", help="rebuild features")
     feats.add_argument("--from", dest="start", type=parse_time, required=True)
     feats.add_argument("--to", dest="end", type=parse_time, required=True)
@@ -97,7 +103,21 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     publisher = make_publisher(settings) if args.cmd == "run" else None
-    engine = Engine(settings, rules, repo)
+    scorer = (
+        load_scorer(settings.ml_model_dir, settings.ml_shadow_log)
+        if settings.ml_mode == "shadow"
+        else None
+    )
+    engine = Engine(settings, rules, repo, scorer=scorer)
+    if args.cmd == "predict":
+        if scorer is None:
+            parser.error("no model: set ML_MODE=shadow and train one (ml/train.py)")
+        preds = engine.predict_labels(args.at or datetime.now(UTC))
+        shown = [p for p in preds if args.all or p.label != "healthy"]
+        shown.sort(key=lambda p: (-p.probability, p.cow_id))
+        print(json.dumps({"model": scorer.model.version, "scored": len(preds),
+                          "predictions": [p.to_dict() for p in shown]}, indent=2))  # fmt: skip
+        return 0
     if args.cmd == "once":
         rep = engine.run(args.at or datetime.now(UTC))
         print(json.dumps(rep.__dict__, default=str, indent=2))

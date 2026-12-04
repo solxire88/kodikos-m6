@@ -29,6 +29,16 @@ Every `RUN_INTERVAL_S` (default 60) the engine evaluates "as of now". The same c
 7. **Lifecycle.** Dedup key `<type>:<cow>` (one open alert per key), hysteresis (relaxed thresholds must stay broken for `clear_h` before resolving), cool-down after a close (doubled after a false alarm), daily budget (strongest first, per site day), structured mutes from `alert_suppression`. Fever beats lameness.
 8. **Outages.** An open `data_gap` on a camera, reader or sensor, or on 30 % of wearables, becomes **one system alert** (`dedup_key system:<scope>`) and resolves when the gap closes. A feed-fence reader that is silent without a marker (almost every cow at zero where they usually eat) is treated as infrastructure too, and those windows are not used for any cow.
 
+### LightGBM label predictions (shadow)
+
+`ml/model/` holds a LightGBM model that predicts, per cow and 3-hour point, one of `healthy | heat | illness | lameness` from the same herd-corrected z-scores the rules use (`src/barn_detection/ml.py`). Every engine run scores all cows, counts the result in the run report and `system.health.v1` (`ml_scored`, `ml_flagged`), and appends sick predictions to `ML_SHADOW_LOG`. **It never opens, changes or closes an alert** (`ML_MODE` is `shadow` or `off`): the brief promotes a model only after it beats the rules at the same alert budget on real labelled alerts.
+
+```bash
+uv run barn-detection predict --at 2026-12-04T12:00:00Z    # labels per cow, no alert opened
+```
+
+The labels and how they were made are in [`ml/LABELS.md`](ml/LABELS.md); the training run, figures and test results (simulated data only) are in [`ml/notebooks/lightgbm_detector.ipynb`](ml/notebooks/lightgbm_detector.ipynb). Retrain with `uv run --group ml python ml/train.py`. ML output is not shown in the app: alert `evidence` items are contract-defined (signal readings), so surfacing it needs a contract change.
+
 An alert carries type, cow, severity, score, `evidence = {items, reasons, record_context}` (values, baseline band, z, herd correction, coverage, window), rule version and dedup key. Titles and reasons are message keys. No LLM, note or document is read; `sim_truth` is not readable by the DB role.
 
 ## Run standalone
