@@ -1,6 +1,6 @@
 # orchestrator
 
-![maturity](https://img.shields.io/badge/maturity-skeleton-lightgrey)
+![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
@@ -20,7 +20,8 @@ Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`]
 
 ```bash
 make -C modules/orchestrator install    # uv sync
-make -C modules/orchestrator run        # starts, logs version, exits (skeleton)
+uv run barn-orchestrator demo     # shadow comparison, proposal, approval, apply (simulated models)
+AGENT_TOKEN_MODEL_OPS=dev-token uv run barn-orchestrator serve   # tool API on :8001 (in-memory demo state)
 make test MODULE=orchestrator           # from the repo root
 ```
 

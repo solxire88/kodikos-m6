@@ -13,7 +13,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | api | 1 | in progress | @TODO-owner | mod/api/phase-2 | 2026-12-04 | phases 1-2: auth, cows, notes, documents, CSV import, herd, alerts, SSE, system status |
 | web | 1 | in progress | @TODO-owner | mod/web/approval-queue | 2026-12-04 | phases 1-3: login, overview, cow page, alert evidence and actions, status page, live alerts, banners, live view (go2rtc MSE, zone overlay), approval queue; detections need a contract |
 | vision | 1 | in progress | @TODO-owner | mod/vision/phase-1 | 2026-12-04 | phase 1: mock CowModel, tracker, zone assignment, observation + health publishing with watchdog (library + demo, no MQTT, video or clips yet) |
-| orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| orchestrator | 1 | in progress | @TODO-owner | mod/orchestrator/phase-1 | 2026-12-04 | phase 1: model registry and state machine, signal bindings, schedule budget, shadow comparison, health and watchdog, Model Ops tool API, approve-then-apply (all in memory, no DB or broker yet) |
 | docs-worker | 1 | in progress | @TODO-owner | mod/docs-worker/phase-1 | 2026-12-04 | phase 1: SKIP LOCKED queue, text PDF and plain text extraction, note chunking |
 | agents | 2 | in progress | @TODO-owner | mod/agents/phase-1 | 2026-12-04 | phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals |
 | edge-devices | 2 | not started | @TODO-owner | | 2026-12-04 | pilot |
