@@ -31,7 +31,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) Health and drift counters; cow count vs RFID presence check
 - [x] (Must) Watchdog: disable on crash or implausible output
 - [x] (Must) Tool API (HTTP) for Model Ops: list_models, model_health, compare_models, run_replay_check, create_proposal
-- [ ] (Must) Apply approved proposals (`LISTEN proposal_changed`). Done: `apply_approved` applies only approved proposals and audits. Not yet: the `LISTEN` loop and `agent_proposal` rows
+- [x] (Must) Apply approved proposals (`LISTEN proposal_changed`). `create_proposal` inserts an `agent_proposal` row; the listener (and a 30 s sweep) applies rows a person approved and writes back `applied` or `failed`. The SQL and the listener have not run against a real database yet
 - [x] (Should) Shadow comparison report across two mock model versions (demo)
 - [ ] (Should) Replay check against stored clips for model onboarding. Done: replay of stored observations against the manifest. Not yet: real clips (vision does not record them yet)
 - [ ] (Cut) Automatic promotion without human approval (never)
@@ -58,7 +58,11 @@ Fake models are manifests in `fixtures/`; DB tests use `migrated_database`. The 
 
 ### Known gaps
 
-- **Everything is in memory in phase 1.** Registry, bindings, schedules, observations, proposals and the audit list live in the `Orchestrator` object and are lost on restart. Nothing reads or writes Postgres: `model_registry`, `signal_binding`, `model_schedule`, `agent_proposal` and `audit_log` are not touched, nobody feeds it `track_obs` or `cow.observation.v1` from the broker, and no `LISTEN proposal_changed` loop exists. `serve` starts with two simulated demo models.
+- **Phase 2: proposals are in Postgres, the rest is still in memory.** With `DATABASE_URL`, `serve` writes proposals to `agent_proposal` and applies approved ones (`store.py`). Registry, bindings, schedules, observations and the audit list still live in the `Orchestrator` object and are lost on restart; `model_registry`, `signal_binding`, `model_schedule` and `audit_log` are not touched. After a restart a proposal for a model the demo registry does not know ends as `failed`.
+- **No broker connection.** Nobody feeds the orchestrator `cow.observation.v1` from MQTT, so comparisons only see demo data. The MQTT client library (`paho-mqtt`) is not installed here, so this was not started.
+- **Phase 2 SQL not run on a real database** (no Docker here). `tests/test_db_store.py` covers it and runs in CI with `TEST_DATABASE_URL`; the listener loop itself has no test. `serve` starts with two simulated demo models.
+- **Port:** the tool API now listens on 8100 (`TOOL_API_PORT`, older `ORCHESTRATOR_PORT` still read), where the API and agents expect it (`ORCHESTRATOR_URL`). It was 8001.
+- `uv.lock` is stale: `psycopg[binary]` was added to `pyproject.toml` and `uv` is not installed here. `make install` falls back to `uv sync`, which refreshes it.
 - **DB grants to settle with the db owner:** `barn_orchestrator` has no INSERT on `audit_log` and only `UPDATE (status, applied_at)` on `agent_proposal`, but the acceptance criteria want every applied change audited. The persistence layer will need an `audit_log` grant (contract change procedure).
 - **Tool API is plain WSGI, no web framework**, served by `wsgiref` (single-threaded, fine for one agent, not for production). A token maps to an agent name (`AGENT_TOKEN_MODEL_OPS` -> `model_ops`). The route table comes from `tools.schema.json`; params and agent allowlists are checked against its `oneOf` branches. Checked end to end against the Model Ops agent's real `ToolClient` over HTTP.
 - **GET with a nested object:** the registry declares `GET /tools/model_health` with a `model` object, and the agents' client sends it as a Python dict repr (`str(dict)`), not JSON. The API accepts JSON or a Python literal (`ast.literal_eval`, literals only). Cleaner fix: the agents client should send JSON, or the endpoint should be POST (contract change).

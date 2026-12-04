@@ -102,10 +102,11 @@ def make_app(
         if problems:
             return reply(start_response, 422, {"key": "tool.invalid_params", "detail": problems[0]})
         try:
-            if name == "create_proposal":
-                body = orch.create_proposal(params, agent)
-            else:
-                body = handlers[name](params)
+            with orch.lock:  # the approval listener applies proposals from another thread
+                if name == "create_proposal":
+                    body = orch.create_proposal(params, agent)
+                else:
+                    body = handlers[name](params)
         except RegistryError as err:
             code = 404 if err.key == "model.unknown" else 409
             return reply(start_response, code, {"key": err.key, "detail": err.detail})

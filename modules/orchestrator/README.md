@@ -21,7 +21,7 @@ Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`]
 ```bash
 make -C modules/orchestrator install    # uv sync
 uv run barn-orchestrator demo     # shadow comparison, proposal, approval, apply (simulated models)
-AGENT_TOKEN_MODEL_OPS=dev-token uv run barn-orchestrator serve   # tool API on :8001 (in-memory demo state)
+AGENT_TOKEN_MODEL_OPS=dev-token uv run barn-orchestrator serve   # tool API on :8100 (TOOL_API_PORT); with DATABASE_URL, proposals go through agent_proposal
 make test MODULE=orchestrator           # from the repo root
 ```
 
