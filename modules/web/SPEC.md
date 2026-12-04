@@ -46,7 +46,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) System status page (services, devices, battery, disk, open data gaps; stale shown as unknown; refreshes every 30 s and on live alerts)
 - [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips. Done: approval queue (`#/approvals`: filter by status, action/model/evidence, approve or reject with a comment, 403/409 shown). Not yet: briefing view, citation chips
 - [ ] (Should) Feeding, lying/activity and wearable charts (ECharts) shown only for available capabilities
-- [ ] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts
+- [x] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts. Done: manifest with icons, install button, service worker (offline shell only, never `/api/` or `/live/`), offline banner, tablet and touch-size CSS, alarm toggle with a beep for new urgent alerts
 - [ ] (Cut) Trajectory and heat-map visualisations
 - [ ] (Cut) Push / WhatsApp / SMS notifications
 
@@ -72,6 +72,8 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
+- Hardening and PWA done: error boundary, request timeout (20 s, uploads 120 s), 401 signs the user out, service worker, alarm, translation tests (key parity, ICU placeholders, Arabic plurals, no English left in Arabic). Not verified in a real browser: service worker offline behaviour, install prompt, alarm sound, tablet layout. The Arabic text is not reviewed by a native speaker.
+- The alarm needs one click to enable (browser autoplay rules) and only sounds while the app is open: there are no push notifications.
 - Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners.
 - Phase 2 done: alert page with evidence and actions, system status page, data-health banner, live updates from `GET /alerts/stream` (attention list, open alert and status refresh on change). Not yet: live view, signals charts, approval queue, PWA offline shell, clip playback.
 - Phase 3 (live view) done: `#/live` and `#/live/<cam_id>`. Not yet: detections and identity on the video (needs a contract: no endpoint serves detections), signals charts, approval queue, PWA offline shell, clip playback.

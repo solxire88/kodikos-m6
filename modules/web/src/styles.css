@@ -505,3 +505,47 @@ button:disabled {
 .facts dd {
   margin: 0;
 }
+
+/* ---- PWA, tablet and touch */
+.offline-banner {
+  background: #5b6660;
+  color: #fff;
+  text-align: center;
+  padding-block: 0.4rem;
+  padding-inline: 1rem;
+}
+.topbar-actions button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.2);
+}
+/* Tablets (about 768 to 1100 px): use the width, wrap the nav instead of squeezing it. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .page {
+    max-inline-size: none;
+    padding: 1.25rem;
+  }
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .nav {
+    flex-wrap: wrap;
+  }
+}
+/* Touch screens: every control is at least 44 px tall, with room between links. */
+@media (pointer: coarse) {
+  button,
+  select,
+  input,
+  textarea,
+  .nav a {
+    min-block-size: 44px;
+  }
+  .nav {
+    gap: 0.5rem;
+  }
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.5rem;
+  }
+}
