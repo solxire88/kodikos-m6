@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -18,6 +20,9 @@ from typing import Any
 from barn_contracts import errors
 from barn_orchestrator import comparison, health
 from barn_orchestrator.registry import ACTIONS, Key, ModelRecord, Registry, RegistryError, _id
+from barn_orchestrator.store import ProposalStore
+
+log = logging.getLogger(__name__)
 
 WATCHDOG_ACTOR = "system"
 
@@ -58,6 +63,10 @@ class Orchestrator:
     proposals: dict[int, Proposal] = field(default_factory=dict)
     rfid_present: float | None = None  # cows with an RFID read in the window, when known
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    # Where proposals live. None = in memory only (demo and tests).
+    store: ProposalStore | None = None
+    # Held by the tool API per call and by the approval listener while it applies.
+    lock: threading.RLock = field(default_factory=threading.RLock)
 
     # ---------------------------------------------------------------- inputs
 
@@ -196,7 +205,7 @@ class Orchestrator:
         if action not in ACTIONS:
             raise RegistryError("action.unknown", action)
         self.registry.check(action, key, params)
-        pid = len(self.proposals) + 1
+        pid = self.store.create(params, agent) if self.store else len(self.proposals) + 1
         self.proposals[pid] = Proposal(
             id=pid,
             action=action,
@@ -226,7 +235,13 @@ class Orchestrator:
         return p
 
     def apply_approved(self) -> list[Proposal]:
-        """Apply every approved proposal, and only those. Returns the ones handled."""
+        """Apply every approved proposal, and only those. Returns the ones handled.
+
+        With a store, approvals are read from `agent_proposal` first (a person approved them
+        through the API) and the outcome is written back as `applied` or `failed`.
+        """
+        if self.store:
+            self._pull_approved(self.store)
         done = []
         for p in self.proposals.values():
             if p.status != "approved":
@@ -246,7 +261,33 @@ class Orchestrator:
                     WATCHDOG_ACTOR, "proposal.applied", _id(p.model), proposal_id=p.id
                 )
             done.append(p)
+            if self.store:
+                self._push_outcome(self.store, p)
         return done
+
+    def _pull_approved(self, store: ProposalStore) -> None:
+        for row in store.approved():
+            p = self.proposals.get(row.id)
+            if p is None:  # made before a restart, or by another process
+                p = self.proposals[row.id] = Proposal(
+                    id=row.id,
+                    action=row.action,
+                    model=row.model,
+                    params=row.params,
+                    evidence=row.evidence,
+                    rationale=row.rationale,
+                    created_by=row.created_by,
+                )
+            if p.status in ("applied", "failed"):
+                self._push_outcome(store, p)  # the write-back failed last time: try again
+                continue
+            p.status, p.decided_by = "approved", row.decided_by
+
+    def _push_outcome(self, store: ProposalStore, p: Proposal) -> None:
+        try:
+            store.mark(p.id, p.status)
+        except Exception:  # database down: the row stays approved and is retried on the next sweep
+            log.exception("could not record the outcome of proposal %s", p.id)
 
     # ---------------------------------------------------------------- helpers
 
