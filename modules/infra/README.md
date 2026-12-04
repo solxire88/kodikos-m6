@@ -26,6 +26,10 @@ make test MODULE=infra            # compose config + config checks
 
 No other module needs to be running. See `SPEC.md` → *Standalone dev mode*.
 
+## Running the demo without an override file
+
+Everything a module needs to start comes from `docker-compose.yml` and `.env` (copy `.env.example`): database and broker credentials, `SESSION_SECRET`, the three `AGENT_TOKEN_*` values (the API passes `AGENT_TOKEN_MODEL_OPS` on to the orchestrator), and the S3 keys. The API keeps uploaded documents in the `api-data` volume, which `docs-worker` shares. Replace every `change-me` before exposing the stack beyond localhost.
+
 ## Demo data and clips
 
 - **`db-seed`** applies `modules/db/seed/001-003` (site, camera, readers, zones, mock model, 40 cows) before any module starts. The admin user is not part of it: run `make -C modules/db seed` with `SEED_ADMIN_PASSWORD` to log in to the app.
