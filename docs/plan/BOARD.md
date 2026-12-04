@@ -15,7 +15,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | docs-worker | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| agents | 2 | in progress | @TODO-owner | mod/agents/phase-1 | 2026-12-04 | phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals |
+| agents | 2 | in progress | @TODO-owner | mod/agents/model-ops | 2026-12-04 | phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals; Model Ops comparison and proposal (rule-based, stub tools) |
 | edge-devices | 2 | not started | @TODO-owner | | 2026-12-04 | pilot |
 
 ## Integration milestone (end to end through the simulator)
