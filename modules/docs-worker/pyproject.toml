@@ -5,6 +5,7 @@ description = "docs-worker module"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "barn-contracts",
+  "psycopg[binary]>=3.2",
 ]
 
 [project.scripts]
