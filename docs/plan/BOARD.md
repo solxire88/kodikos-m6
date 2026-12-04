@@ -12,7 +12,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | detection | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | api | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | web | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| vision | 1 | in progress | @TODO-owner | mod/vision/phase-1 | 2026-12-04 | phase 1: mock CowModel, tracker, zone assignment, observation + health publishing with watchdog (library + demo, no MQTT, video or clips yet) |
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | docs-worker | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | agents | 2 | not started | @TODO-owner | | 2026-12-04 | starts on fake LLM + stubbed tools |
