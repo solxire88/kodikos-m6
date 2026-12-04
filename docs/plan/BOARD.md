@@ -4,7 +4,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 
 | module | wave | status | owner | branch or PR | last updated | notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| contracts | 0 | ready for integration | @TODO-owner | chore/scaffold | 2026-12-04 | v1 schemas, OpenAPI 0.1, tools, DB contract |
+| contracts | 0 | not started | @TODO-owner | chore/scaffold | 2026-12-04 | v1 drafted by scaffold (schemas, OpenAPI 0.1, tools, DB); needs team review |
 | infra | 0 | not started | @TODO-owner | | 2026-12-04 | compose + Mosquitto auth scaffolded |
 | db | 0 | not started | @TODO-owner | | 2026-12-04 | 3 migrations scaffolded and tested up/down/up |
 | simulator | 1 | not started | @TODO-owner | | 2026-12-04 | |

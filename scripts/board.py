@@ -20,7 +20,12 @@ COLORS = {
 
 
 def rows() -> tuple[list[str], list[list[str]]]:
-    lines = [ln for ln in BOARD.read_text(encoding="utf-8").splitlines() if ln.startswith("|")]
+    lines: list[str] = []
+    for ln in BOARD.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("|"):
+            lines.append(ln)
+        elif lines:
+            break  # only the first table (the module board)
     header = [c.strip() for c in lines[0].strip("|").split("|")]
     body = [[c.strip().strip("`") for c in ln.strip("|").split("|")] for ln in lines[2:]]
     return header, body
