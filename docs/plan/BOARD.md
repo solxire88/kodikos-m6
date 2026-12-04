@@ -11,12 +11,12 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | ingest | 1 | ready for integration | @solxire88 | mod/ingest/v0 | 2026-12-04 | validation, idempotent batch writes, tag/wearable mapping, gate binding rule, gaps, plausibility, own health; 30-day backfill replay 128 s; backfill must use `--replay` (broker drops at full MQTT speed) |
 | detection | 1 | ready for integration | @solxire88 | mod/detection/v0 | 2026-12-04 | features, baselines, herd correction, heat/illness/lameness/calving rules (versioned YAML), lifecycle (dedup, hysteresis, cool-down, budget, mutes), system alerts for outages; demo month: scripted heat, fever and lameness found |
 | api | 1 | in progress | @TODO-owner | mod/api/phase-2 | 2026-12-04 | phases 1-2: auth, cows, notes, documents, CSV import, herd, alerts, SSE, system status |
-| web | 1 | in progress | @TODO-owner | mod/web/live-view | 2026-12-04 | phases 1-3: login, overview, cow page, alert evidence and actions, status page, live alerts, banners, live view (go2rtc MSE, zone overlay); detections need a contract |
-| vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| web | 1 | in progress | @TODO-owner | mod/web/approval-queue | 2026-12-04 | phases 1-3: login, overview, cow page, alert evidence and actions, status page, live alerts, banners, live view (go2rtc MSE, zone overlay), approval queue; detections need a contract |
+| vision | 1 | in progress | @TODO-owner | mod/vision/phase-1 | 2026-12-04 | phase 1: mock CowModel, tracker, zone assignment, observation + health publishing with watchdog (library + demo, no MQTT, video or clips yet) |
+| orchestrator | 1 | in progress | @TODO-owner | mod/orchestrator/phase-1 | 2026-12-04 | phase 1: model registry and state machine, signal bindings, schedule budget, shadow comparison, health and watchdog, Model Ops tool API, approve-then-apply (all in memory, no DB or broker yet) |
 | docs-worker | 1 | in progress | @TODO-owner | mod/docs-worker/phase-1 | 2026-12-04 | phase 1: SKIP LOCKED queue, text PDF and plain text extraction, note chunking |
-| agents | 2 | in progress | @TODO-owner | mod/agents/phase-1 | 2026-12-04 | phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals |
-| edge-devices | 2 | not started | @TODO-owner | | 2026-12-04 | pilot |
+| agents | 2 | in progress | @TODO-owner | mod/agents/model-ops | 2026-12-04 | phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals; Model Ops comparison and proposal (rule-based, stub tools) |
+| edge-devices | 2 | in progress | @TODO-owner | mod/edge-devices/phase-1 | 2026-12-04 | phase 1: reader adapters (UHF EPC, FDX-B) on a generic line protocol, dedup, heartbeat and last-will, buffer and replay, TCP reader simulator, wearable stub; no real reader or MQTT client yet |
 
 ## Integration milestone (end to end through the simulator)
 

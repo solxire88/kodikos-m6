@@ -15,12 +15,13 @@ import {
   TIME_ZONE,
 } from "./i18n";
 import { AlertPage } from "./pages/Alert";
+import { ApprovalsPage } from "./pages/Approvals";
 import { CowPage } from "./pages/Cow";
 import { LivePage } from "./pages/Live";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
 import { StatusPage } from "./pages/Status";
-import { liveHref, overviewHref, statusHref, useRoute } from "./route";
+import { approvalsHref, liveHref, overviewHref, statusHref, useRoute } from "./route";
 
 type Props = { initialLocale?: Locale };
 
@@ -114,6 +115,9 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
             <a href={liveHref()} aria-current={route.name === "live" ? "page" : undefined}>
               <FormattedMessage id="nav.live" />
             </a>
+            <a href={approvalsHref} aria-current={route.name === "approvals" ? "page" : undefined}>
+              <FormattedMessage id="nav.approvals" />
+            </a>
             <a href={statusHref} aria-current={route.name === "status" ? "page" : undefined}>
               <FormattedMessage id="nav.status" />
             </a>
@@ -144,6 +148,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
         <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />
       )}
       {user && route.name === "live" && <LivePage camId={route.camId} />}
+      {user && route.name === "approvals" && <ApprovalsPage />}
       {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
       {user && route.name === "overview" && <Overview overview={overview} refreshKey={liveTick} />}
     </IntlProvider>
