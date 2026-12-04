@@ -57,6 +57,9 @@ let camerasDown: boolean;
 let zonesDown: boolean;
 let proposals: Schemas["Proposal"][];
 let decideConflict: boolean;
+let models: Schemas["ModelInfo"][];
+let modelsDown: string | null;
+let clips: Schemas["Clip"][];
 
 const proposal = (over: Partial<Schemas["Proposal"]>): Schemas["Proposal"] => ({
   id: 7,
@@ -124,7 +127,7 @@ const alertDetail = (): Schemas["AlertDetail"] => ({
   rule_version: "lameness-v1",
   source: "sim",
   evidence: [{ signal: "lying_min", value: 820, baseline_low: 600, baseline_high: 720, z: 2.8 }],
-  clips: [],
+  clips,
   notes: [],
   feedback,
 });
@@ -223,6 +226,14 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
     }
     case "GET /cows/4127/documents":
       return reply(200, []);
+    case "GET /orchestrator/models":
+      return modelsDown ? problem(502, modelsDown) : reply(200, models);
+    case "GET /orchestrator/models/mock-cow/1.0.0/health":
+      return reply(200, {
+        model: { name: "mock-cow", version: "1.0.0" },
+        counters: { frames: 120, errors: 0 },
+        watchdog: "ok",
+      });
     case "GET /alerts/stream":
       return sseStream();
     case "GET /alerts/981":
@@ -279,6 +290,16 @@ beforeEach(() => {
   camerasDown = false;
   zonesDown = false;
   proposals = [proposal({})];
+  models = [
+    {
+      model: { name: "mock-cow", version: "1.0.0" },
+      state: "live",
+      capabilities: ["detection", "posture"],
+      bound_signals: ["detection"],
+    },
+  ];
+  modelsDown = null;
+  clips = [];
   decideConflict = false;
   setToken(null);
   window.location.hash = "";
@@ -597,6 +618,57 @@ describe("phase 3: approval queue", () => {
   });
 });
 
+describe("models page", () => {
+  it("lists registered models and shows a model's health on request", async () => {
+    await signIn();
+    go("#/models");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("النماذج");
+    expect(await screen.findByText("mock-cow 1.0.0")).toBeInTheDocument();
+    expect(screen.getByText("قيد التشغيل")).toBeInTheDocument();
+    expect(screen.getByText("detection, posture")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "عرض الصحة" }));
+    expect(await screen.findByText("frames")).toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText(/سليم/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "النماذج" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("says in the user's language when the model service is down", async () => {
+    modelsDown = "orchestrator.unreachable";
+    await signIn();
+    go("#/models");
+    expect(await screen.findByText("خدمة النماذج لا تستجيب.")).toBeInTheDocument();
+  });
+
+  it("says so when no model is registered", async () => {
+    models = [];
+    await signIn();
+    go("#/models");
+    expect(await screen.findByText("لا توجد نماذج مسجلة.")).toBeInTheDocument();
+  });
+});
+
+describe("clips on an alert", () => {
+  it("plays a clip from the API with the session cookie, and says so when it fails", async () => {
+    clips = [
+      {
+        id: 5,
+        cam_id: "cam1",
+        start_ts: "2026-12-04T06:00:00Z",
+        end_ts: "2026-12-04T06:00:20Z",
+        sha256: "a".repeat(64),
+      },
+    ];
+    await signIn();
+    go("#/alerts/981");
+    const video = await screen.findByLabelText(/مقطع من الكاميرا cam1/);
+    expect(video.tagName).toBe("VIDEO");
+    expect(video).toHaveAttribute("src", "/api/v1/clips/5/content");
+    fireEvent.error(video);
+    expect(await screen.findByText("تعذّر تشغيل المقطع.")).toBeInTheDocument();
+  });
+});
+
 describe("parseSse", () => {
   it("splits complete messages and keeps the rest", () => {
     const { messages, rest } = parseSse(
@@ -616,6 +688,8 @@ describe("parseHash", () => {
   it.each([
     ["#/status", { name: "status" }],
     ["#/approvals", { name: "approvals" }],
+    ["#/models", { name: "models" }],
+    ["#/models/", { name: "models" }],
     ["#/approvals/", { name: "approvals" }],
     ["#/live", { name: "live" }],
     ["#/live/", { name: "live" }],

@@ -7,7 +7,8 @@ export type Route =
   | { name: "alert"; alertId: number }
   | { name: "status" }
   | { name: "live"; camId?: string }
-  | { name: "approvals" };
+  | { name: "approvals" }
+  | { name: "models" };
 
 const COW_ID = /^[A-Za-z0-9_-]{1,32}$/;
 const CAM_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -15,6 +16,7 @@ const CAM_ID = /^[A-Za-z0-9_-]{1,64}$/;
 export function parseHash(hash: string): Route {
   if (/^#\/status\/?$/.test(hash)) return { name: "status" };
   if (/^#\/approvals\/?$/.test(hash)) return { name: "approvals" };
+  if (/^#\/models\/?$/.test(hash)) return { name: "models" };
 
   const live = /^#\/live(?:\/([^/]+))?\/?$/.exec(hash);
   if (live) {
@@ -49,6 +51,7 @@ function safeDecode(part: string): string | undefined {
 export const overviewHref = "#/";
 export const statusHref = "#/status";
 export const approvalsHref = "#/approvals";
+export const modelsHref = "#/models";
 export const liveHref = (camId?: string) =>
   camId ? `#/live/${encodeURIComponent(camId)}` : "#/live";
 export const cowHref = (cowId: string) => `#/cows/${encodeURIComponent(cowId)}`;

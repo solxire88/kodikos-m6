@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { Schemas } from "@barn/contracts";
-import { api, ApiError } from "../api";
+import { API_BASE, api, ApiError } from "../api";
 import { TIME_ZONE, useLocalized, useT } from "../i18n";
 import { cowHref, overviewHref } from "../route";
 import { useLoad } from "../useLoad";
@@ -355,7 +355,30 @@ function AlertNotes({ detail, onAdded }: { detail: Schemas["AlertDetail"]; onAdd
   );
 }
 
+/** The browser sends the session cookie with the request, so a plain video element works. */
+function ClipPlayer({ clip, label }: { clip: Schemas["Clip"]; label: string }) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <p role="alert" className="error">
+        {t("alert.clips.failed")}
+      </p>
+    );
+  return (
+    <video
+      controls
+      preload="none"
+      aria-label={label}
+      src={`${API_BASE}/clips/${clip.id}/content`}
+      onError={() => setFailed(true)}
+      style={{ display: "block", width: "100%", maxWidth: "32rem" }}
+    />
+  );
+}
+
 function Clips({ clips }: { clips: Schemas["Clip"][] }) {
+  const t = useT();
   const dateTime = useDateTime();
   return (
     <section className="card" aria-labelledby="clips-title">
@@ -372,6 +395,10 @@ function Clips({ clips }: { clips: Schemas["Clip"][] }) {
             <li key={c.id}>
               <bdi dir="ltr">{c.cam_id}</bdi> ·{" "}
               <time dateTime={c.start_ts}>{dateTime(c.start_ts)}</time>
+              <ClipPlayer
+                clip={c}
+                label={t("alert.clips.video", { cam: c.cam_id, time: dateTime(c.start_ts) })}
+              />
             </li>
           ))}
         </ul>

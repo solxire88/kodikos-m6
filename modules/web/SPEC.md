@@ -8,20 +8,20 @@ React PWA for staff: overview and attention list, cow page (record, notes, docum
 
 ## Brief §5 features this module serves
 
-| Tier | Feature (brief §5) |
-| --- | --- |
-| Must | Herd overview with a ranked **attention list** (top cows, severity, reason) |
-| Must | Cow page: record summary, notes, documents, 7-day signals with personal baseline band, alert history, clips |
-| Must | Alert evidence + event clip + acknowledge / false-alarm / vet-called buttons |
-| Must | Live view with zone overlay and detections |
-| Must | System status page and data-gap banners (camera, reader, wearable, model, disk) |
-| Must | Login, audit log and a bilingual interface (English and Arabic, right to left) |
-| Must | Per-cow notes and document upload (PDF, photo) on one timeline with alerts |
-| Must | Agent alert explanations that cite the cow's events, notes and documents |
+| Tier   | Feature (brief §5)                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Must   | Herd overview with a ranked **attention list** (top cows, severity, reason)                                                |
+| Must   | Cow page: record summary, notes, documents, 7-day signals with personal baseline band, alert history, clips                |
+| Must   | Alert evidence + event clip + acknowledge / false-alarm / vet-called buttons                                               |
+| Must   | Live view with zone overlay and detections                                                                                 |
+| Must   | System status page and data-gap banners (camera, reader, wearable, model, disk)                                            |
+| Must   | Login, audit log and a bilingual interface (English and Arabic, right to left)                                             |
+| Must   | Per-cow notes and document upload (PDF, photo) on one timeline with alerts                                                 |
+| Must   | Agent alert explanations that cite the cow's events, notes and documents                                                   |
 | Should | Agent layer: Supervisor, Herd Insights (briefing, alert explanation) and a Model Ops comparison report with approval queue |
-| Should | Zone occupancy view of the barn |
-| Should | Simulated wearable panel (temperature, rumination, activity) |
-| Should | Tablet-friendly PWA |
+| Should | Zone occupancy view of the barn                                                                                            |
+| Should | Simulated wearable panel (temperature, rumination, activity)                                                               |
+| Should | Tablet-friendly PWA                                                                                                        |
 
 ## Acceptance criteria
 
@@ -72,6 +72,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
+- **Models and clips.** `#/models` lists the registered models (state, capabilities, signals) and shows a model's health counters and watchdog, read only, through `GET /orchestrator/models` and `.../health`. Alert pages play a clip with a `<video>` that loads `/api/v1/clips/{id}/content`, relying on the session cookie (the Bearer header cannot be set on a media element), so it needs the API and the page on the same origin. Both tested against a fake API; not run against the real services together. Health counters are shown as the orchestrator names them (technical names, not translated). The model page does not show comparisons or let anyone change a model: that is a proposal in the approval queue.
 - Hardening and PWA done: error boundary, request timeout (20 s, uploads 120 s), 401 signs the user out, service worker, alarm, translation tests (key parity, ICU placeholders, Arabic plurals, no English left in Arabic). Not verified in a real browser: service worker offline behaviour, install prompt, alarm sound, tablet layout. The Arabic text is not reviewed by a native speaker.
 - The alarm needs one click to enable (browser autoplay rules) and only sounds while the app is open: there are no push notifications.
 - Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners.

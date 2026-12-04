@@ -23,9 +23,10 @@ import { CowPage } from "./pages/Cow";
 import { LivePage } from "./pages/Live";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
+import { ModelsPage } from "./pages/Models";
 import { StatusPage } from "./pages/Status";
 import { useInstallPrompt, useOnline } from "./pwa";
-import { approvalsHref, liveHref, overviewHref, statusHref, useRoute } from "./route";
+import { approvalsHref, liveHref, modelsHref, overviewHref, statusHref, useRoute } from "./route";
 
 type Props = { initialLocale?: Locale };
 
@@ -140,6 +141,9 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
             <a href={approvalsHref} aria-current={route.name === "approvals" ? "page" : undefined}>
               <FormattedMessage id="nav.approvals" />
             </a>
+            <a href={modelsHref} aria-current={route.name === "models" ? "page" : undefined}>
+              <FormattedMessage id="nav.models" />
+            </a>
             <a href={statusHref} aria-current={route.name === "status" ? "page" : undefined}>
               <FormattedMessage id="nav.status" />
             </a>
@@ -178,6 +182,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
         )}
         {user && route.name === "live" && <LivePage camId={route.camId} />}
         {user && route.name === "approvals" && <ApprovalsPage />}
+        {user && route.name === "models" && <ModelsPage />}
         {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
         {user && route.name === "overview" && (
           <Overview overview={overview} refreshKey={liveTick} />
