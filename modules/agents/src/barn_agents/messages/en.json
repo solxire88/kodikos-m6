@@ -51,5 +51,21 @@
   "agent.model_ops.proposed.disable": "Proposal opened to disable {candidate}. It waits for a person to approve.",
   "agent.supervisor.unsupported": "I can explain one alert, write the morning briefing, or compare the live model with a candidate. I cannot help with this request.",
   "agent.supervisor.needs_alert_id": "Tell me which alert to explain, for example: explain alert 77.",
-  "agent.supervisor.failed": "The specialist could not finish: {error}. Nothing was changed."
+  "agent.supervisor.failed": "The specialist could not finish: {error}. Nothing was changed.",
+  "agent.signal.open_alerts": "Open alerts",
+  "agent.question.unclear": "I could not tell which measurement you mean. Ask about feeding, feeder visits, lying, activity, alerts or data coverage.",
+  "agent.question.summary": "{metric}, last {days} days. Cows: {count}. Herd median: {median}.",
+  "agent.question.summary_no_median": "{metric}, last {days} days. Cows: {count}.",
+  "agent.question.below": "Cows with {metric} below their own baseline for at least {days} days: {count}.",
+  "agent.question.cow": "Cow {cow_id}: {value} (own baseline {baseline}).",
+  "agent.question.cow_no_baseline": "Cow {cow_id}: {value}.",
+  "agent.question.more": "More cows not listed: {count}.",
+  "agent.question.none": "No cow matched.",
+  "agent.records.cow_not_found": "No cow matches {query}.",
+  "agent.records.cow_ambiguous": "More than one cow matches {query}. Use the farm number or the tag.",
+  "agent.records.llm_needed": "Drafting events needs the language model, which is not available. Nothing was drafted.",
+  "agent.records.nothing": "I found no event to draft in this text.",
+  "agent.records.drafted": "Draft events created for cow {cow_id}: {count}. A person must confirm them before they are saved.",
+  "agent.records.rejected": "Suggested events dropped because the text did not support them: {count}.",
+  "agent.supervisor.needs_records_input": "To draft events, name the cow and a note or document, for example: draft events from note 12 for cow 4102."
 }

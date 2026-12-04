@@ -51,5 +51,21 @@
   "agent.model_ops.proposed.disable": "فُتح اقتراح لتعطيل {candidate}. ينتظر موافقة شخص.",
   "agent.supervisor.unsupported": "يمكنني شرح تنبيه واحد، أو كتابة إحاطة الصباح، أو مقارنة النموذج الحالي بنسخة مرشحة. لا أستطيع المساعدة في هذا الطلب.",
   "agent.supervisor.needs_alert_id": "أخبرني أي تنبيه تريد شرحه، مثال: اشرح التنبيه 77.",
-  "agent.supervisor.failed": "تعذّر على المختص إكمال المهمة: {error}. لم يتغيّر أي شيء."
+  "agent.supervisor.failed": "تعذّر على المختص إكمال المهمة: {error}. لم يتغيّر أي شيء.",
+  "agent.signal.open_alerts": "التنبيهات المفتوحة",
+  "agent.question.unclear": "لم أفهم أي قياس تقصد. اسأل عن التغذية أو زيارات المعلف أو الاستلقاء أو النشاط أو التنبيهات أو تغطية البيانات.",
+  "agent.question.summary": "{metric}، آخر {days} أيام. عدد الأبقار: {count}. وسيط القطيع: {median}.",
+  "agent.question.summary_no_median": "{metric}، آخر {days} أيام. عدد الأبقار: {count}.",
+  "agent.question.below": "الأبقار التي كان {metric} لديها أقل من معدلها الخاص لمدة {days} أيام على الأقل: {count}.",
+  "agent.question.cow": "البقرة {cow_id}: {value} (معدلها الخاص {baseline}).",
+  "agent.question.cow_no_baseline": "البقرة {cow_id}: {value}.",
+  "agent.question.more": "أبقار أخرى غير مذكورة: {count}.",
+  "agent.question.none": "لا توجد بقرة مطابقة.",
+  "agent.records.cow_not_found": "لا توجد بقرة تطابق {query}.",
+  "agent.records.cow_ambiguous": "أكثر من بقرة تطابق {query}. استخدم رقم المزرعة أو الوسم.",
+  "agent.records.llm_needed": "كتابة المسودات تحتاج إلى النموذج اللغوي وهو غير متاح. لم تُكتب أي مسودة.",
+  "agent.records.nothing": "لم أجد في هذا النص أي حدث يمكن كتابته كمسودة.",
+  "agent.records.drafted": "مسودات الأحداث المنشأة للبقرة {cow_id}: {count}. يجب أن يؤكدها شخص قبل حفظها.",
+  "agent.records.rejected": "أحداث مقترحة أُسقطت لأن النص لا يدعمها: {count}.",
+  "agent.supervisor.needs_records_input": "لكتابة مسودات الأحداث، اذكر البقرة وملاحظة أو وثيقة، مثال: اكتب مسودة أحداث من الملاحظة 12 للبقرة 4102."
 }
