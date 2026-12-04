@@ -60,7 +60,14 @@ def main() -> int:
             for i, line in enumerate(ts.read_text(encoding="utf-8").splitlines(), 1):
                 m = re.search(r"""from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']""", line)
                 spec = m and (m.group(1) or m.group(2))
-                if spec and re.search(r"(^|/)modules/|^\.\./\.\./(?!\.\./)(?!contracts/)", spec):
+                if not spec:
+                    continue
+                if spec.startswith("."):
+                    target = (ts.parent / spec).resolve()
+                    inside_modules = MODULES in target.parents
+                    if inside_modules and mod not in [target, *target.parents]:
+                        problems.append(f"{ts.relative_to(ROOT)}:{i}: cross-module import '{spec}'")
+                elif re.search(r"(^|/)modules/", spec):
                     problems.append(f"{ts.relative_to(ROOT)}:{i}: cross-module import '{spec}'")
     if problems:
         print("dependency rule violations (modules may only use contracts/ and packages/):")
