@@ -146,6 +146,8 @@ export const api = {
   alertFeedback: (alertId: number, body: Schemas["AlertFeedbackCreate"]) =>
     json<Schemas["AlertFeedback"]>(`/alerts/${alertId}/feedback`, { method: "POST", json: body }),
   systemStatus: () => json<Schemas["SystemStatus"]>("/system/status"),
+  cameras: () => json<Schemas["Camera"][]>("/config/cameras"),
+  zones: () => json<Schemas["Zone"][]>("/config/zones"),
 
   async downloadDocument(documentId: number): Promise<Blob> {
     const res = await send(`/documents/${documentId}/content`, { accept: "*/*" });

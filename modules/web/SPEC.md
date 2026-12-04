@@ -42,7 +42,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
 - [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips. Done: record summary, active tags, timeline, notes (add), documents (upload, download). Not yet: add note from an alert, signals, alert history, clips
 - [x] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called. Done: evidence against the cow's baseline band, record context, acknowledge, feedback (confirmed / false alarm / vet called), linked notes with add-from-alert, clip list. Not yet: clip playback (vision module)
-- [ ] (Must) Live view (go2rtc WebRTC) with zone overlay and detections; identity bound/unresolved
+- [ ] (Must) Live view (go2rtc) with zone overlay and detections; identity bound/unresolved. Done: camera list and status, live video (MSE over WebSocket, snapshot fallback), zone polygons with numbered legend, show/hide zones, right-to-left safe. Not yet: detections overlay and identity bound/unresolved (no HTTP endpoint or contract for them; needs a contract change proposal)
 - [x] (Must) System status page (services, devices, battery, disk, open data gaps; stale shown as unknown; refreshes every 30 s and on live alerts)
 - [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips
 - [ ] (Should) Feeding, lying/activity and wearable charts (ECharts) shown only for available capabilities
@@ -74,6 +74,11 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 - Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners.
 - Phase 2 done: alert page with evidence and actions, system status page, data-health banner, live updates from `GET /alerts/stream` (attention list, open alert and status refresh on change). Not yet: live view, signals charts, approval queue, PWA offline shell, clip playback.
+- Phase 3 (live view) done: `#/live` and `#/live/<cam_id>`. Not yet: detections and identity on the video (needs a contract: no endpoint serves detections), signals charts, approval queue, PWA offline shell, clip playback.
+- Live video uses MSE over the go2rtc WebSocket (`/live/api/ws`), not WebRTC: WebRTC needs UDP 8555 published and ICE candidates configured, which compose does not do (infra gap). Where MSE is missing or fails, the page shows `/live/api/frame.jpeg` refreshed every second and retries the stream with backoff (2 s to 30 s). Verified in a real browser against a real go2rtc with a synthetic H.264 stream.
+- go2rtc refuses a WebSocket whose `Origin` differs from its `Host`. Behind Caddy both are the same site; the Vite dev proxy rewrites `Origin` to the target (see `vite.config.ts`, env `GO2RTC_PROXY`).
+- Infra gaps found: Caddy's `/live/*` has no authentication, so anyone who can reach the edge can watch the cameras. The API on main has no `/config/cameras` or `/config/zones` routes yet (the Prism mock serves them), so the live page shows an error against the real API until they exist.
+- Camera status on the live page is read once; it does not refresh on its own.
 - Live alerts are read with `fetch` (not `EventSource`) so the Bearer header goes along; reconnects with backoff (2 s to 60 s) and resumes with `Last-Event-ID`. Against the Prism mock the stream has no real events.
 - Overview and status need the api phase-2 routes (`/herd/*`, `/alerts/*`, `/system/*`) when pointed at the real API.
 - Routing is hash based (`#/`, `#/cows/<id>`): no router dependency and no server rewrite rules.
