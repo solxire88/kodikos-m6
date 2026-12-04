@@ -19,6 +19,7 @@ SHA = "a" * 64
 AGENT_VIEWS = [
     "agent_v_attention", "agent_v_alert_evidence", "agent_v_cow_event", "agent_v_cow_summary",
     "agent_v_cow_note", "agent_v_cow_document", "agent_v_doc_chunk", "agent_v_cow_feature_daily",
+    "agent_v_reference_chunk",
 ]  # fmt: skip
 
 INSERT_READER_EVENT = (

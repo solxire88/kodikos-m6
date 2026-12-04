@@ -394,6 +394,35 @@ paths:
               schema: { $ref: '#/components/schemas/Document' }
         '413': { $ref: '#/components/responses/Problem' }
         '415': { $ref: '#/components/responses/Problem' }
+  /reference-documents:
+    get:
+      tags: [documents]
+      operationId: listReferenceDocuments
+      description: The farm's reference library, general documents that belong to no cow (care guides, protocols, leaflets). Their content and text are served by `/documents/{document_id}/content` and `/documents/{document_id}/text` like any other document.
+      responses:
+        '200':
+          description: Reference document metadata
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ReferenceDocument' } }
+    post:
+      tags: [documents]
+      operationId: uploadReferenceDocument
+      description: Same file rules as a cow document (PDF, JPEG, PNG, WebP or plain text, up to 25 MB). Admin only.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/ReferenceDocumentUpload' }
+      responses:
+        '201':
+          description: Uploaded; extraction_status is pending
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReferenceDocument' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
   /documents/{document_id}:
     parameters: [{ $ref: '#/components/parameters/DocumentId' }]
     get:
@@ -787,6 +816,16 @@ paths:
       security: [{ agentToken: [] }]
       parameters:
         - { name: cow_id, in: query, required: true, schema: { type: string } }
+        - { name: query, in: query, required: true, schema: { type: string, maxLength: 200 } }
+        - { name: limit, in: query, schema: { type: integer, default: 5 } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/search_reference_documents:
+    get:
+      tags: [agent-tools]
+      operationId: toolSearchReferenceDocuments
+      security: [{ agentToken: [] }]
+      parameters:
         - { name: query, in: query, required: true, schema: { type: string, maxLength: 200 } }
         - { name: limit, in: query, schema: { type: integer, default: 5 } }
       responses:
@@ -1218,6 +1257,26 @@ components:
         document_date: { type: [string, 'null'], format: date }
         language: { type: string }
         alert_id: { type: [integer, 'null'] }
+        agent_visible: { type: boolean }
+        extraction_status: { type: string, enum: [pending, processing, done, failed, skipped] }
+    ReferenceDocumentUpload:
+      type: object
+      required: [file]
+      properties:
+        file: { type: string, format: binary }
+        language: { type: string }
+    ReferenceDocument:
+      type: object
+      required: [id, filename, mime_type, size_bytes, sha256, uploaded_at, extraction_status, agent_visible]
+      properties:
+        id: { type: integer }
+        uploader_id: { type: integer }
+        uploaded_at: { type: string, format: date-time }
+        filename: { type: string }
+        mime_type: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp, text/plain] }
+        size_bytes: { type: integer, maximum: 26214400 }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        language: { type: string }
         agent_visible: { type: boolean }
         extraction_status: { type: string, enum: [pending, processing, done, failed, skipped] }
     DocChunk:

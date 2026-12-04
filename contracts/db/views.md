@@ -13,8 +13,9 @@ All agent views **honour `agent_visible`** and exclude soft-deleted rows. They e
 | `agent_v_cow_summary` | `cow_id, site_id, farm_number, name, breed, birth_date, status, group_name, parity, last_calving_date, days_in_milk, last_insemination_date, expected_calving_date` | cows not deleted |
 | `agent_v_cow_event` | `event_id, site_id, cow_id, ts, kind, details` | union of `repro_event`, `health_event`, `cow_status_event`; `event_id` is `<table>:<id>` |
 | `agent_v_cow_note` | `note_id, site_id, cow_id, ts, category, language, pinned, alert_id, body` | `agent_visible AND NOT deleted` |
-| `agent_v_cow_document` | `document_id, site_id, cow_id, uploaded_at, category, document_date, language, filename, mime_type, extraction_status, alert_id` | `agent_visible AND NOT deleted` |
-| `agent_v_doc_chunk` | `chunk_id, site_id, cow_id, source_type, source_id, chunk_index, page, text, ocr_confidence, language, tsv` | parent note/document visible and not deleted |
+| `agent_v_cow_document` | `document_id, site_id, cow_id, uploaded_at, category, document_date, language, filename, mime_type, extraction_status, alert_id` | `agent_visible AND NOT deleted`, cow documents only (not reference documents) |
+| `agent_v_doc_chunk` | `chunk_id, site_id, cow_id, source_type, source_id, chunk_index, page, text, ocr_confidence, language, tsv` | parent note/document visible and not deleted; reference documents are not here |
+| `agent_v_reference_chunk` | `chunk_id, site_id, document_id, filename, chunk_index, page, text, ocr_confidence, language, tsv` | chunks of reference-library documents (`category = 'reference'`, no cow), visible and not deleted |
 | `agent_v_cow_feature_daily` | `site_id, cow_id, day, metric, value, coverage` | from `cow_feature_1d` |
 
 ## Config views (`barn_vision`, `barn_orchestrator`, `barn_ingest`)

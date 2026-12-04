@@ -1,0 +1,5 @@
+{
+  "agent": "herd_insights",
+  "tool": "search_reference_documents",
+  "params": { "query": "lameness hoof", "limit": 5 }
+}

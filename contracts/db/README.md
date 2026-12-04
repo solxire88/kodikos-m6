@@ -27,7 +27,7 @@ Passwords come from env at deploy time; migrations create roles `NOLOGIN` and `i
 | Cows and records | `cow`, `cow_group`, `cow_tag`, `device_assignment`, `cow_status_event` | **api** (incl. CSV import), `db` seed | all except vision | tags and wearable assignments have `valid_from`/`valid_to` |
 | | `repro_event`, `health_event`, `milk_record` | **api** | detection, api, agents (views) | append-only, `author_id`, `entry_source` (`manual`,`import`,`agent_confirmed`) |
 | | `alert_suppression` | **api** | detection | structured mute with end date; notes never suppress alerts |
-| Notes and documents | `cow_note`, `cow_note_revision`, `cow_document` | **api** | docs-worker, agents (views) | `agent_visible` default true |
+| Notes and documents | `cow_note`, `cow_note_revision`, `cow_document` | **api** | docs-worker, agents (views) | `agent_visible` default true; `category = 'reference'` means a reference-library document with no cow (`cow_id` NULL), and only those have no cow |
 | | `doc_chunk` | **docs-worker** | api, agents (views) | `simple` FTS vector + trigram |
 | Time series (hypertables) | `reader_event`, `track_obs`, `sensor_reading`, `system_health`, `data_gap` | **ingest** | detection, api, orchestrator | idempotent unique keys, see migration |
 | | `cow_feature_1min` | **detection** (feature builder) | api, agents (views) | has `coverage` 0..1; missing is no row, never zero |
