@@ -1,6 +1,6 @@
 # vision
 
-![maturity](https://img.shields.io/badge/maturity-skeleton-lightgrey)
+![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
@@ -20,7 +20,8 @@ Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`]
 
 ```bash
 make -C modules/vision install    # uv sync
-make -C modules/vision run        # starts, logs version, exits (skeleton)
+uv run barn-vision demo --frames 10      # mock model over a scripted barn, messages to stdout
+uv run barn-vision demo --frames 6 --cam-dead-after 2   # frames stop: watchdog health goes down
 make test MODULE=vision           # from the repo root
 ```
 
