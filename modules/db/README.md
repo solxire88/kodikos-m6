@@ -34,7 +34,7 @@ make test MODULE=db
 | Herd | `barn_testkit.herd.sample_herd(40, seed=42)`: cows `4100`–`4139`, one UHF tag each (`cow.uhf_tag`). **The simulator must use the same call** so its tag reads resolve. |
 | Wearables | one per cow, `device_id = wear-<cow_id>`, assigned from 2026-01-01 |
 | Model | `cow-behav@0.0.0-mock`, state `live`, bound to all its capabilities, scheduled on `cam1` at 2 fps |
-| Admin user | username `SEED_ADMIN_USERNAME` (default `admin`), password from `SEED_ADMIN_PASSWORD`, stored as bcrypt (`$2a$12$`, pgcrypto). The API verifies with any bcrypt library. |
+| Admin user | username `SEED_ADMIN_USERNAME` (default `admin`), password from `SEED_ADMIN_PASSWORD`, stored in the API's format `scrypt$16384$8$1$<salt>$<key>` (base64url, no padding), hashed by `tools/seed.py`. Log in through the API with it. |
 
 `seed/002_models.sql` and `seed/003_herd.sql` are generated: `make -C modules/db gen-seed`. `make lint` fails if they are stale.
 

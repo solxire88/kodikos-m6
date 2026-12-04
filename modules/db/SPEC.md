@@ -29,7 +29,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) Hypertables with idempotent unique keys — done in `20261204000002`
 - [x] (Must) Roles, `agent_v_*` and `cfg_v_*` views, NOTIFY triggers — done in `20261204000003`
 - [x] (Must) Integration test: up → down → up on TimescaleDB (runs when `TEST_DATABASE_URL` is set; in CI)
-- [x] (Must) Seed SQL: site, camera `cam1`, readers `reader-feed-1`/`reader-gate-1`, zones, mock model, 40-cow herd, admin user (bcrypt in DB from `SEED_ADMIN_PASSWORD`) — `seed/`, `tools/seed.py`
+- [x] (Must) Seed SQL: site, camera `cam1`, readers `reader-feed-1`/`reader-gate-1`, zones, mock model, 40-cow herd, admin user (API scrypt format, from `SEED_ADMIN_PASSWORD`) — `seed/`, `tools/seed.py`
 - [ ] (Should) Continuous aggregates tuned (bucket timezone, refresh windows) once features exist
 - [x] (Should) Retention and compression verified with a 30-day backfill — `tests/test_timeseries.py` (incl. late writes into compressed chunks)
 - [x] (Should) Role permission tests (each `barn_*` role can do only what `contracts/db/README.md` says) — `tests/test_roles.py`; gaps fixed in `20261204120000`
