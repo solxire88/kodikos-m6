@@ -1,0 +1,10 @@
+{
+  "scenario": "lameness_4127",
+  "locale": "en",
+  "llm": "down",
+  "expect": {
+    "generated_by": "template",
+    "status": "fallback",
+    "text": "Possible lameness for cow 4127, severity: warning.\nLying time (minutes): 612. This cow's normal range is 470 to 560 (z-score 2.4 against her own baseline).\nActivity index: 41.5. This cow's normal range is 55 to 75 (z-score -2.1 against her own baseline).\nRecent notes on this cow: 2. Read them on the cow page.\nDocuments that may be related: 1. Read them on the cow page.\nThis explains why the alert fired. It is not a diagnosis and not treatment advice. Ask the vet."
+  }
+}

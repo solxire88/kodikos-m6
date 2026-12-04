@@ -1,28 +1,108 @@
-"""Entry point: starts, logs its version and exits cleanly (skeleton)."""
+"""Command line: explain one alert or write the morning briefing.
+
+Environment: API_BASE_URL (default http://localhost:8000/api/v1), AGENT_TOKEN_HERD_INSIGHTS,
+LLM_BASE_URL / LLM_MODEL / LLM_API_KEY, DATABASE_URL + SITE_ID (log runs to Postgres as role
+barn_agent_ro; without DATABASE_URL runs are only printed), LOG_LEVEL.
+
+`--scenario NAME` serves the tools from fixtures/scenarios/NAME.json instead of the API.
+`--no-llm` skips the LLM and prints the template text.
+"""
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
+from typing import Any
+
+import httpx
+import psycopg
 
 from barn_agents import __version__
+from barn_agents.insights import AGENT, explain_alert, make_briefing
+from barn_agents.llm import LLM, OpenAICompatibleLLM
+from barn_agents.messages import render
+from barn_agents.runlog import MemoryRunLog, PgRunLog, RunLog
+from barn_agents.testing import load_scenario, stub_client
+from barn_agents.tools import ToolClient, ToolError
 
 log = logging.getLogger("barn_agents")
+
+
+def _tools(scenario: str | None) -> tuple[ToolClient, str | None]:
+    if scenario:
+        data = load_scenario(scenario)
+        return ToolClient(AGENT, {"api": stub_client(data["tools"])}), data.get("alert_id")
+    client = httpx.Client(
+        base_url=os.environ.get("API_BASE_URL", "http://localhost:8000/api/v1"),
+        headers={"X-Agent-Token": os.environ.get("AGENT_TOKEN_HERD_INSIGHTS", "")},
+        timeout=30.0,
+    )
+    return ToolClient(AGENT, {"api": client}), None
+
+
+def _runlog() -> tuple[RunLog, psycopg.Connection[Any] | None]:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return MemoryRunLog(), None
+    conn = psycopg.connect(url, autocommit=True)
+    conn.execute("SET ROLE barn_agent_ro")
+    return PgRunLog(conn, os.environ.get("SITE_ID", "site-dev")), conn
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="barn-agents")
     parser.add_argument("--version", action="store_true", help="print version and exit")
+    sub = parser.add_subparsers(dest="command")
+    for name in ("explain", "briefing"):
+        p = sub.add_parser(name)
+        p.add_argument("--locale", choices=("en", "ar"), default="en")
+        p.add_argument("--scenario", help="use stub tools from fixtures/scenarios/<name>.json")
+        p.add_argument("--no-llm", action="store_true", help="skip the LLM, print the template")
+        if name == "explain":
+            p.add_argument("--alert-id", help="alert to explain (default: the scenario's)")
     args = parser.parse_args(argv)
     if args.version:
         print(__version__)
         return 0
+    if not args.command:
+        parser.print_help()
+        return 0
+
     logging.basicConfig(
         level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelname)s %(name)s %(message)s"
     )
-    log.info("barn-agents %s starting (skeleton, nothing to do yet)", __version__)
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # it logs every request URL at INFO
+    tools, default_alert = _tools(args.scenario)
+    runlog, conn = _runlog()
+    llm: LLM | None = None if args.no_llm else OpenAICompatibleLLM.from_env()
+    try:
+        if args.command == "explain":
+            alert_id = args.alert_id or default_alert
+            if not alert_id:
+                parser.error("explain needs --alert-id (or a --scenario)")
+            result = explain_alert(alert_id, args.locale, tools, llm, runlog)
+            print(
+                json.dumps(
+                    {**result.to_dict(), "rendered": result.render()}, ensure_ascii=False, indent=2
+                )
+            )
+        else:
+            content = make_briefing(args.locale, tools, runlog)
+            text = "\n".join(
+                render(p["message"], args.locale)
+                for section in content["sections"]
+                for p in section["paragraphs"]
+            )
+            print(json.dumps({**content, "rendered": text}, ensure_ascii=False, indent=2))
+    except ToolError as err:
+        log.error("tool call failed: %s", err)
+        return 1
+    finally:
+        if conn is not None:
+            conn.close()
     return 0
 
 

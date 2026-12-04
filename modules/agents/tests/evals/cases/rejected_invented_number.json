@@ -1,0 +1,12 @@
+{
+  "scenario": "lameness_4127",
+  "locale": "en",
+  "llm": "She lay 700 minutes [S2].",
+  "expect": {
+    "generated_by": "template",
+    "status": "postcheck_rejected",
+    "violations": [
+      "number:700"
+    ]
+  }
+}
