@@ -1,0 +1,48 @@
+# Install once: `uvx pre-commit install` (or `pipx install pre-commit && pre-commit install`).
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: ^packages/contracts-(py|ts)/src/
+      - id: trailing-whitespace
+        exclude: ^(packages/contracts-(py|ts)/src/|.*\.md$)
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: no-commit-to-branch
+        args: [--branch, main]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: pnpm exec prettier --write --ignore-unknown
+        language: system
+        types_or: [javascript, ts, tsx, json, yaml, css, html]
+      - id: contracts-packages-up-to-date
+        name: packages/* up to date with contracts/
+        entry: uv run --project scripts python scripts/codegen.py --check
+        language: system
+        pass_filenames: false
+        files: ^(contracts|packages/contracts-(py|ts))/
+      - id: check-imports
+        name: no cross-module imports
+        entry: uv run --project scripts python scripts/check_imports.py
+        language: system
+        pass_filenames: false
+        files: ^modules/

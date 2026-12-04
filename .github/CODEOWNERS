@@ -1,0 +1,30 @@
+# Replace @TODO-owner handles with real GitHub users or teams when owners are assigned
+# (keep docs/plan/BOARD.md in sync). The last matching pattern wins.
+
+*                               @TODO-lead
+
+# Contracts: changes need every producer and consumer owner (docs/contracts/README.md)
+/contracts/                     @TODO-lead @TODO-owner-simulator @TODO-owner-ingest @TODO-owner-detection @TODO-owner-api @TODO-owner-web @TODO-owner-vision @TODO-owner-orchestrator @TODO-owner-agents @TODO-owner-docs-worker @TODO-owner-edge-devices
+/contracts/mqtt/                @TODO-lead @TODO-owner-simulator @TODO-owner-ingest @TODO-owner-vision @TODO-owner-edge-devices
+/contracts/http/                @TODO-lead @TODO-owner-api @TODO-owner-web @TODO-owner-agents
+/contracts/db/                  @TODO-lead @TODO-owner-db @TODO-owner-ingest @TODO-owner-detection @TODO-owner-api @TODO-owner-orchestrator @TODO-owner-agents @TODO-owner-docs-worker
+/contracts/model-adapter/       @TODO-lead @TODO-owner-vision @TODO-owner-orchestrator
+/contracts/agent-tools/         @TODO-lead @TODO-owner-agents @TODO-owner-api @TODO-owner-orchestrator
+/packages/                      @TODO-lead
+/scripts/                       @TODO-lead
+/templates/                     @TODO-lead
+/docker-compose.yml             @TODO-owner-infra @TODO-lead
+
+# Modules
+/modules/infra/                 @TODO-owner-infra
+/modules/db/                    @TODO-owner-db
+/modules/simulator/             @TODO-owner-simulator
+/modules/ingest/                @TODO-owner-ingest
+/modules/detection/             @TODO-owner-detection
+/modules/api/                   @TODO-owner-api
+/modules/web/                   @TODO-owner-web
+/modules/vision/                @TODO-owner-vision
+/modules/orchestrator/          @TODO-owner-orchestrator
+/modules/agents/                @TODO-owner-agents
+/modules/docs-worker/           @TODO-owner-docs-worker
+/modules/edge-devices/          @TODO-owner-edge-devices

@@ -1,0 +1,130 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LINK_MODE: copy
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      python: ${{ steps.pick.outputs.python }}
+      db: ${{ steps.filter.outputs.db }}
+      infra: ${{ steps.filter.outputs.infra }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - 'contracts/**'
+              - 'packages/**'
+              - '.github/workflows/ci.yml'
+            infra:  [*shared, 'modules/infra/**', 'docker-compose.yml', '.env.example']
+            db:     [*shared, 'modules/db/**']
+            web:    [*shared, 'modules/web/**', 'pnpm-lock.yaml']
+            simulator:    [*shared, 'modules/simulator/**']
+            ingest:       [*shared, 'modules/ingest/**']
+            detection:    [*shared, 'modules/detection/**']
+            api:          [*shared, 'modules/api/**']
+            vision:       [*shared, 'modules/vision/**']
+            orchestrator: [*shared, 'modules/orchestrator/**']
+            agents:       [*shared, 'modules/agents/**']
+            docs-worker:  [*shared, 'modules/docs-worker/**']
+            edge-devices: [*shared, 'modules/edge-devices/**']
+      - id: pick
+        run: |
+          all='["simulator","ingest","detection","api","vision","orchestrator","agents","docs-worker","edge-devices"]'
+          changed='${{ steps.filter.outputs.changes }}'
+          echo "python=$(jq -c --argjson all "$all" '[.[] | select(. as $m | $all | index($m))]' <<<"$changed")" >> "$GITHUB_OUTPUT"
+
+  contracts-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: make contracts-check
+      - run: make check-imports
+      - run: uv run --project scripts ruff check scripts packages/testkit contracts/model-adapter
+      - run: pnpm exec prettier --check .
+      - name: testkit
+        run: cd packages/testkit && uv run --all-extras pytest -q
+
+  python:
+    needs: changes
+    if: needs.changes.outputs.python != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.changes.outputs.python) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: make -C modules/${{ matrix.module }} install
+      - run: make -C modules/${{ matrix.module }} lint
+      - run: make -C modules/${{ matrix.module }} test
+      - name: docker build (no push)
+        run: docker build -f modules/${{ matrix.module }}/Dockerfile -t barn/${{ matrix.module }}:ci .
+
+  db:
+    needs: changes
+    if: needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg16
+        env: { POSTGRES_USER: barn, POSTGRES_PASSWORD: ci-only, POSTGRES_DB: barn }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U barn" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://barn:ci-only@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: make -C modules/db install
+      - run: make -C modules/db lint
+      - run: make -C modules/db test
+      - name: docker build (no push)
+        run: docker build -f modules/db/Dockerfile -t barn/db-migrate:ci .
+
+  infra:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C modules/infra test
+      - name: docker build (no push)
+        run: docker build -f modules/infra/Dockerfile -t barn/mosquitto:ci .
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web lint
+      - run: pnpm --filter web test
+      - run: pnpm --filter web build
+      - name: docker build (no push)
+        run: docker build -f modules/web/Dockerfile -t barn/web:ci .
