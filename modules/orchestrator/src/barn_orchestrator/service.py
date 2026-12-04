@@ -1,13 +1,16 @@
 """The orchestrator: registry + stored observations + watchdog + proposals, as the five tools.
 
-State is in memory in this phase. Observations enter through `record_observation`; the tool
-methods return exactly what `tools.schema.json` defines for the `orchestrator` provider.
+The registry is the working copy, saved to Postgres through `registry_store` after every change
+(models, bindings, schedules). Observations and the audit list are still in memory.
+Observations enter through `record_observation`; the tool methods return exactly what
+`tools.schema.json` defines for the `orchestrator` provider.
 Proposals follow: proposed -> approved|rejected (a person) -> applied|failed (this service).
 Only approved proposals are applied.
 """
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import logging
@@ -20,7 +23,7 @@ from typing import Any
 from barn_contracts import errors
 from barn_orchestrator import comparison, health
 from barn_orchestrator.registry import ACTIONS, Key, ModelRecord, Registry, RegistryError, _id
-from barn_orchestrator.store import ProposalStore
+from barn_orchestrator.store import ProposalStore, RegistryStore, StoreRefused
 
 log = logging.getLogger(__name__)
 
@@ -65,6 +68,8 @@ class Orchestrator:
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
     # Where proposals live. None = in memory only (demo and tests).
     store: ProposalStore | None = None
+    # Where the registry is saved after each change. None = in memory only (demo and tests).
+    registry_store: RegistryStore | None = None
     # Held by the tool API per call and by the approval listener while it applies.
     lock: threading.RLock = field(default_factory=threading.RLock)
 
@@ -99,6 +104,28 @@ class Orchestrator:
         record = self.registry.models[key]
         if record.state in ("shadow", "canary", "live"):
             self.registry.transition(key, "disabled", WATCHDOG_ACTOR, reason)
+            # Disabled in memory first, so a database outage never keeps a bad model running.
+            # The next save writes the full state, so a failed one here is repaired later.
+            self.persist()
+
+    def persist(self) -> bool:
+        """Save the registry. Returns False (and logs) when the database could not take it."""
+        if self.registry_store is None:
+            return True
+        try:
+            self.registry_store.save(self.registry)
+        except Exception:
+            log.exception("could not save the registry; the next change will retry")
+            return False
+        return True
+
+    def register_model(self, manifest: dict[str, Any], state: str | None = None) -> ModelRecord:
+        """Register a model (validated against its manifest) and save it."""
+        record = self.registry.register(manifest)
+        if state:
+            self.registry.transition(record.key, state, "system")
+        self.persist()
+        return record
 
     # ---------------------------------------------------------------- tools
 
@@ -246,13 +273,24 @@ class Orchestrator:
         for p in self.proposals.values():
             if p.status != "approved":
                 continue
+            before = copy.deepcopy(self.registry)
             try:
                 self.registry.apply(p.action, p.model, {**p.params}, f"user:{p.decided_by}")
-            except RegistryError as err:
+                if self.registry_store:
+                    self.registry_store.save(self.registry)
+            except (RegistryError, StoreRefused) as err:
+                # Nothing a refused change did stays: the registry goes back to what it was.
+                if self.registry_store:
+                    self.registry = before
                 p.status, p.error = "failed", err.key
                 self.registry.log(
                     WATCHDOG_ACTOR, "proposal.failed", _id(p.model), proposal_id=p.id, error=err.key
                 )
+            except Exception:
+                # Database down: undo, leave the row `approved`, and try again on the next sweep.
+                self.registry = before
+                log.exception("could not save proposal %s; it stays approved", p.id)
+                continue
             else:
                 p.status = "applied"
                 if p.action in ("promote", "enable_shadow"):

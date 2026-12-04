@@ -1,11 +1,15 @@
 """Command line: `demo` runs the shadow comparison and approval flow on simulated models;
 `serve` starts the tool API.
 
-`serve` starts with the two demo models, so Model Ops can be tried end to end. The registry is
-still in memory. With DATABASE_URL set, proposals are rows in `agent_proposal`: Model Ops creates
-them, a person approves them through the API, and this service applies them when it hears
-`proposal_changed`. Environment: AGENT_TOKEN_MODEL_OPS (required for `serve`), TOOL_API_PORT
-(default 8100, where the API and agents expect it), DATABASE_URL and SITE_ID (optional), LOG_LEVEL.
+`serve` starts with the two demo models, so Model Ops can be tried end to end. Without a
+database everything is in memory. With DATABASE_URL set, proposals are rows in `agent_proposal`
+(Model Ops creates them, a person approves them through the API, and this service applies them
+when it hears `proposal_changed`) and the registry, bindings and schedules are saved to
+`model_registry`, `signal_binding` and `model_schedule`, so they survive a restart and vision
+can read them. An
+empty database is seeded with the two demo models. Environment: AGENT_TOKEN_MODEL_OPS (required
+for `serve`), TOOL_API_PORT (default 8100, where the API and agents expect it), DATABASE_URL and
+SITE_ID (optional), LOG_LEVEL.
 """
 
 from __future__ import annotations
@@ -22,7 +26,7 @@ from wsgiref.simple_server import make_server
 from barn_orchestrator import __version__
 from barn_orchestrator.api import make_app
 from barn_orchestrator.demo import build, run
-from barn_orchestrator.store import PgProposalStore, listen_and_apply
+from barn_orchestrator.store import PgProposalStore, PgRegistryStore, listen_and_apply
 
 log = logging.getLogger("barn_orchestrator")
 
@@ -60,14 +64,24 @@ def main(argv: list[str] | None = None) -> int:
         if database_url:
             site_id = os.environ.get("SITE_ID", "site-dev")
             orch.store = PgProposalStore(database_url, site_id)
+            orch.registry_store = PgRegistryStore(database_url, site_id)
+            saved = orch.registry_store.load()
+            if saved.models:  # a restart: the database is the truth, not the demo models
+                orch.registry = saved
+                orch.observations = {
+                    k: v for k, v in orch.observations.items() if k in saved.models
+                }
+            elif not orch.persist():
+                log.error("could not save the demo models to the database")
+                return 2
             threading.Thread(
                 target=listen_and_apply, args=(database_url, orch, stop), daemon=True
             ).start()
         log.info(
-            "barn-orchestrator %s: tool API on :%s (demo models, proposals in %s)",
+            "barn-orchestrator %s: tool API on :%s (registry and proposals in %s)",
             __version__,
             port,
-            "agent_proposal" if database_url else "memory",
+            "postgres" if database_url else "memory",
         )
         with make_server("", port, make_app(orch, {token: "model_ops"})) as server:
             try:
