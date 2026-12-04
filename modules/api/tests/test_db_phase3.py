@@ -22,8 +22,9 @@ from barn_contracts.agent_tools import (
     CreateDraftEventResult,
     FindCowResult,
     HerdStatsResult,
+    SearchReferenceDocumentsResult,
 )
-from barn_contracts.http_models import HerdOverview, Proposal, Series
+from barn_contracts.http_models import HerdOverview, Proposal, ReferenceDocument, Series
 from barn_testkit.db import migrated_database, require_test_db
 
 PASSWORD = "sim-password-123"
@@ -333,3 +334,84 @@ def test_create_draft_event_makes_a_proposal_and_changes_no_record(agent, admin)
     assert (proposal["kind"], proposal["status"]) == ("record_draft", "proposed")
     assert proposal["created_by_agent"] == "records"
     assert admin.get("/api/v1/cows/4128/events", params={"kind": "heat_observed"}).json() == []
+
+
+# ---------------------------------------------------------------- reference library
+
+GUIDE = (
+    b"Lameness in dairy cows. A cow that is lame lies down more and walks less. Check the hooves"
+    b" for stones and swelling. If she does not improve in a day, or will not put weight on a"
+    b" leg, call a veterinarian."
+)
+
+
+def _chunk(db_url: str, document_id: int, text: str, index: int = 0) -> None:
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        conn.execute(
+            "INSERT INTO doc_chunk (site_id, source_type, source_id, chunk_index, text, language)"
+            " VALUES (%s, 'document', %s, %s, %s, 'en')",
+            (SITE, document_id, index, text),
+        )
+
+
+def test_only_an_admin_adds_to_the_library_and_staff_can_read_it(staff, admin):
+    files = {"file": ("lameness-guide.txt", GUIDE, "text/plain")}
+    denied = staff.post("/api/v1/reference-documents", files=files)
+    assert (denied.status_code, denied.json()["key"]) == (403, "error.reference.forbidden")
+
+    resp = admin.post("/api/v1/reference-documents", files=files, data={"language": "en"})
+    assert resp.status_code == 201, resp.text
+    doc = ReferenceDocument.model_validate(resp.json())
+    assert doc.filename == "lameness-guide.txt" and doc.extraction_status.value == "pending"
+
+    assert [d["id"] for d in staff.get("/api/v1/reference-documents").json()] == [doc.id]
+    # (each test client has its own document folder, so the file is read as its uploader)
+    assert admin.get(f"/api/v1/documents/{doc.id}/content").content == GUIDE
+    # it is not a cow document: the cow-document endpoints do not know it
+    assert staff.get(f"/api/v1/documents/{doc.id}").status_code == 404
+    assert staff.patch(f"/api/v1/documents/{doc.id}", json={"language": "ar"}).status_code == 404
+    bad = admin.post(
+        "/api/v1/reference-documents", files={"file": ("x.pdf", b"MZ\x90\x00", "application/pdf")}
+    )
+    assert bad.status_code == 415
+
+    assert staff.delete(f"/api/v1/documents/{doc.id}").status_code == 403
+    assert admin.delete(f"/api/v1/documents/{doc.id}").status_code == 204
+    assert staff.get("/api/v1/reference-documents").json() == []
+
+
+def test_reference_search_returns_cited_whole_chunks_to_herd_insights_only(agent, admin, db_url):
+    doc = admin.post(
+        "/api/v1/reference-documents",
+        files={"file": ("care-guide.txt", GUIDE, "text/plain")},
+    ).json()
+    long_text = GUIDE.decode() + " " + "More advice on resting the cow. " * 20
+    _chunk(db_url, doc["id"], long_text)
+    resp = _tool(agent, "search_reference_documents", query="hooves or lameness", limit=3)
+    assert resp.status_code == 200, resp.text
+    hits = SearchReferenceDocumentsResult.model_validate(resp.json()).hits
+    assert len(hits) == 1
+    hit = hits[0]
+    assert hit.document_id == str(doc["id"]) and hit.filename == "care-guide.txt"
+    assert hit.excerpt == long_text  # the whole chunk, not a cut
+    assert (hit.source.type.value, hit.source.id, hit.source.chunk) == (
+        "document",
+        str(doc["id"]),
+        0,
+    )
+
+    assert (
+        _tool(agent, "search_reference_documents", token=RECORDS_TOKEN, query="hooves").status_code
+        == 403
+    )
+    assert _tool(agent, "search_reference_documents", query="giraffe").json() == {"hits": []}
+
+    # the cow-document search never returns library text
+    cow = _tool(agent, "search_cow_documents", cow_id="4127", query="hooves")
+    assert cow.json() == {"hits": []}
+
+    # staff can switch a document off for agents; the library view honours it
+    with psycopg.connect(db_url, autocommit=True) as conn:
+        conn.execute("UPDATE cow_document SET agent_visible = false WHERE id = %s", (doc["id"],))
+    assert _tool(agent, "search_reference_documents", query="hooves").json() == {"hits": []}
+    assert admin.delete(f"/api/v1/documents/{doc['id']}").status_code == 204
