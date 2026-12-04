@@ -1,0 +1,13 @@
+# api — contracts
+
+| Direction | Contract | Version | Notes |
+| --- | --- | --- | --- |
+| implements | `contracts/http/openapi.yaml` | 0.1.0 | all resource groups |
+| implements | `contracts/agent-tools/tools.schema.json` (provider `api`) | v1 | allowlists |
+| consumes | orchestrator tool API (`tools.schema.json`, provider `orchestrator`) | v1 | HTTP |
+| consumes | DB tables and `agent_v_*` views (`barn_api`, `barn_agent_ro` roles) | v1 |  |
+| consumes | `NOTIFY alert_changed` | v1 | → SSE |
+
+Contract tests: `tests/contract/` validate this module's inputs and outputs against `contracts/` using `barn_contracts` and `barn_testkit.contracts.examples`.
+
+Changing any of these: follow [`docs/contracts/README.md`](../../docs/contracts/README.md), then update this file.

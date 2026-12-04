@@ -1,0 +1,14 @@
+[
+  {
+    "signal": "lying_min",
+    "value": 790,
+    "baseline_low": 560,
+    "baseline_high": 680,
+    "z": 3.1,
+    "herd_correction": -0.2,
+    "coverage": 0.92,
+    "window_from": "2026-12-02T00:00:00Z",
+    "window_to": "2026-12-04T00:00:00Z",
+    "label": { "key": "evidence.lying_up", "params": { "days": 2 } }
+  }
+]

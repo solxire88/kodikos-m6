@@ -1,0 +1,28 @@
+[project]
+name = "barn-vision"
+version = "0.1.0"
+description = "vision module"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "barn-contracts",
+]
+
+[project.scripts]
+barn-vision = "barn_vision.main:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8", "barn-testkit"]
+
+[tool.uv.sources]
+barn-contracts = { path = "../../packages/contracts-py", editable = true }
+barn-testkit = { path = "../../packages/testkit", editable = true }
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/barn_vision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
