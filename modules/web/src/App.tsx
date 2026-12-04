@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FormattedMessage, IntlProvider } from "react-intl";
 import type { Schemas } from "@barn/contracts";
 import { subscribeAlerts } from "./alertStream";
-import { api, ApiError, setToken } from "./api";
+import { alarmEnabled, playAlarm, shouldSound } from "./alarm";
+import { api, ApiError, setToken, setUnauthorizedHandler } from "./api";
+import { AlarmToggle } from "./components/AlarmToggle";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { StatusBanners } from "./components/StatusBanners";
 import {
@@ -21,6 +24,7 @@ import { LivePage } from "./pages/Live";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
 import { StatusPage } from "./pages/Status";
+import { useInstallPrompt, useOnline } from "./pwa";
 import { approvalsHref, liveHref, overviewHref, statusHref, useRoute } from "./route";
 
 type Props = { initialLocale?: Locale };
@@ -37,6 +41,8 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
   const [overview, setOverview] = useState<Schemas["HerdOverview"] | null>(null);
   const [liveTick, setLiveTick] = useState(0);
   const route = useRoute();
+  const online = useOnline();
+  const installPrompt = useInstallPrompt();
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -46,6 +52,16 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
   const signedIn = useCallback((next: Schemas["User"]) => {
     setUser(next);
     if (isLocale(next.locale)) setLocale(next.locale);
+  }, []);
+
+  // A request answered 401 means the session ended: show the sign-in page, keep nothing.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setToken(null);
+      setUser(null);
+      setOverview(null);
+    });
+    return () => setUnauthorizedHandler(null);
   }, []);
 
   // Restore the session (cookie or stored token) once.
@@ -59,7 +75,8 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
   // Live alerts: any change refreshes what is on screen (attention list, alert, status).
   useEffect(() => {
     if (!user) return;
-    const stop = subscribeAlerts(() => {
+    const stop = subscribeAlerts((event) => {
+      if (alarmEnabled() && shouldSound(event)) playAlarm();
       clearTimeout(debounce.current);
       debounce.current = setTimeout(() => setLiveTick((n) => n + 1), LIVE_DEBOUNCE_MS);
     });
@@ -103,6 +120,11 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
       timeZone={TIME_ZONE}
     >
       <StatusBanners overview={overview} />
+      {!online && (
+        <div className="offline-banner" role="status">
+          <FormattedMessage id="offline.banner" />
+        </div>
+      )}
       <header className="topbar">
         <a href={overviewHref} className="brand">
           <FormattedMessage id="app.title" />
@@ -124,8 +146,14 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
           </nav>
         )}
         <div className="topbar-actions">
+          {installPrompt.canInstall && (
+            <button type="button" className="ghost" onClick={installPrompt.install}>
+              <FormattedMessage id="install.button" />
+            </button>
+          )}
           {user && (
             <>
+              <AlarmToggle />
               <bdi className="who">{user.display_name || user.username}</bdi>
               <button type="button" className="ghost" onClick={logout}>
                 <FormattedMessage id="auth.logout" />
@@ -135,22 +163,26 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
           <LanguageSwitcher locale={locale} onChange={changeLocale} />
         </div>
       </header>
-      {user === undefined && (
-        <main className="page">
-          <p className="muted">
-            <FormattedMessage id="common.loading" />
-          </p>
-        </main>
-      )}
-      {user === null && <Login onLogin={(session) => signedIn(session.user)} />}
-      {user && route.name === "cow" && <CowPage key={route.cowId} cowId={route.cowId} />}
-      {user && route.name === "alert" && (
-        <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />
-      )}
-      {user && route.name === "live" && <LivePage camId={route.camId} />}
-      {user && route.name === "approvals" && <ApprovalsPage />}
-      {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
-      {user && route.name === "overview" && <Overview overview={overview} refreshKey={liveTick} />}
+      <ErrorBoundary key={JSON.stringify(route)}>
+        {user === undefined && (
+          <main className="page">
+            <p className="muted">
+              <FormattedMessage id="common.loading" />
+            </p>
+          </main>
+        )}
+        {user === null && <Login onLogin={(session) => signedIn(session.user)} />}
+        {user && route.name === "cow" && <CowPage key={route.cowId} cowId={route.cowId} />}
+        {user && route.name === "alert" && (
+          <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />
+        )}
+        {user && route.name === "live" && <LivePage camId={route.camId} />}
+        {user && route.name === "approvals" && <ApprovalsPage />}
+        {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
+        {user && route.name === "overview" && (
+          <Overview overview={overview} refreshKey={liveTick} />
+        )}
+      </ErrorBoundary>
     </IntlProvider>
   );
 }

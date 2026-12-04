@@ -9,6 +9,9 @@ import type { Schemas } from "@barn/contracts";
 export const API_BASE = "/api/v1";
 const TOKEN_KEY = "barn.session";
 export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+/** Time to first response byte. Uploads get longer; streams (own signal) get none. */
+const TIMEOUT_MS = 20_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
 
 export type Problem = Schemas["Problem"];
 
@@ -35,6 +38,13 @@ function readToken(): string | null {
 }
 
 let token: string | null = readToken();
+
+let onUnauthorized: (() => void) | null = null;
+
+/** Called when a signed-in request is answered 401 (session ended), so the UI can sign out. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
 
 export function setToken(next: string | null): void {
   token = next;
@@ -69,6 +79,11 @@ export async function send(path: string, opts: RequestOptions = {}): Promise<Res
     body = opts.form; // the browser sets the multipart boundary
   }
 
+  // Requests with their own signal (the alert stream) decide for themselves when to stop.
+  const timeout = new AbortController();
+  const timer = opts.signal
+    ? undefined
+    : setTimeout(() => timeout.abort(), opts.form ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS);
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
@@ -76,13 +91,18 @@ export async function send(path: string, opts: RequestOptions = {}): Promise<Res
       headers,
       body,
       credentials: "same-origin",
-      signal: opts.signal,
+      signal: opts.signal ?? timeout.signal,
     });
   } catch (err) {
     if (opts.signal?.aborted) throw err;
-    throw new ApiError(0, "error.network");
+    throw new ApiError(0, timeout.signal.aborted ? "error.timeout" : "error.network");
+  } finally {
+    clearTimeout(timer);
   }
-  if (!res.ok) throw await problemFrom(res);
+  if (!res.ok) {
+    if (res.status === 401 && path !== "/auth/login") onUnauthorized?.();
+    throw await problemFrom(res);
+  }
   return res;
 }
 
