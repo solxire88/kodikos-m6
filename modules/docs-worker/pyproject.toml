@@ -5,6 +5,7 @@ description = "docs-worker module"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "barn-contracts",
+  "paho-mqtt>=2.2.0",
   "psycopg[binary]>=3.2",
 ]
 
@@ -12,7 +13,12 @@ dependencies = [
 barn-docs-worker = "barn_docs_worker.main:main"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "barn-testkit"]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "barn-testkit",
+    "pillow>=13.0.0",
+]
 
 [tool.uv.sources]
 barn-contracts = { path = "../../packages/contracts-py", editable = true }

@@ -150,7 +150,8 @@ def test_failures_record_a_key_and_do_not_block_the_queue(admin, worker, store):
 
 
 @needs_pdftotext
-def test_scan_without_text_waits_for_ocr(admin, worker, store):
+def test_scan_without_text_waits_when_ocr_is_off(admin, worker, store, monkeypatch):
+    monkeypatch.setenv("OCR", "off")
     doc = add_document(
         admin, store, (FIXTURES / "blank_scan_sim.pdf").read_bytes(), "application/pdf"
     )
@@ -159,12 +160,15 @@ def test_scan_without_text_waits_for_ocr(admin, worker, store):
     assert chunks(admin, "document", doc) == []
 
 
-def test_images_stay_pending_and_deleted_documents_are_skipped(admin, worker, store):
+def test_images_wait_when_ocr_is_off_and_deleted_documents_are_skipped(
+    admin, worker, store, monkeypatch
+):
+    monkeypatch.setenv("OCR", "off")
     image = add_document(admin, store, b"\x89PNG sim", "image/png")
     deleted = add_document(admin, store, b"old note", "text/plain")
     admin.execute("UPDATE cow_document SET deleted_at = now() WHERE id = %s", (deleted,))
-    assert drain(worker, store) == 1
-    assert status(admin, image)[0] == "pending"
+    assert drain(worker, store) == 2
+    assert status(admin, image)[:2] == ("skipped", "extraction.needs_ocr")
     assert status(admin, deleted)[:2] == ("skipped", "extraction.deleted")
 
 

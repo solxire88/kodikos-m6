@@ -1,7 +1,9 @@
 """Entry point: drain the document queue, then wait for `NOTIFY document_pending` or a poll tick.
 
 Environment: DATABASE_URL (required), DOCUMENT_STORE (default ./storage/documents),
-POLL_SECONDS (default 30), PDFTOTEXT (optional path to the binary), LOG_LEVEL.
+POLL_SECONDS (default 30), PDFTOTEXT (optional path to the binary), LOG_LEVEL,
+TESSERACT_LANGS (default ara+eng), OCR (off to skip OCR), MQTT_HOST/MQTT_PORT/MQTT_USERNAME/
+MQTT_PASSWORD + SITE_ID (publish a health heartbeat; off when MQTT_HOST is unset).
 """
 
 from __future__ import annotations
@@ -18,7 +20,9 @@ from types import FrameType
 import psycopg
 
 from barn_docs_worker import __version__
-from barn_docs_worker.extract import pdftotext_bin
+from barn_docs_worker.checksums import CHECK_EVERY, verify_checksums
+from barn_docs_worker.extract import ocr_enabled, pdftotext_bin, tesseract_bin
+from barn_docs_worker.health import Health
 from barn_docs_worker.worker import drain
 
 log = logging.getLogger("barn_docs_worker")
@@ -46,8 +50,33 @@ def _wait(conn: psycopg.Connection, poll_s: float, stop: _Stop) -> None:
             return
 
 
-def run(database_url: str, store: Path, poll_s: float, once: bool, stop: _Stop) -> None:
+def _checks(conn: psycopg.Connection, handled: int) -> tuple[str, list[dict]]:
+    pending = conn.execute(
+        "SELECT count(*) FROM cow_document WHERE extraction_status = 'pending'"
+    ).fetchone()
+    ocr_ok = not ocr_enabled() or tesseract_bin() is not None
+    checks: list[dict] = [
+        {"name": "db", "status": "ok"},
+        {"name": "queue_pending", "status": "ok", "value": float(pending[0] if pending else 0)},
+        {
+            "name": "ocr",
+            "status": "ok" if ocr_ok else "degraded",
+            **({} if ocr_ok else {"message_key": "health.docs_worker.ocr_missing"}),
+        },
+    ]
+    return ("ok" if ocr_ok else "degraded"), checks
+
+
+def run(
+    database_url: str,
+    store: Path,
+    poll_s: float,
+    once: bool,
+    stop: _Stop,
+    health: Health | None = None,
+) -> None:
     backoff = 1.0
+    last_verify: float | None = None
     while not stop.requested:
         try:
             with psycopg.connect(database_url, autocommit=True) as conn:
@@ -57,6 +86,16 @@ def run(database_url: str, store: Path, poll_s: float, once: bool, stop: _Stop) 
                     handled = drain(conn, store)
                     if handled:
                         log.info("handled %d documents", handled)
+                    if (
+                        last_verify is None
+                        or time.monotonic() - last_verify >= CHECK_EVERY.total_seconds()
+                    ):
+                        last_verify = time.monotonic()
+                        counts = verify_checksums(conn, store)
+                        if counts:
+                            log.info("checksum check: %s", dict(counts))
+                    if health is not None:
+                        health.beat(*_checks(conn, handled))
                     if once:
                         return
                     _wait(conn, poll_s, stop)
@@ -92,7 +131,21 @@ def main(argv: list[str] | None = None) -> int:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     log.info("barn-docs-worker %s starting (store %s)", __version__, store)
-    run(database_url, store, poll_s, args.once, stop)
+    health: Health | None = None
+    if os.environ.get("MQTT_HOST") and not args.once:
+        health = Health(
+            site_id=os.environ.get("SITE_ID", "site-dev"),
+            host=os.environ["MQTT_HOST"],
+            port=int(os.environ.get("MQTT_PORT", "1883")),
+            username=os.environ.get("MQTT_USERNAME", ""),
+            password=os.environ.get("MQTT_PASSWORD", ""),
+        )
+        health.start()
+    try:
+        run(database_url, store, poll_s, args.once, stop, health)
+    finally:
+        if health is not None:
+            health.stop()
     return 0
 
 

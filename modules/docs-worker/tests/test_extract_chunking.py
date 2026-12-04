@@ -78,7 +78,8 @@ def test_text_pdf_keeps_page_numbers():
 
 
 @needs_pdftotext
-def test_pdf_without_text_needs_ocr():
+def test_pdf_without_text_needs_ocr_when_ocr_is_off(monkeypatch):
+    monkeypatch.setenv("OCR", "off")
     with pytest.raises(ExtractionError) as err:
         extract(FIXTURES / "blank_scan_sim.pdf", "application/pdf")
     assert err.value.key == "extraction.needs_ocr"
@@ -109,9 +110,16 @@ def test_arabic_text_file():
     assert "0412" in chunks[0].text
 
 
-def test_images_are_not_extracted_yet(tmp_path):
+def test_images_wait_when_ocr_is_off(tmp_path, monkeypatch):
+    monkeypatch.setenv("OCR", "off")
     img = tmp_path / "x.png"
     img.write_bytes(b"\x89PNG")
     with pytest.raises(ExtractionError) as err:
         extract(img, "image/png")
+    assert err.value.key == "extraction.needs_ocr"
+
+
+def test_unsupported_type_is_refused(tmp_path):
+    with pytest.raises(ExtractionError) as err:
+        extract(tmp_path / "x.bin", "application/zip")
     assert err.value.key == "extraction.unsupported_type"

@@ -54,8 +54,9 @@ WHERE id = %(id)s AND extraction_status = 'processing' AND extraction_started_at
 """
 
 INSERT_CHUNK = """
-INSERT INTO doc_chunk (site_id, source_type, source_id, chunk_index, page, text, language)
-VALUES (%s, %s, %s, %s, %s, %s, %s)
+INSERT INTO doc_chunk (site_id, source_type, source_id, chunk_index, page, text, language,
+                       ocr_confidence)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
 """
 
 STALE_NOTES = """
@@ -88,7 +89,16 @@ def _replace_chunks(
         cur.executemany(
             INSERT_CHUNK,
             [
-                (site_id, source_type, source_id, c.index, c.page, c.text, c.language)
+                (
+                    site_id,
+                    source_type,
+                    source_id,
+                    c.index,
+                    c.page,
+                    c.text,
+                    c.language,
+                    c.ocr_confidence,
+                )
                 for c in chunks
             ],
         )
