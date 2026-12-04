@@ -1,9 +1,11 @@
 """Command line: `demo` runs the shadow comparison and approval flow on simulated models;
 `serve` starts the tool API.
 
-`serve` keeps its state in memory in this phase and starts with the two demo models, so Model
-Ops can be tried end to end. Environment: AGENT_TOKEN_MODEL_OPS (required for `serve`),
-ORCHESTRATOR_PORT (default 8001), LOG_LEVEL.
+`serve` starts with the two demo models, so Model Ops can be tried end to end. The registry is
+still in memory. With DATABASE_URL set, proposals are rows in `agent_proposal`: Model Ops creates
+them, a person approves them through the API, and this service applies them when it hears
+`proposal_changed`. Environment: AGENT_TOKEN_MODEL_OPS (required for `serve`), TOOL_API_PORT
+(default 8100, where the API and agents expect it), DATABASE_URL and SITE_ID (optional), LOG_LEVEL.
 """
 
 from __future__ import annotations
@@ -13,13 +15,21 @@ import json
 import logging
 import os
 import sys
+import threading
+from collections.abc import Mapping
 from wsgiref.simple_server import make_server
 
 from barn_orchestrator import __version__
 from barn_orchestrator.api import make_app
 from barn_orchestrator.demo import build, run
+from barn_orchestrator.store import PgProposalStore, listen_and_apply
 
 log = logging.getLogger("barn_orchestrator")
+
+
+def tool_api_port(environ: Mapping[str, str]) -> int:
+    """8100 unless TOOL_API_PORT (or the older ORCHESTRATOR_PORT) says otherwise."""
+    return int(environ.get("TOOL_API_PORT") or environ.get("ORCHESTRATOR_PORT") or 8100)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -43,12 +53,27 @@ def main(argv: list[str] | None = None) -> int:
         if not token:
             log.error("AGENT_TOKEN_MODEL_OPS is not set")
             return 2
-        port = int(os.environ.get("ORCHESTRATOR_PORT", "8001"))
+        port = tool_api_port(os.environ)
+        orch = build()
+        stop = threading.Event()
+        database_url = os.environ.get("DATABASE_URL")
+        if database_url:
+            site_id = os.environ.get("SITE_ID", "site-dev")
+            orch.store = PgProposalStore(database_url, site_id)
+            threading.Thread(
+                target=listen_and_apply, args=(database_url, orch, stop), daemon=True
+            ).start()
         log.info(
-            "barn-orchestrator %s: tool API on :%s (demo models, in-memory)", __version__, port
+            "barn-orchestrator %s: tool API on :%s (demo models, proposals in %s)",
+            __version__,
+            port,
+            "agent_proposal" if database_url else "memory",
         )
-        with make_server("", port, make_app(build(), {token: "model_ops"})) as server:
-            server.serve_forever()
+        with make_server("", port, make_app(orch, {token: "model_ops"})) as server:
+            try:
+                server.serve_forever()
+            finally:
+                stop.set()
         return 0
     parser.print_help()
     return 0
