@@ -8,14 +8,14 @@ Features, personal baselines, herd correction, rules (heat, illness, lameness, c
 
 ## Brief §5 features this module serves
 
-| Tier | Feature (brief §5) |
-| --- | --- |
-| Must | Alert engine with three types: possible heat, possible illness, possible lameness or injury |
-| Must | Herd overview with a ranked **attention list** (top cows, severity, reason) |
-| Must | Alert evidence + event clip + acknowledge / false-alarm / vet-called buttons |
-| Should | Feeding time and visits per cow from feed-fence reads |
-| Should | Lying versus standing and activity index per cow and herd |
-| Should | Calving watch and due-for-check tasks from records |
+| Tier   | Feature (brief §5)                                                                          |
+| ------ | ------------------------------------------------------------------------------------------- |
+| Must   | Alert engine with three types: possible heat, possible illness, possible lameness or injury |
+| Must   | Herd overview with a ranked **attention list** (top cows, severity, reason)                 |
+| Must   | Alert evidence + event clip + acknowledge / false-alarm / vet-called buttons                |
+| Should | Feeding time and visits per cow from feed-fence reads                                       |
+| Should | Lying versus standing and activity index per cow and herd                                   |
+| Should | Calving watch and due-for-check tasks from records                                          |
 
 ## Acceptance criteria
 
@@ -64,7 +64,7 @@ Pure functions for baselines and rules tested with in-memory feature frames buil
 
 ### Known gaps
 
-- **LightGBM is shadow only and trained on simulated data.** The model (`ml/model`, notebook in `ml/notebooks/lightgbm_detector.ipynb`, labels in `ml/LABELS.md`) learned the simulator's rhythms; its test numbers (separate simulated farm, same herd) prove the pipeline, not accuracy on a farm. It beats the v0 rules on episodes found and lead time for heat and lameness, ties on illness, but raises **more false lameness alerts** (about 7 per 100 cows per day against under 1) because it is tuned for F1 on rows and has no dedup, cool-down or budget around it. Promotion needs the brief's test on real labelled alerts at the same alert budget.
+- **LightGBM is shadow only and trained on simulated data.** The model (`ml/model`, notebook in `ml/notebooks/lightgbm_detector.ipynb`, labels and the alert policy in `ml/LABELS.md`) learned the simulator's rhythms; its test numbers (separate simulated farm, same herd) prove the pipeline, not accuracy on a farm. With the policy (per-label threshold and persistence chosen on validation within 1 false alert per 100 cows per day) it finds more episodes than the v0 rules for heat (78 % against 33 %) and lameness (83 % against 28 %), ties on illness with a shorter lead, and keeps lameness false alerts near 1 per 100 cows per day (about 7 without the policy; the rules make about 0.6). The policy was chosen on a small validation set, so on the 12 unseen cows the lameness figure is about 1.1. It has no dedup, cool-down or daily budget of its own beyond persistence.
 - **ML output is not visible in the app.** Alert `evidence` items are contract-defined (signal readings), and predictions have no table. Shadow output goes to the run report, `system.health.v1` (`ml_scored`, `ml_flagged`), `ML_SHADOW_LOG` and `barn-detection predict`. Showing it needs a contract change.
 - **Training/serving differences.** The live engine leaves alert-flagged days out of baselines; the offline dataset has no alerts, so serving can differ slightly. Rules were compared without record gating or camera evidence. No cow metadata (days in milk, parity) is a feature yet.
 

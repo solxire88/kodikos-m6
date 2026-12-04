@@ -6,13 +6,13 @@
 
 Features, personal baselines, herd correction, rules (heat, illness, lameness, calving watch), alert lifecycle with dedup, hysteresis, cool-down, daily budget and coverage gating.
 
-| | |
-| --- | --- |
-| Brief | §3.4 (version 0 detection), §4.3 (coverage), §4.4 (outage must not look like a sick cow), §5 |
-| Wave | 1 |
-| Owns | `modules/detection/`, rule config file, private `det_*` tables |
+|          |                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------ |
+| Brief    | §3.4 (version 0 detection), §4.3 (coverage), §4.4 (outage must not look like a sick cow), §5           |
+| Wave     | 1                                                                                                      |
+| Owns     | `modules/detection/`, rule config file, private `det_*` tables                                         |
 | Consumes | time-series tables, records, `alert_suppression`, `alert_feedback`, `data_gap`, `cfg_v_signal_binding` |
-| Produces | `cow_feature_1min` rows, `alert` rows (→ `NOTIFY alert_changed`) |
+| Produces | `cow_feature_1min` rows, `alert` rows (→ `NOTIFY alert_changed`)                                       |
 
 Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`](AGENTS.md)
 
@@ -37,7 +37,7 @@ Every `RUN_INTERVAL_S` (default 60) the engine evaluates "as of now". The same c
 uv run barn-detection predict --at 2026-12-04T12:00:00Z    # labels per cow, no alert opened
 ```
 
-The labels and how they were made are in [`ml/LABELS.md`](ml/LABELS.md); the training run, figures and test results (simulated data only) are in [`ml/notebooks/lightgbm_detector.ipynb`](ml/notebooks/lightgbm_detector.ipynb). Retrain with `uv run --group ml python ml/train.py`. ML output is not shown in the app: alert `evidence` items are contract-defined (signal readings), so surfacing it needs a contract change.
+A label stands only after a per-label threshold and persistence chosen to stay within 1 false alert per 100 cows per day (see `ml/LABELS.md`). The labels and how they were made are in [`ml/LABELS.md`](ml/LABELS.md); the training run, figures and test results (simulated data only) are in [`ml/notebooks/lightgbm_detector.ipynb`](ml/notebooks/lightgbm_detector.ipynb). Retrain with `uv run --group ml python ml/train.py`. ML output is not shown in the app: alert `evidence` items are contract-defined (signal readings), so surfacing it needs a contract change.
 
 An alert carries type, cow, severity, score, `evidence = {items, reasons, record_context}` (values, baseline band, z, herd correction, coverage, window), rule version and dedup key. Titles and reasons are message keys. No LLM, note or document is read; `sim_truth` is not readable by the DB role.
 
@@ -55,6 +55,6 @@ uv run barn-detection features --from ... --to ...   # rebuild cow_feature_1min
 
 The first run builds 16 days of features (about 3 minutes for 40 cows); later runs only add the last minutes.
 
-Rule thresholds were calibrated on the simulator's demo scenario (30-day backfill): see *Known gaps*. Replay of the last 10 days: heat, fever (4124) and lameness (4109) are found, about 80 % of alerts match simulator truth.
+Rule thresholds were calibrated on the simulator's demo scenario (30-day backfill): see _Known gaps_. Replay of the last 10 days: heat, fever (4124) and lameness (4109) are found, about 80 % of alerts match simulator truth.
 
-No other module needs to be running. See `SPEC.md` → *Standalone dev mode*.
+No other module needs to be running. See `SPEC.md` → _Standalone dev mode_.

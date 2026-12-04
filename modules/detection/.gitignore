@@ -1,0 +1,3 @@
+# the simulated training datasets are small and are part of the notebook (see ml/LABELS.md)
+!ml/data/
+!ml/data/*
