@@ -15,25 +15,25 @@ Deterministic model orchestrator: model registry and manifests, scheduling withi
 
 ## Acceptance criteria
 
-- [ ] A model is registered only if its manifest validates against `model-manifest.schema.json`.
-- [ ] Watchdog disables a crashing or nonsensical model immediately, without waiting for an agent.
-- [ ] Approved proposals (and only approved ones) are applied; every change is audited.
-- [ ] `compare_models` returns per-signal agreement between two versions over a window.
-- [ ] Tool API responses validate against `tools.schema.json` result schemas.
+- [x] A model is registered only if its manifest validates against `model-manifest.schema.json`.
+- [x] Watchdog disables a crashing or nonsensical model immediately, without waiting for an agent.
+- [x] Approved proposals (and only approved ones) are applied; every change is audited (in memory; see known gaps).
+- [x] `compare_models` returns per-signal agreement between two versions over a window.
+- [x] Tool API responses validate against `tools.schema.json` result schemas.
 
 ## Task checklist
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) Registry: register manifest, state machine (registered → shadow → canary → live → disabled/retired)
-- [ ] (Must) Signal binding: one authoritative model per signal; deterministic fusion
-- [ ] (Must) Schedule which model runs on which camera/zone at what fps, within a CPU budget
-- [ ] (Must) Health and drift counters; cow count vs RFID presence check
-- [ ] (Must) Watchdog: disable on crash or implausible output
-- [ ] (Must) Tool API (HTTP) for Model Ops: list_models, model_health, compare_models, run_replay_check, create_proposal
-- [ ] (Must) Apply approved proposals (`LISTEN proposal_changed`)
-- [ ] (Should) Shadow comparison report across two mock model versions (demo)
-- [ ] (Should) Replay check against stored clips for model onboarding
+- [x] (Must) Registry: register manifest, state machine (registered → shadow → canary → live → disabled/retired)
+- [ ] (Must) Signal binding: one authoritative model per signal; deterministic fusion. Done: one authoritative live model per signal, rebinding on promote and rollback. Not yet: fusing observations by binding
+- [x] (Must) Schedule which model runs on which camera/zone at what fps, within a CPU budget
+- [x] (Must) Health and drift counters; cow count vs RFID presence check
+- [x] (Must) Watchdog: disable on crash or implausible output
+- [x] (Must) Tool API (HTTP) for Model Ops: list_models, model_health, compare_models, run_replay_check, create_proposal
+- [ ] (Must) Apply approved proposals (`LISTEN proposal_changed`). Done: `apply_approved` applies only approved proposals and audits. Not yet: the `LISTEN` loop and `agent_proposal` rows
+- [x] (Should) Shadow comparison report across two mock model versions (demo)
+- [ ] (Should) Replay check against stored clips for model onboarding. Done: replay of stored observations against the manifest. Not yet: real clips (vision does not record them yet)
 - [ ] (Cut) Automatic promotion without human approval (never)
 
 ## Standalone dev mode
@@ -58,4 +58,14 @@ Fake models are manifests in `fixtures/`; DB tests use `migrated_database`. The 
 
 ### Known gaps
 
-- Skeleton only: no business logic yet.
+- **Everything is in memory in phase 1.** Registry, bindings, schedules, observations, proposals and the audit list live in the `Orchestrator` object and are lost on restart. Nothing reads or writes Postgres: `model_registry`, `signal_binding`, `model_schedule`, `agent_proposal` and `audit_log` are not touched, nobody feeds it `track_obs` or `cow.observation.v1` from the broker, and no `LISTEN proposal_changed` loop exists. `serve` starts with two simulated demo models.
+- **DB grants to settle with the db owner:** `barn_orchestrator` has no INSERT on `audit_log` and only `UPDATE (status, applied_at)` on `agent_proposal`, but the acceptance criteria want every applied change audited. The persistence layer will need an `audit_log` grant (contract change procedure).
+- **Tool API is plain WSGI, no web framework**, served by `wsgiref` (single-threaded, fine for one agent, not for production). A token maps to an agent name (`AGENT_TOKEN_MODEL_OPS` -> `model_ops`). The route table comes from `tools.schema.json`; params and agent allowlists are checked against its `oneOf` branches. Checked end to end against the Model Ops agent's real `ToolClient` over HTTP.
+- **GET with a nested object:** the registry declares `GET /tools/model_health` with a `model` object, and the agents' client sends it as a Python dict repr (`str(dict)`), not JSON. The API accepts JSON or a Python literal (`ast.literal_eval`, literals only). Cleaner fix: the agents client should send JSON, or the endpoint should be POST (contract change).
+- **Comparison needs the same frames.** Observations are aligned by `(cam_id, frame_seq)`; a shadow model must run on the same grabbed frames as the live one. Tracks are paired by IoU 0.5; agreement definitions are in `comparison.py`. Cow identity is not used.
+- **Watchdog rules are constants** in `health.py`: 3 crashes in a row, more than 60 tracks in a frame, a zero-area box, or a label the manifest does not declare. A tripped model is disabled at once and stays flagged `tripped` until a proposal re-enables it. Errors reach it through `record_model_error`; nothing calls that from the vision worker yet.
+- **Drift score** is the gap between mean detection confidence in the second and first half of the window; it is a rough hint, not a statistical test. `cow_count_vs_rfid_ratio` needs `rfid_present` to be set by whoever reads `reader_event`.
+- **Rollback** disables the live model and revives the most recently retired version of the same name. Disabling a live model leaves its signals unbound (a data gap) until another model is promoted.
+- **Proposal ids are plain counters** and a proposal is only checked to be applicable when created and again when applied; it is not de-duplicated.
+- No proposal is ever approved or applied automatically (Cut item "automatic promotion" stays out).
+- Tests run with the agents module's virtualenv on this machine (`PYTHONPATH=src`) because `uv` is not installed here.

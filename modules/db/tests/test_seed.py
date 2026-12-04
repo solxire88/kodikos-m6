@@ -7,7 +7,7 @@ import re
 
 import pytest
 from tools import gen_seed
-from tools.seed import SEED_DIR, apply_seed, seed_files
+from tools.seed import SEED_DIR, apply_seed, password_hash, seed_files
 
 from barn_contracts.validation import errors
 from tests.conftest import ADMIN_PASSWORD
@@ -30,7 +30,7 @@ def test_seed_manifest_is_a_valid_model_manifest():
 def test_no_secret_in_seed_files():
     for f in seed_files():
         text = f.read_text(encoding="utf-8")
-        assert "$2a$" not in text and "$2b$" not in text, f"{f.name} contains a password hash"
+        assert "scrypt$16384" not in text and "$2a$" not in text, f"{f.name} has a hash"
 
 
 @pytest.mark.db
@@ -54,21 +54,44 @@ def test_seed_loads_the_dev_site(seeded_db):
         assert one("SELECT count(*) FROM cfg_v_signal_binding") == 6
 
 
+def _verify(password: str, stored: str) -> bool:
+    """Independent check of the API's format: scrypt$N$r$p$salt$dk (base64url, no padding)."""
+    import base64
+    import hashlib
+    import hmac
+
+    def unb64(text: str) -> bytes:
+        return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+    algo, n, r, p, salt, expected = stored.split("$")
+    want = unb64(expected)
+    got = hashlib.scrypt(
+        password.encode(), salt=unb64(salt), n=int(n), r=int(r), p=int(p), dklen=len(want)
+    )
+    return algo == "scrypt" and hmac.compare_digest(got, want)
+
+
+def test_password_hash_format_matches_the_api():
+    stored = password_hash("correct horse battery", salt=b"\x00" * 16)
+    assert stored.startswith("scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$")
+    assert _verify("correct horse battery", stored)
+    assert not _verify("wrong", stored)
+    assert password_hash("x") != password_hash("x"), "random salt"
+
+
 @pytest.mark.db
-def test_admin_password_is_bcrypt_hashed_in_the_database(seeded_db):
+def test_admin_password_is_stored_in_the_api_format(seeded_db):
     import psycopg
 
     with psycopg.connect(seeded_db) as conn:
         row = conn.execute(
-            "SELECT role, password_hash, password_hash = crypt(%s, password_hash)"
-            " FROM app_user WHERE username = 'admin'",
-            (ADMIN_PASSWORD,),
+            "SELECT role, password_hash FROM app_user WHERE username = 'admin'"
         ).fetchone()
     assert row is not None
-    role, password_hash, matches = row
+    role, stored = row
     assert role == "admin"
-    assert password_hash.startswith("$2a$12$")
-    assert matches
+    assert stored.startswith("scrypt$")
+    assert _verify(ADMIN_PASSWORD, stored)
 
 
 @pytest.mark.db
@@ -83,10 +106,10 @@ def test_seed_is_idempotent(seeded_db):
     apply_seed(seeded_db, admin_password="another-password")
     with psycopg.connect(seeded_db) as conn:
         after = dict(conn.execute(count_sql).fetchall())
-        still_original = conn.execute(
-            "SELECT password_hash = crypt(%s, password_hash) FROM app_user WHERE username='admin'",
-            (ADMIN_PASSWORD,),
+        stored = conn.execute(
+            "SELECT password_hash FROM app_user WHERE username = 'admin'"
         ).fetchone()[0]
+        still_original = _verify(ADMIN_PASSWORD, stored)
     assert after == before
     assert still_original, "re-seeding must not overwrite an existing user"
 

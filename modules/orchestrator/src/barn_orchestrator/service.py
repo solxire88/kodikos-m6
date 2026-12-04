@@ -1,0 +1,266 @@
+"""The orchestrator: registry + stored observations + watchdog + proposals, as the five tools.
+
+State is in memory in this phase. Observations enter through `record_observation`; the tool
+methods return exactly what `tools.schema.json` defines for the `orchestrator` provider.
+Proposals follow: proposed -> approved|rejected (a person) -> applied|failed (this service).
+Only approved proposals are applied.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from barn_contracts import errors
+from barn_orchestrator import comparison, health
+from barn_orchestrator.registry import ACTIONS, Key, ModelRecord, Registry, RegistryError, _id
+
+WATCHDOG_ACTOR = "system"
+
+
+def key_of(ref: dict[str, str]) -> Key:
+    return (ref["name"], ref["version"])
+
+
+def model_ref(key: Key) -> dict[str, str]:
+    return {"name": key[0], "version": key[1]}
+
+
+def model_source(key: Key) -> dict[str, str]:
+    return {"type": "model", "id": _id(key)}
+
+
+@dataclass
+class Proposal:
+    id: int
+    action: str
+    model: Key
+    params: dict[str, Any]
+    evidence: list[dict[str, Any]]
+    rationale: dict[str, Any] | None
+    created_by: str
+    status: str = "proposed"  # proposed | approved | rejected | applied | failed
+    decided_by: str | None = None
+    comment: str | None = None
+    error: str | None = None
+
+
+@dataclass
+class Orchestrator:
+    registry: Registry = field(default_factory=Registry)
+    watchdog: health.Watchdog = field(default_factory=health.Watchdog)
+    observations: dict[Key, list[dict[str, Any]]] = field(default_factory=dict)
+    comparisons: dict[str, dict[str, Any]] = field(default_factory=dict)
+    proposals: dict[int, Proposal] = field(default_factory=dict)
+    rfid_present: float | None = None  # cows with an RFID read in the window, when known
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+    # ---------------------------------------------------------------- inputs
+
+    def record_observation(self, obs: dict[str, Any]) -> bool:
+        """Store one observation. Returns False when it was refused (unknown or off model)."""
+        problems = errors("cow.observation.v1", obs)
+        if problems:
+            raise RegistryError("observation.invalid", problems[0])
+        key = key_of(obs["model"])
+        record = self.registry.models.get(key)
+        if record is None or record.state in ("registered", "disabled", "retired"):
+            return False
+        reason = self.watchdog.check_output(key, obs, set(record.capabilities))
+        if reason:
+            self._watchdog_disable(key, reason)
+            return False
+        self.watchdog.record_ok(key)
+        self.observations.setdefault(key, []).append(obs)
+        return True
+
+    def record_model_error(self, ref: dict[str, str], when: datetime | None = None) -> None:
+        """A model crashed or timed out on a frame (reported by the vision worker)."""
+        key = key_of(ref)
+        self.registry.get(key)
+        reason = self.watchdog.record_error(key, when or datetime.now(UTC))
+        if reason:
+            self._watchdog_disable(key, reason)
+
+    def _watchdog_disable(self, key: Key, reason: str) -> None:
+        record = self.registry.models[key]
+        if record.state in ("shadow", "canary", "live"):
+            self.registry.transition(key, "disabled", WATCHDOG_ACTOR, reason)
+
+    # ---------------------------------------------------------------- tools
+
+    def list_models(self, _params: dict[str, Any] | None = None) -> dict[str, Any]:
+        return {
+            "models": [
+                {
+                    "model": model_ref(r.key),
+                    "state": r.state,
+                    "capabilities": r.capabilities,
+                    "bound_signals": self.registry.bound_signals(r.key),
+                    "source": model_source(r.key),
+                }
+                for r in self.registry.models.values()
+            ]
+        }
+
+    def model_health(self, params: dict[str, Any]) -> dict[str, Any]:
+        key = key_of(params["model"])
+        self.registry.get(key)
+        end = self._now()
+        start = end - timedelta(hours=params.get("window_h", 24))
+        stored = self.observations.get(key, [])
+        return {
+            "model": model_ref(key),
+            "window": {"from": _iso(start), "to": _iso(end)},
+            "counters": health.counters(
+                stored, self.watchdog.errors.get(key, []), start, end, self.rfid_present
+            ),
+            "watchdog": "tripped" if key in self.watchdog.tripped else "ok",
+            "source": model_source(key),
+        }
+
+    def compare_models(self, params: dict[str, Any]) -> dict[str, Any]:
+        base_key, cand_key = key_of(params["baseline"]), key_of(params["candidate"])
+        base, cand = self.registry.get(base_key), self.registry.get(cand_key)
+        start, end = (
+            health.parse_ts(params["window"]["from"]),
+            health.parse_ts(params["window"]["to"]),
+        )
+        signals = comparison.common_signals(base.manifest, cand.manifest)
+        if params.get("signals"):
+            signals = [s for s in signals if s in params["signals"]]
+        per_signal = comparison.compare(
+            self._in_window(base_key, start, end), self._in_window(cand_key, start, end), signals
+        )
+        cid = (
+            "cmp-"
+            + hashlib.sha1(
+                json.dumps([_id(base_key), _id(cand_key), params["window"], signals]).encode()
+            ).hexdigest()[:12]
+        )
+        result = {
+            "comparison_id": cid,
+            "baseline": model_ref(base_key),
+            "candidate": model_ref(cand_key),
+            "per_signal": per_signal,
+            "source": {"type": "comparison", "id": cid},
+        }
+        self.comparisons[cid] = result
+        return result
+
+    def run_replay_check(self, params: dict[str, Any]) -> dict[str, Any]:
+        """Check the manifest and that stored output stays within the manifest's declared signals.
+
+        Phase 1 replays stored observations; there are no stored clips to replay yet.
+        """
+        key = key_of(params["model"])
+        record = self.registry.get(key)
+        manifest_ok = not errors("model-manifest", record.manifest)
+        stored = self.observations.get(key, [])
+        by_frame = {(o["cam_id"], o["frame_seq"]): o for o in stored}
+        wanted = params.get("clip_ids")
+        frames = [by_frame[k] for k in sorted(by_frame)][: params.get("max_clips", 10)]
+        if wanted:
+            frames = [o for o in frames if f"{o['cam_id']}:{o['frame_seq']}" in wanted]
+        failures = []
+        caps = set(record.capabilities)
+        for o in frames:
+            bad = errors("cow.observation.v1", o)
+            reason = health._implausible(o, caps)
+            if bad or reason:
+                failures.append(
+                    {
+                        "key": "replay.frame_failed",
+                        "params": {
+                            "frame": f"{o['cam_id']}:{o['frame_seq']}",
+                            "reason": reason or "schema",
+                        },
+                    }
+                )
+        return {
+            "model": model_ref(key),
+            "manifest_valid": manifest_ok,
+            "contract_valid": not failures,
+            "clips_checked": len(frames),
+            "failures": failures,
+            "source": {"type": "model", "id": f"{_id(key)}:replay"},
+        }
+
+    def create_proposal(self, params: dict[str, Any], agent: str = "model_ops") -> dict[str, Any]:
+        """Open a proposal. It must be possible to apply now; nothing is applied here."""
+        action, key = params["action"], key_of(params["model"])
+        if action not in ACTIONS:
+            raise RegistryError("action.unknown", action)
+        self.registry.check(action, key, params)
+        pid = len(self.proposals) + 1
+        self.proposals[pid] = Proposal(
+            id=pid,
+            action=action,
+            model=key,
+            params={k: params[k] for k in ("signal", "schedule") if k in params},
+            evidence=params["evidence"],
+            rationale=params.get("rationale"),
+            created_by=agent,
+        )
+        self.registry.log(
+            f"agent:{agent}", "proposal.create", _id(key), proposal_id=pid, model_action=action
+        )
+        return {"proposal_id": str(pid), "status": "proposed"}
+
+    # ---------------------------------------------------------------- approval and applying
+
+    def decide(
+        self, proposal_id: int, approve: bool, user: str, comment: str | None = None
+    ) -> Proposal:
+        """A person's decision (in production it arrives through the API as a status change)."""
+        p = self.proposals[proposal_id]
+        if p.status != "proposed":
+            raise RegistryError("proposal.already_decided", p.status)
+        p.status = "approved" if approve else "rejected"
+        p.decided_by, p.comment = user, comment
+        self.registry.log(f"user:{user}", f"proposal.{p.status}", _id(p.model), proposal_id=p.id)
+        return p
+
+    def apply_approved(self) -> list[Proposal]:
+        """Apply every approved proposal, and only those. Returns the ones handled."""
+        done = []
+        for p in self.proposals.values():
+            if p.status != "approved":
+                continue
+            try:
+                self.registry.apply(p.action, p.model, {**p.params}, f"user:{p.decided_by}")
+            except RegistryError as err:
+                p.status, p.error = "failed", err.key
+                self.registry.log(
+                    WATCHDOG_ACTOR, "proposal.failed", _id(p.model), proposal_id=p.id, error=err.key
+                )
+            else:
+                p.status = "applied"
+                if p.action in ("promote", "enable_shadow"):
+                    self.watchdog.reset(p.model)
+                self.registry.log(
+                    WATCHDOG_ACTOR, "proposal.applied", _id(p.model), proposal_id=p.id
+                )
+            done.append(p)
+        return done
+
+    # ---------------------------------------------------------------- helpers
+
+    def _in_window(self, key: Key, start: datetime, end: datetime) -> list[dict[str, Any]]:
+        return [
+            o for o in self.observations.get(key, []) if start <= health.parse_ts(o["ts"]) <= end
+        ]
+
+    def _now(self) -> datetime:
+        return self.clock()
+
+    def record(self, key: Key) -> ModelRecord:
+        return self.registry.get(key)
+
+
+def _iso(ts: datetime) -> str:
+    return ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")

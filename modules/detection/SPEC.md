@@ -19,26 +19,26 @@ Features, personal baselines, herd correction, rules (heat, illness, lameness, c
 
 ## Acceptance criteria
 
-- [ ] Five scripted simulator events appear as ranked alerts with evidence (M2 exit criterion).
-- [ ] Killing the camera or a reader produces a system alert and no cow alerts (M4 exit criterion).
-- [ ] Windows below the coverage threshold never contribute to baselines or rules.
-- [ ] Every alert stores type, cow, severity, score, evidence (values + baseline band), rule version and a dedup key.
-- [ ] Daily alert budget respected; dedup and cool-down prevent repeats.
+- [x] Five scripted simulator events appear as ranked alerts with evidence (M2 exit criterion). Heat 4112, illness 4124 and lameness 4109 on the 30-day backfill; camera and reader outages as system alerts.
+- [x] Killing the camera or a reader produces a system alert and no cow alerts (M4 exit criterion).
+- [x] Windows below the coverage threshold never contribute to baselines or rules.
+- [x] Every alert stores type, cow, severity, score, evidence (values + baseline band), rule version and a dedup key.
+- [x] Daily alert budget respected; dedup and cool-down prevent repeats.
 
 ## Task checklist
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) Feature builder: `cow_feature_1min` with `coverage` from reader events, bound tracks and sensor readings
-- [ ] (Must) Baseline: per cow, signal, time-of-day bucket; median + MAD over 7–14 days excluding flagged days; robust z
-- [ ] (Must) Herd correction: subtract the herd median deviation per day
-- [ ] (Must) Rules (config file, versioned): possible heat (with 18–24 day record gating), possible illness, possible lameness
-- [ ] (Must) Alert lifecycle: open/ack/resolved/false_alarm, dedup key, hysteresis, cool-down, daily budget
-- [ ] (Must) Coverage gating and gap suppression (`data_gap`): outages raise system alerts, not cow alerts
-- [ ] (Must) Respect `alert_suppression` (structured mutes); never read notes or `sim_truth`
-- [ ] (Should) Calving watch from expected date + restlessness
-- [ ] (Should) Pregnancy as a derived status and due-for-check task (no detection)
-- [ ] (Should) Publish `system.health.v1` (`detection`) with rule run timings
+- [x] (Must) Feature builder: `cow_feature_1min` with `coverage` from reader events, bound tracks and sensor readings
+- [x] (Must) Baseline: per cow, signal, time-of-day bucket; median + MAD over 7–14 days excluding flagged days; robust z
+- [x] (Must) Herd correction: subtract the herd median deviation per day
+- [x] (Must) Rules (config file, versioned): possible heat (with 18–24 day record gating), possible illness, possible lameness
+- [x] (Must) Alert lifecycle: open/ack/resolved/false_alarm, dedup key, hysteresis, cool-down, daily budget
+- [x] (Must) Coverage gating and gap suppression (`data_gap`): outages raise system alerts, not cow alerts
+- [x] (Must) Respect `alert_suppression` (structured mutes); never read notes or `sim_truth`
+- [x] (Should) Calving watch from expected date + restlessness
+- [ ] (Should) Pregnancy as a derived status and due-for-check task (no detection): not started; calving watch derives pregnancy from records internally
+- [x] (Should) Publish `system.health.v1` (`detection`) with rule run timings
 - [ ] (Cut) LightGBM v1 models (pilot P4, shadow only)
 - [ ] (Cut) In-app threshold editing (config file instead)
 
@@ -55,13 +55,19 @@ Pure functions for baselines and rules tested with in-memory feature frames buil
 
 ## Handoff checklist
 
-- [ ] `make test MODULE=detection` and `make lint` green
-- [ ] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
-- [ ] README (maturity badge) and this SPEC (task checklist) updated
-- [ ] Fixtures committed under `fixtures/`
-- [ ] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
-- [ ] Known gaps listed below
+- [x] `make test MODULE=detection` and `make lint` green
+- [x] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
+- [x] README (maturity badge) and this SPEC (task checklist) updated
+- [x] Fixtures committed under `fixtures/`
+- [x] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
+- [x] Known gaps listed below
 
 ### Known gaps
 
-- Skeleton only: no business logic yet.
+- Thresholds are calibrated on one simulated demo month. On the last 10 days of the backfill about 80 % of alerts match simulator truth; the misses are lameness watches on healthy cows and one unexplained heat. Real herds need recalibration through `alert_feedback` (false alarms), which v0 does not yet read to adapt thresholds.
+- Heat alerts are `watch` only unless three signals agree (mounting from the camera counts as one); a cow inseminated within two weeks is gated by records, so a true return heat can be missed (sim cow 4117).
+- Calving watch is only gated by records and tested on synthetic data; the simulator has no calving episodes.
+- The first run builds 16 days of features (about 3 minutes for 40 cows). Features of the last 6 hours are rebuilt every 15 minutes to pick up late data.
+- Alert titles, reasons and evidence labels are message keys (`alert.*.title`, `alert.reason.*`, `evidence.*`, `record.*`, `alert.system.*`). Web needs English and Arabic strings for them.
+- `repro_event` is read as `kind`, `event_date`, `details` (`result` for pregnancy checks), `corrects_event_id`; there is no contract on the details keys yet.
+- Pregnancy as a derived status for the UI is not exposed (no contract for it).
