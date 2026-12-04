@@ -4,6 +4,7 @@ import attentionItem from "../fixtures/attention-item.json";
 import { setToken } from "./api";
 import { App } from "./App";
 import { messages } from "./i18n";
+import { parseSse } from "./alertStream";
 import { parseHash } from "./route";
 
 // ---------------------------------------------------------------- fake API (simulated data)
@@ -48,6 +49,60 @@ type Call = { method: string; path: string; body: unknown; auth: string | null }
 let calls: Call[];
 let signedIn: boolean;
 let notes: Schemas["Note"][];
+let alertStatus: Schemas["AlertStatus"];
+let feedback: Schemas["AlertFeedback"][];
+let pushAlert: ((event: Schemas["AlertEvent"]) => void) | null;
+
+const alertDetail = (): Schemas["AlertDetail"] => ({
+  id: 981,
+  site_id: "site-dev",
+  cow_id: "4127",
+  type: "possible_lameness",
+  severity: "warn",
+  score: 3.4,
+  status: alertStatus,
+  title: { key: "alert.lameness.title", params: { cow: "4127" } },
+  opened_at: "2026-12-04T06:00:00Z",
+  rule_version: "lameness-v1",
+  source: "sim",
+  evidence: [{ signal: "lying_min", value: 820, baseline_low: 600, baseline_high: 720, z: 2.8 }],
+  clips: [],
+  notes: [],
+  feedback,
+});
+
+const systemStatus: Schemas["SystemStatus"] = {
+  site_id: "site-dev",
+  overall: "degraded",
+  simulated: true,
+  disk_usage_pct: 41.5,
+  components: [
+    { component: "ingest", kind: "service", status: "ok", last_seen: "2026-12-04T09:00:00Z" },
+    {
+      component: "cam1",
+      kind: "camera",
+      status: "unknown",
+      last_seen: "2026-12-04T08:00:00Z",
+      message: { key: "status.stale", params: { minutes: 60 } },
+    },
+  ],
+  active_gaps: overview.active_gaps,
+};
+
+/** An SSE response the test can push alert events into. */
+function sseStream(): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode("retry: 5000\n\n"));
+      pushAlert = (event) =>
+        controller.enqueue(
+          encoder.encode(`event: alert\nid: 1\ndata: ${JSON.stringify(event)}\n\n`),
+        );
+    },
+  });
+  return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
 
 function reply(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -110,6 +165,26 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
     }
     case "GET /cows/4127/documents":
       return reply(200, []);
+    case "GET /alerts/stream":
+      return sseStream();
+    case "GET /alerts/981":
+      return reply(200, alertDetail());
+    case "POST /alerts/981/acknowledge":
+      alertStatus = "acknowledged";
+      return reply(200, alertDetail());
+    case "POST /alerts/981/feedback": {
+      const fb = {
+        ...(body as Schemas["AlertFeedbackCreate"]),
+        id: feedback.length + 1,
+        alert_id: 981,
+        user_id: 1,
+        created_at: "2026-12-04T10:00:00Z",
+      };
+      feedback = [fb, ...feedback];
+      return reply(201, fb);
+    }
+    case "GET /system/status":
+      return reply(200, systemStatus);
     case "GET /cows/9999":
       return problem(404, "error.cow.not_found");
     default:
@@ -121,6 +196,9 @@ beforeEach(() => {
   calls = [];
   signedIn = false;
   notes = [];
+  alertStatus = "open";
+  feedback = [];
+  pushAlert = null;
   setToken(null);
   window.location.hash = "";
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
@@ -166,8 +244,12 @@ describe("App", () => {
     await signIn();
     expect(await screen.findByText("بيانات محاكاة")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("cam1"); // open data gap
-    const link = await screen.findByRole("link", { name: /عرج محتمل/ });
-    expect(link).toHaveAttribute("href", "#/cows/4127");
+    const alertLink = await screen.findByRole("link", { name: /عرج محتمل/ });
+    expect(alertLink).toHaveAttribute("href", "#/alerts/981");
+    expect(screen.getByRole("link", { name: "البقرة 4127" })).toHaveAttribute(
+      "href",
+      "#/cows/4127",
+    );
     // Later requests carry the session token.
     expect(calls.find((c) => c.path === "/herd/attention")?.auth).toBe("Bearer tok-1");
   });
@@ -219,8 +301,97 @@ describe("App", () => {
   });
 });
 
+function go(hash: string) {
+  act(() => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+}
+
+describe("phase 2: alerts, status, live updates", () => {
+  it("shows alert evidence against the cow's baseline and records actions", async () => {
+    await signIn();
+    go("#/alerts/981");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("عرج محتمل");
+    expect(screen.getByText("وقت الاستلقاء (دقيقة)")).toBeInTheDocument();
+    expect(screen.getByText(/المعتاد لهذه البقرة: من 600 إلى 720/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "تأكيد الاطلاع" }));
+    expect(await screen.findByText("تم الاطلاع")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "تأكيد الاطلاع" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "تم استدعاء البيطري" }));
+    await waitFor(() =>
+      expect(calls).toContainEqual(
+        expect.objectContaining({ path: "/alerts/981/feedback", body: { label: "vet_called" } }),
+      ),
+    );
+    await waitFor(() => expect(screen.getAllByText("تم استدعاء البيطري")).toHaveLength(2)); // button + list
+  });
+
+  it("shows the status page with stale devices as unknown, and the gap", async () => {
+    await signIn();
+    go("#/status");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("حالة النظام");
+    expect(await screen.findByText("لا تقرير منذ 60 دقيقة")).toBeInTheDocument();
+    expect(screen.getAllByText("غير معروف").length).toBeGreaterThan(0);
+    expect(screen.getByText("كاميرا")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "حالة النظام" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("shows a data health banner linking to the status page", async () => {
+    await signIn();
+    expect(await screen.findByText("بعض البيانات ناقصة أو متأخرة.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "عرض حالة النظام" })).toHaveAttribute(
+      "href",
+      "#/status",
+    );
+  });
+
+  it("reloads the attention list when a live alert event arrives", async () => {
+    await signIn();
+    await waitFor(() => expect(pushAlert).not.toBeNull());
+    const before = calls.filter((c) => c.path === "/herd/attention").length;
+    const stream = calls.find((c) => c.path === "/alerts/stream");
+    expect(stream?.auth).toBe("Bearer tok-1");
+    act(() =>
+      pushAlert!({
+        event: "created",
+        alert: { ...alertDetail(), status: "open" } as Schemas["Alert"],
+      }),
+    );
+    await waitFor(
+      () =>
+        expect(calls.filter((c) => c.path === "/herd/attention").length).toBeGreaterThan(before),
+      { timeout: 3000 },
+    );
+  });
+});
+
+describe("parseSse", () => {
+  it("splits complete messages and keeps the rest", () => {
+    const { messages, rest } = parseSse(
+      'retry: 5000\n\n: comment\nevent: alert\nid: 7\ndata: {"a":1}\n\nevent: heartbeat\ndata: x',
+    );
+    expect(messages).toEqual([{ event: "alert", id: "7", data: '{"a":1}' }]);
+    expect(rest).toBe("event: heartbeat\ndata: x");
+  });
+
+  it("handles CRLF and multi-line data", () => {
+    const { messages } = parseSse("data: one\r\ndata: two\r\n\r\n");
+    expect(messages).toEqual([{ event: "message", data: "one\ntwo", id: undefined }]);
+  });
+});
+
 describe("parseHash", () => {
   it.each([
+    ["#/status", { name: "status" }],
+    ["#/alerts/981", { name: "alert", alertId: 981 }],
+    ["#/alerts/0", { name: "overview" }],
+    ["#/alerts/abc", { name: "overview" }],
     ["", { name: "overview" }],
     ["#/", { name: "overview" }],
     ["#/cows/4127", { name: "cow", cowId: "4127" }],

@@ -3,7 +3,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import type { Schemas } from "@barn/contracts";
 import { api, ApiError, MAX_DOCUMENT_BYTES } from "../api";
 import { TIME_ZONE, useLocalized, useT } from "../i18n";
-import { overviewHref } from "../route";
+import { alertHref, overviewHref } from "../route";
 import { type Loaded, useLoad } from "../useLoad";
 
 type Props = { cowId: string };
@@ -168,7 +168,13 @@ function Timeline({ timeline }: { timeline: Loaded<Schemas["TimelineEntry"][]> }
                   {dates.dateTime(entry.ts)}
                 </time>
                 <span className="badge">{t(`timeline.kind.${entry.kind}`)}</span>
-                <span>{localized(entry.title, `timeline.kind.${entry.kind}`)}</span>
+                {entry.ref.type === "alert" && /^\d+$/.test(entry.ref.id) ? (
+                  <a href={alertHref(Number(entry.ref.id))}>
+                    {localized(entry.title, `timeline.kind.${entry.kind}`)}
+                  </a>
+                ) : (
+                  <span>{localized(entry.title, `timeline.kind.${entry.kind}`)}</span>
+                )}
               </li>
             ))}
           </ol>

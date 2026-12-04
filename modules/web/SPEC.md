@@ -41,9 +41,9 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) API client typed from `@barn/contracts`; mock server from `openapi.yaml`
 - [x] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
 - [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips. Done: record summary, active tags, timeline, notes (add), documents (upload, download). Not yet: add note from an alert, signals, alert history, clips
-- [ ] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called
+- [x] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called. Done: evidence against the cow's baseline band, record context, acknowledge, feedback (confirmed / false alarm / vet called), linked notes with add-from-alert, clip list. Not yet: clip playback (vision module)
 - [ ] (Must) Live view (go2rtc WebRTC) with zone overlay and detections; identity bound/unresolved
-- [ ] (Must) System status page
+- [x] (Must) System status page (services, devices, battery, disk, open data gaps; stale shown as unknown; refreshes every 30 s and on live alerts)
 - [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips
 - [ ] (Should) Feeding, lying/activity and wearable charts (ECharts) shown only for available capabilities
 - [ ] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts
@@ -72,10 +72,12 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
-- Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners. Not yet: alert detail, live view, system status page, signals charts, approval queue, PWA offline shell.
+- Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners.
+- Phase 2 done: alert page with evidence and actions, system status page, data-health banner, live updates from `GET /alerts/stream` (attention list, open alert and status refresh on change). Not yet: live view, signals charts, approval queue, PWA offline shell, clip playback.
+- Live alerts are read with `fetch` (not `EventSource`) so the Bearer header goes along; reconnects with backoff (2 s to 60 s) and resumes with `Last-Event-ID`. Against the Prism mock the stream has no real events.
+- Overview and status need the api phase-2 routes (`/herd/*`, `/alerts/*`, `/system/*`) when pointed at the real API.
 - Routing is hash based (`#/`, `#/cows/<id>`): no router dependency and no server rewrite rules.
 - The session token is kept in `sessionStorage` and sent as a Bearer header, because the Prism mock does not use the API's HttpOnly cookie. Once the UI only talks to the real API, the cookie alone is safer (an XSS cannot read it).
-- The real API does not implement `/herd/overview` and `/herd/attention` yet, so against it the overview shows an error until the api module adds them.
 - Message keys the UI does not know yet (new alert types) fall back to a generic label per kind, never to raw English.
 - No screenshot tests yet; behaviour tests in `src/App.test.tsx` use a fake `fetch` with simulated data.
 - On a drive without symlink support (some Windows setups), `pnpm install` cannot link `@barn/contracts`; install with `--config.node-linker=hoisted` and copy `packages/contracts-ts` to `modules/web/node_modules/@barn/contracts`.

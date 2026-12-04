@@ -2,17 +2,17 @@ import { FormattedMessage, useIntl } from "react-intl";
 import type { Schemas } from "@barn/contracts";
 import { api } from "../api";
 import { TIME_ZONE, useLocalized, useT } from "../i18n";
-import { cowHref } from "../route";
+import { alertHref, cowHref } from "../route";
 import { useLoad } from "../useLoad";
 
-type Props = { overview: Schemas["HerdOverview"] | null };
+type Props = { overview: Schemas["HerdOverview"] | null; refreshKey?: number };
 
 const SEVERITIES = ["urgent", "warn", "watch"] as const;
 
 /** Home screen: herd counts and the attention list ranked by detection (never by an agent). */
-export function Overview({ overview }: Props) {
+export function Overview({ overview, refreshKey = 0 }: Props) {
   const t = useT();
-  const [attention] = useLoad(() => api.attention(20), "attention");
+  const [attention] = useLoad(() => api.attention(20), `attention:${refreshKey}`);
 
   return (
     <main className="page">
@@ -84,9 +84,9 @@ function AttentionList({ items }: { items: Schemas["AttentionItem"][] }) {
       <ol className="attention">
         {sorted.map((item) => (
           <li key={item.alert_id} className={`attention-item sev-${item.severity}`}>
-            <a href={cowHref(item.cow_id)}>
+            <div className="attention-row">
               <span className="badge">{t(`severity.${item.severity}`)}</span>
-              <strong>
+              <a href={cowHref(item.cow_id)} className="cow-link">
                 <FormattedMessage
                   id="overview.cow_label"
                   values={{
@@ -97,10 +97,12 @@ function AttentionList({ items }: { items: Schemas["AttentionItem"][] }) {
                     ),
                   }}
                 />
-              </strong>
+              </a>
               {item.cow_name && <bdi className="muted">{item.cow_name}</bdi>}
-              <span>{localized(item.title, `alert.type.${item.alert_type}`)}</span>
-            </a>
+              <a href={alertHref(item.alert_id)}>
+                {localized(item.title, `alert.type.${item.alert_type}`)}
+              </a>
+            </div>
             {(item.reasons?.length ?? 0) > 0 && (
               <ul className="reasons">
                 {item.reasons!.map((r, i) => (
