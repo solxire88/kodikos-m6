@@ -1,0 +1,45 @@
+"""Which adapter serves a scheduled model name. Unknown or unavailable models are skipped."""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+
+from barn_contracts.model_adapter import CowModel
+from barn_vision.mock_model import MockCowModel
+from barn_vision.onnx_detector import OnnxCowDetector
+
+log = logging.getLogger("barn_vision")
+
+MOCK = "mock-cow-behaviour"
+YOLOX = "yolox-nano-cow"
+YOLOX_FILE = "yolox_nano.onnx"
+
+
+class ModelUnavailable(Exception):
+    pass
+
+
+def create_model(name: str, version: str, *, store: Path | None = None, seed: int = 0) -> CowModel:
+    """Build and load the adapter for `name`. `version` must match the adapter's manifest."""
+    store = store or Path(os.environ.get("MODEL_STORE", "./storage/models"))
+    model: CowModel
+    if name == MOCK:
+        model = MockCowModel(seed=seed)
+    elif name == YOLOX:
+        path = store / YOLOX_FILE
+        if not path.is_file():
+            raise ModelUnavailable(f"{name}: {path} not found")
+        model = OnnxCowDetector(path)
+    else:
+        raise ModelUnavailable(f"{name}: no adapter")
+    if model.manifest["version"] != version:
+        raise ModelUnavailable(
+            f"{name}: scheduled {version}, adapter is {model.manifest['version']}"
+        )
+    try:
+        model.load()
+    except Exception as err:
+        raise ModelUnavailable(f"{name}: load failed ({type(err).__name__}: {err})") from err
+    return model
