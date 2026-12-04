@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/mqtt/sim.truth.v1.schema.json",
+  "title": "SimTruthV1",
+  "description": "Simulator ground truth: latent state changes, scripted events and injected faults. Sim only. Topic barn/{site}/sim/truth/v1. Stored in sim_truth, which the detection engine must not read (brief 3.2). The mock model adapter may read it.",
+  "type": "object",
+  "required": ["schema", "ts", "site_id", "source", "scenario_id", "kind"],
+  "properties": {
+    "schema": { "const": "sim.truth.v1" },
+    "ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "site_id": { "$ref": "common.v1.schema.json#/$defs/site_id" },
+    "source": { "const": "sim" },
+    "scenario_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$"
+    },
+    "seed": { "type": "integer" },
+    "kind": {
+      "type": "string",
+      "enum": ["state_change", "scripted_event", "fault_injected", "fault_cleared", "position"]
+    },
+    "cow_id": { "$ref": "common.v1.schema.json#/$defs/cow_id" },
+    "state": {
+      "description": "Latent state for kind=state_change.",
+      "type": "string",
+      "enum": ["healthy", "in_heat", "lame", "fever", "mastitis", "calving_soon"]
+    },
+    "onset_ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "expected_end_ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "event": {
+      "description": "Scripted event name for kind=scripted_event, e.g. 'mounting', 'calving'.",
+      "type": "string"
+    },
+    "fault": {
+      "description": "Injected fault for kind=fault_injected or fault_cleared.",
+      "type": "object",
+      "required": ["type", "target"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "rfid_missed_reads",
+            "rfid_duplicate_reads",
+            "reader_dead",
+            "wearable_dropout",
+            "camera_dead",
+            "clock_drift",
+            "track_id_switch"
+          ]
+        },
+        "target": { "$ref": "common.v1.schema.json#/$defs/entity_id" },
+        "magnitude": { "type": "number" }
+      }
+    },
+    "position": {
+      "description": "For kind=position: where the cow truly is (used by the mock vision adapter).",
+      "type": "object",
+      "required": ["zone"],
+      "properties": {
+        "zone": { "type": "string" },
+        "cam_id": { "$ref": "common.v1.schema.json#/$defs/entity_id" },
+        "bbox": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "posture": { "type": "string", "enum": ["standing", "lying"] },
+        "behaviour": {
+          "type": "string",
+          "enum": ["eating", "drinking", "walking", "mounting", "none"]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "state_change" } } },
+      "then": { "required": ["cow_id", "state"] }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["fault_injected", "fault_cleared"] } } },
+      "then": { "required": ["fault"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "position" } } },
+      "then": { "required": ["cow_id", "position"] }
+    }
+  ]
+}

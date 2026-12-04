@@ -1,0 +1,17 @@
+{
+  "name": "@barn/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Generated TypeScript types for contracts/. Do not edit src/; run `make codegen`.",
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

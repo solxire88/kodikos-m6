@@ -1,0 +1,9 @@
+node_modules/
+pnpm-lock.yaml
+**/dist/
+**/.venv/
+packages/contracts-ts/src/
+packages/contracts-py/
+docs/brief/00-brief.md
+contracts/http/openapi.yaml
+*.md

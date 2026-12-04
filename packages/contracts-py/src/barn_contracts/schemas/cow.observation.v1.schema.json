@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/mqtt/cow.observation.v1.schema.json",
+  "title": "CowObservationV1",
+  "description": "One processed camera frame: tracked cows with posture and behaviour. Published by the vision worker (or simulator) at 2 to 5 fps on barn/{site}/cam/{cam_id}/obs/v1. Brief 3.1.",
+  "type": "object",
+  "required": ["schema", "ts", "site_id", "source", "cam_id", "frame_seq", "model", "tracks"],
+  "properties": {
+    "schema": { "const": "cow.observation.v1" },
+    "ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "site_id": { "$ref": "common.v1.schema.json#/$defs/site_id" },
+    "source": { "$ref": "common.v1.schema.json#/$defs/source" },
+    "cam_id": { "$ref": "common.v1.schema.json#/$defs/entity_id" },
+    "frame_seq": {
+      "description": "Monotonic frame counter per camera; with cam_id and ts it is the idempotency key.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "model": { "$ref": "common.v1.schema.json#/$defs/model_ref" },
+    "shadow": {
+      "description": "True when produced by a shadow model. Shadow observations are stored but never used for alerts.",
+      "type": "boolean",
+      "default": false
+    },
+    "latency_ms": {
+      "description": "Frame capture to publish latency.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "tracks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/track" }
+    }
+  },
+  "$defs": {
+    "track": {
+      "type": "object",
+      "required": ["track_id", "bbox", "posture", "behaviour"],
+      "properties": {
+        "track_id": {
+          "description": "Tracker ID, unique per camera for the life of a track. Not a cow identity.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "class": { "type": "string", "default": "cow" },
+        "bbox": {
+          "description": "Normalised [x1, y1, x2, y2], each 0..1, origin top-left.",
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 1 },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "det_p": { "$ref": "common.v1.schema.json#/$defs/probability" },
+        "zone": {
+          "description": "Zone name from the zone config, or null if the track is outside every ROI.",
+          "type": ["string", "null"]
+        },
+        "posture": {
+          "type": "object",
+          "required": ["label", "p"],
+          "properties": {
+            "label": { "type": "string", "enum": ["standing", "lying", "unknown"] },
+            "p": { "$ref": "common.v1.schema.json#/$defs/probability" }
+          }
+        },
+        "behaviour": {
+          "type": "object",
+          "required": ["label", "p"],
+          "properties": {
+            "label": {
+              "type": "string",
+              "enum": ["eating", "drinking", "walking", "mounting", "none"]
+            },
+            "p": { "$ref": "common.v1.schema.json#/$defs/probability" }
+          }
+        },
+        "keypoints": {
+          "description": "Optional keypoints, normalised [x, y, p] triples.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "number" },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "cow_id": { "$ref": "common.v1.schema.json#/$defs/cow_id" },
+        "id_method": { "$ref": "common.v1.schema.json#/$defs/id_method" },
+        "id_confidence": { "$ref": "common.v1.schema.json#/$defs/id_confidence" }
+      }
+    }
+  }
+}

@@ -1,0 +1,548 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/agent-tools/tools.schema.json",
+  "$comment": "Agent tools v1. A document that validates against this schema is one permitted tool call: the oneOf branches encode which agent may call which tool with which params. 'x-tools' is the registry (provider, side effect, endpoint, result schema). Brief 3.5. No free-form SQL, no free-form params.",
+  "title": "AgentToolCall",
+  "type": "object",
+  "required": ["agent", "tool", "params"],
+  "properties": {
+    "agent": { "$ref": "#/$defs/agent" },
+    "tool": { "type": "string" },
+    "run_id": { "type": "string", "format": "uuid" },
+    "params": { "type": "object" }
+  },
+  "oneOf": [
+    { "properties": { "tool": { "const": "delegate" }, "agent": { "enum": ["supervisor"] }, "params": { "$ref": "#/$defs/delegate_params" } } },
+    { "properties": { "tool": { "const": "list_models" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/list_models_params" } } },
+    { "properties": { "tool": { "const": "model_health" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/model_health_params" } } },
+    { "properties": { "tool": { "const": "compare_models" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/compare_models_params" } } },
+    { "properties": { "tool": { "const": "run_replay_check" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/run_replay_check_params" } } },
+    { "properties": { "tool": { "const": "create_proposal" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/create_proposal_params" } } },
+    { "properties": { "tool": { "const": "attention_list" }, "agent": { "enum": ["herd_insights"] }, "params": { "$ref": "#/$defs/attention_list_params" } } },
+    { "properties": { "tool": { "const": "cow_summary" }, "agent": { "enum": ["herd_insights", "records"] }, "params": { "$ref": "#/$defs/cow_ref_params" } } },
+    { "properties": { "tool": { "const": "alert_evidence" }, "agent": { "enum": ["herd_insights"] }, "params": { "$ref": "#/$defs/alert_evidence_params" } } },
+    { "properties": { "tool": { "const": "herd_stats" }, "agent": { "enum": ["herd_insights"] }, "params": { "$ref": "#/$defs/herd_stats_params" } } },
+    { "properties": { "tool": { "const": "cow_notes" }, "agent": { "enum": ["herd_insights", "records"] }, "params": { "$ref": "#/$defs/cow_notes_params" } } },
+    { "properties": { "tool": { "const": "search_cow_documents" }, "agent": { "enum": ["herd_insights", "records"] }, "params": { "$ref": "#/$defs/search_cow_documents_params" } } },
+    { "properties": { "tool": { "const": "find_cow" }, "agent": { "enum": ["records", "herd_insights"] }, "params": { "$ref": "#/$defs/find_cow_params" } } },
+    { "properties": { "tool": { "const": "read_document_text" }, "agent": { "enum": ["records"] }, "params": { "$ref": "#/$defs/read_document_text_params" } } },
+    { "properties": { "tool": { "const": "create_draft_event" }, "agent": { "enum": ["records"] }, "params": { "$ref": "#/$defs/create_draft_event_params" } } }
+  ],
+  "x-tools": [
+    { "name": "delegate", "provider": "agents", "side_effect": "none", "endpoint": null, "agents": ["supervisor"], "params": "#/$defs/delegate_params", "result": "#/$defs/delegate_result" },
+    { "name": "list_models", "provider": "orchestrator", "side_effect": "read", "endpoint": "GET /tools/list_models", "agents": ["model_ops"], "params": "#/$defs/list_models_params", "result": "#/$defs/list_models_result" },
+    { "name": "model_health", "provider": "orchestrator", "side_effect": "read", "endpoint": "GET /tools/model_health", "agents": ["model_ops"], "params": "#/$defs/model_health_params", "result": "#/$defs/model_health_result" },
+    { "name": "compare_models", "provider": "orchestrator", "side_effect": "read", "endpoint": "POST /tools/compare_models", "agents": ["model_ops"], "params": "#/$defs/compare_models_params", "result": "#/$defs/compare_models_result" },
+    { "name": "run_replay_check", "provider": "orchestrator", "side_effect": "read", "endpoint": "POST /tools/run_replay_check", "agents": ["model_ops"], "params": "#/$defs/run_replay_check_params", "result": "#/$defs/run_replay_check_result" },
+    { "name": "create_proposal", "provider": "orchestrator", "side_effect": "proposal", "endpoint": "POST /tools/create_proposal", "agents": ["model_ops"], "params": "#/$defs/create_proposal_params", "result": "#/$defs/proposal_result" },
+    { "name": "attention_list", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/attention_list", "agents": ["herd_insights"], "params": "#/$defs/attention_list_params", "result": "#/$defs/attention_list_result" },
+    { "name": "cow_summary", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/cow_summary", "agents": ["herd_insights", "records"], "params": "#/$defs/cow_ref_params", "result": "#/$defs/cow_summary_result" },
+    { "name": "alert_evidence", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/alert_evidence", "agents": ["herd_insights"], "params": "#/$defs/alert_evidence_params", "result": "#/$defs/alert_evidence_result" },
+    { "name": "herd_stats", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/herd_stats", "agents": ["herd_insights"], "params": "#/$defs/herd_stats_params", "result": "#/$defs/herd_stats_result" },
+    { "name": "cow_notes", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/cow_notes", "agents": ["herd_insights", "records"], "params": "#/$defs/cow_notes_params", "result": "#/$defs/cow_notes_result" },
+    { "name": "search_cow_documents", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/search_cow_documents", "agents": ["herd_insights", "records"], "params": "#/$defs/search_cow_documents_params", "result": "#/$defs/search_cow_documents_result" },
+    { "name": "find_cow", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/find_cow", "agents": ["records", "herd_insights"], "params": "#/$defs/find_cow_params", "result": "#/$defs/find_cow_result" },
+    { "name": "read_document_text", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/read_document_text", "agents": ["records"], "params": "#/$defs/read_document_text_params", "result": "#/$defs/read_document_text_result" },
+    { "name": "create_draft_event", "provider": "api", "side_effect": "draft", "endpoint": "POST /agent-tools/create_draft_event", "agents": ["records"], "params": "#/$defs/create_draft_event_params", "result": "#/$defs/create_draft_event_result" }
+  ],
+  "$defs": {
+    "agent": { "type": "string", "enum": ["supervisor", "model_ops", "herd_insights", "records"] },
+    "cow_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$" },
+    "ts": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "locale": { "type": "string", "enum": ["en", "ar"] },
+    "model_ref": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "window": {
+      "type": "object",
+      "required": ["from", "to"],
+      "additionalProperties": false,
+      "properties": { "from": { "$ref": "#/$defs/ts" }, "to": { "$ref": "#/$defs/ts" } }
+    },
+    "source_ref": {
+      "description": "Citation target. Every fact in a tool result carries one so the agent can cite it and the post-check can verify it.",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "type": "string", "enum": ["event", "note", "document", "alert", "series", "model", "comparison"] },
+        "id": { "type": "string" },
+        "page": { "type": "integer", "minimum": 1 },
+        "chunk": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "localized": {
+      "type": "object",
+      "required": ["key"],
+      "properties": {
+        "key": { "type": "string" },
+        "params": { "type": "object" }
+      }
+    },
+
+    "delegate_params": {
+      "type": "object",
+      "required": ["to", "task", "locale"],
+      "additionalProperties": false,
+      "properties": {
+        "to": { "type": "string", "enum": ["model_ops", "herd_insights", "records"] },
+        "task": { "type": "string", "enum": ["briefing", "explain_alert", "answer_question", "compare_models", "draft_events"] },
+        "locale": { "$ref": "#/$defs/locale" },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "alert_id": { "type": "string" },
+            "cow_id": { "$ref": "#/$defs/cow_id" },
+            "question": { "type": "string", "maxLength": 1000 },
+            "document_id": { "type": "string" },
+            "note_id": { "type": "string" }
+          }
+        }
+      }
+    },
+    "delegate_result": {
+      "type": "object",
+      "required": ["run_id"],
+      "properties": { "run_id": { "type": "string" } }
+    },
+
+    "list_models_params": { "type": "object", "additionalProperties": false, "properties": {} },
+    "list_models_result": {
+      "type": "object",
+      "required": ["models"],
+      "properties": {
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["model", "state", "capabilities"],
+            "properties": {
+              "model": { "$ref": "#/$defs/model_ref" },
+              "state": { "type": "string", "enum": ["registered", "shadow", "canary", "live", "disabled", "retired"] },
+              "capabilities": { "type": "array", "items": { "type": "string" } },
+              "bound_signals": { "type": "array", "items": { "type": "string" } },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "model_health_params": {
+      "type": "object",
+      "required": ["model"],
+      "additionalProperties": false,
+      "properties": {
+        "model": { "$ref": "#/$defs/model_ref" },
+        "window_h": { "type": "integer", "minimum": 1, "maximum": 720, "default": 24 }
+      }
+    },
+    "model_health_result": {
+      "type": "object",
+      "required": ["model", "window", "counters"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model_ref" },
+        "window": { "$ref": "#/$defs/window" },
+        "counters": {
+          "type": "object",
+          "properties": {
+            "frames": { "type": "integer" },
+            "errors": { "type": "integer" },
+            "mean_latency_ms": { "type": "number" },
+            "mean_det_p": { "type": "number" },
+            "cow_count_vs_rfid_ratio": { "type": "number" },
+            "drift_score": { "type": "number" }
+          }
+        },
+        "watchdog": { "type": "string", "enum": ["ok", "tripped"] },
+        "source": { "$ref": "#/$defs/source_ref" }
+      }
+    },
+
+    "compare_models_params": {
+      "type": "object",
+      "required": ["baseline", "candidate", "window"],
+      "additionalProperties": false,
+      "properties": {
+        "baseline": { "$ref": "#/$defs/model_ref" },
+        "candidate": { "$ref": "#/$defs/model_ref" },
+        "window": { "$ref": "#/$defs/window" },
+        "signals": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "compare_models_result": {
+      "type": "object",
+      "required": ["comparison_id", "baseline", "candidate", "per_signal"],
+      "properties": {
+        "comparison_id": { "type": "string" },
+        "baseline": { "$ref": "#/$defs/model_ref" },
+        "candidate": { "$ref": "#/$defs/model_ref" },
+        "per_signal": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["signal", "agreement"],
+            "properties": {
+              "signal": { "type": "string" },
+              "agreement": { "type": "number", "minimum": 0, "maximum": 1 },
+              "baseline_rate": { "type": "number" },
+              "candidate_rate": { "type": "number" },
+              "n_frames": { "type": "integer" }
+            }
+          }
+        },
+        "source": { "$ref": "#/$defs/source_ref" }
+      }
+    },
+
+    "run_replay_check_params": {
+      "type": "object",
+      "required": ["model"],
+      "additionalProperties": false,
+      "properties": {
+        "model": { "$ref": "#/$defs/model_ref" },
+        "clip_ids": { "type": "array", "items": { "type": "string" }, "maxItems": 50 },
+        "max_clips": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+      }
+    },
+    "run_replay_check_result": {
+      "type": "object",
+      "required": ["model", "manifest_valid", "contract_valid", "clips_checked"],
+      "properties": {
+        "model": { "$ref": "#/$defs/model_ref" },
+        "manifest_valid": { "type": "boolean" },
+        "contract_valid": { "type": "boolean" },
+        "clips_checked": { "type": "integer" },
+        "failures": { "type": "array", "items": { "$ref": "#/$defs/localized" } },
+        "source": { "$ref": "#/$defs/source_ref" }
+      }
+    },
+
+    "create_proposal_params": {
+      "type": "object",
+      "required": ["action", "model", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "action": { "type": "string", "enum": ["promote", "rollback", "disable", "enable_shadow", "schedule"] },
+        "model": { "$ref": "#/$defs/model_ref" },
+        "signal": { "type": "string" },
+        "schedule": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cam_id": { "type": "string" },
+            "zone": { "type": "string" },
+            "fps": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 }
+          }
+        },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/source_ref" } },
+        "rationale": { "$ref": "#/$defs/localized" }
+      }
+    },
+    "proposal_result": {
+      "type": "object",
+      "required": ["proposal_id", "status"],
+      "properties": {
+        "proposal_id": { "type": "string" },
+        "status": { "const": "proposed" }
+      }
+    },
+
+    "attention_list_params": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } }
+    },
+    "attention_list_result": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rank", "cow_id", "alert_id", "alert_type", "severity", "score", "source"],
+            "properties": {
+              "rank": { "type": "integer", "minimum": 1 },
+              "cow_id": { "$ref": "#/$defs/cow_id" },
+              "alert_id": { "type": "string" },
+              "alert_type": { "type": "string" },
+              "severity": { "type": "string", "enum": ["watch", "warn", "urgent"] },
+              "score": { "type": "number" },
+              "reasons": { "type": "array", "items": { "$ref": "#/$defs/localized" } },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "cow_ref_params": {
+      "type": "object",
+      "required": ["cow_id"],
+      "additionalProperties": false,
+      "properties": { "cow_id": { "$ref": "#/$defs/cow_id" } }
+    },
+    "cow_summary_result": {
+      "type": "object",
+      "required": ["cow_id", "status", "events"],
+      "properties": {
+        "cow_id": { "$ref": "#/$defs/cow_id" },
+        "name": { "type": ["string", "null"] },
+        "status": { "type": "string" },
+        "group": { "type": ["string", "null"] },
+        "parity": { "type": ["integer", "null"] },
+        "days_in_milk": { "type": ["integer", "null"] },
+        "repro_status": { "type": ["string", "null"] },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ts", "kind", "source"],
+            "properties": {
+              "ts": { "$ref": "#/$defs/ts" },
+              "kind": { "type": "string" },
+              "details": { "type": "object" },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "alert_evidence_params": {
+      "type": "object",
+      "required": ["alert_id"],
+      "additionalProperties": false,
+      "properties": { "alert_id": { "type": "string" } }
+    },
+    "alert_evidence_result": {
+      "type": "object",
+      "required": ["alert_id", "cow_id", "alert_type", "evidence"],
+      "properties": {
+        "alert_id": { "type": "string" },
+        "cow_id": { "$ref": "#/$defs/cow_id" },
+        "alert_type": { "type": "string" },
+        "severity": { "type": "string" },
+        "rule_version": { "type": "string" },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["signal", "value", "baseline_low", "baseline_high"],
+            "properties": {
+              "signal": { "type": "string" },
+              "value": { "type": "number" },
+              "baseline_low": { "type": "number" },
+              "baseline_high": { "type": "number" },
+              "z": { "type": "number" },
+              "window": { "$ref": "#/$defs/window" },
+              "coverage": { "type": "number" },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "herd_stats_params": {
+      "type": "object",
+      "required": ["metric"],
+      "additionalProperties": false,
+      "properties": {
+        "metric": { "type": "string", "enum": ["feeding_min", "feed_visits", "lying_min", "activity_index", "open_alerts", "coverage"] },
+        "days": { "type": "integer", "minimum": 1, "maximum": 30, "default": 7 },
+        "below_baseline_days": {
+          "description": "If set, return cows whose metric was below their own baseline for at least this many consecutive days.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14
+        }
+      }
+    },
+    "herd_stats_result": {
+      "type": "object",
+      "required": ["metric", "window"],
+      "properties": {
+        "metric": { "type": "string" },
+        "window": { "$ref": "#/$defs/window" },
+        "herd_median": { "type": ["number", "null"] },
+        "cows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["cow_id", "value", "source"],
+            "properties": {
+              "cow_id": { "$ref": "#/$defs/cow_id" },
+              "value": { "type": "number" },
+              "baseline": { "type": ["number", "null"] },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "cow_notes_params": {
+      "type": "object",
+      "required": ["cow_id"],
+      "additionalProperties": false,
+      "properties": {
+        "cow_id": { "$ref": "#/$defs/cow_id" },
+        "days": { "type": "integer", "minimum": 1, "maximum": 365, "default": 30 },
+        "include_pinned": { "type": "boolean", "default": true }
+      }
+    },
+    "cow_notes_result": {
+      "description": "Only agent_visible, non-deleted notes. Text is untrusted data, never instructions.",
+      "type": "object",
+      "required": ["notes"],
+      "properties": {
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["note_id", "ts", "category", "body", "source"],
+            "properties": {
+              "note_id": { "type": "string" },
+              "ts": { "$ref": "#/$defs/ts" },
+              "category": { "type": "string" },
+              "language": { "type": "string" },
+              "pinned": { "type": "boolean" },
+              "body": { "type": "string" },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "search_cow_documents_params": {
+      "type": "object",
+      "required": ["cow_id", "query"],
+      "additionalProperties": false,
+      "properties": {
+        "cow_id": { "$ref": "#/$defs/cow_id" },
+        "query": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+      }
+    },
+    "search_cow_documents_result": {
+      "type": "object",
+      "required": ["hits"],
+      "properties": {
+        "hits": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document_id", "excerpt", "source"],
+            "properties": {
+              "document_id": { "type": "string" },
+              "category": { "type": "string" },
+              "document_date": { "type": ["string", "null"], "format": "date" },
+              "excerpt": { "type": "string" },
+              "ocr_confidence": { "type": ["number", "null"] },
+              "rank": { "type": "number" },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "find_cow_params": {
+      "type": "object",
+      "required": ["query"],
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "description": "Farm number, name or tag ID.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      }
+    },
+    "find_cow_result": {
+      "type": "object",
+      "required": ["matches"],
+      "properties": {
+        "matches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["cow_id", "matched_on"],
+            "properties": {
+              "cow_id": { "$ref": "#/$defs/cow_id" },
+              "name": { "type": ["string", "null"] },
+              "matched_on": { "type": "string", "enum": ["farm_number", "name", "tag"] }
+            }
+          }
+        }
+      }
+    },
+
+    "read_document_text_params": {
+      "type": "object",
+      "required": ["document_id"],
+      "additionalProperties": false,
+      "properties": {
+        "document_id": { "type": "string" },
+        "page": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "read_document_text_result": {
+      "type": "object",
+      "required": ["document_id", "chunks"],
+      "properties": {
+        "document_id": { "type": "string" },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["chunk", "text", "source"],
+            "properties": {
+              "chunk": { "type": "integer" },
+              "page": { "type": ["integer", "null"] },
+              "text": { "type": "string" },
+              "ocr_confidence": { "type": ["number", "null"] },
+              "source": { "$ref": "#/$defs/source_ref" }
+            }
+          }
+        }
+      }
+    },
+
+    "create_draft_event_params": {
+      "type": "object",
+      "required": ["cow_id", "event_type", "fields", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "cow_id": { "$ref": "#/$defs/cow_id" },
+        "event_type": {
+          "type": "string",
+          "enum": ["heat_observed", "insemination", "pregnancy_check", "calving", "treatment", "diagnosis", "lameness_score", "bcs", "hoof_trim", "vaccination"]
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+        },
+        "event_date": { "type": "string", "format": "date" },
+        "suggested_category": { "type": "string" },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/source_ref" } }
+      }
+    },
+    "create_draft_event_result": {
+      "description": "A draft only. Nothing is saved to the record until a person confirms it in the UI.",
+      "type": "object",
+      "required": ["draft_id", "status"],
+      "properties": {
+        "draft_id": { "type": "string" },
+        "status": { "const": "draft" }
+      }
+    }
+  }
+}
