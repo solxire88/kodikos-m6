@@ -1,6 +1,6 @@
 # docs-worker
 
-![maturity](https://img.shields.io/badge/maturity-skeleton-lightgrey)
+![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
@@ -20,7 +20,8 @@ Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`]
 
 ```bash
 make -C modules/docs-worker install    # uv sync
-make -C modules/docs-worker run        # starts, logs version, exits (skeleton)
+DATABASE_URL=... DOCUMENT_STORE=... make -C modules/docs-worker run   # drains the queue, then waits for NOTIFY
+uv run barn-docs-worker --once         # drain once and exit
 make test MODULE=docs-worker           # from the repo root
 ```
 

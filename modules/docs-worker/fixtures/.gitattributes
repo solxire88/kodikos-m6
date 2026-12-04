@@ -1,0 +1,2 @@
+# Hand-written PDFs: byte offsets must not change on checkout.
+*.pdf binary

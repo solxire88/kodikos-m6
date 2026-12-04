@@ -1,0 +1,5 @@
+# Background only: rhythms, heat cycles, rare illness and lameness, a few random faults.
+# No scripted events. Useful for tuning baselines and measuring false-alarm rates.
+scenario_id: baseline
+seed: 7
+backfill_days: 30

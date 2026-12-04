@@ -6,5 +6,10 @@ def test_version():
     assert __version__
 
 
-def test_main_exits_cleanly():
-    assert main([]) == 0
+def test_main_prints_version():
+    assert main(["--version"]) == 0
+
+
+def test_main_needs_a_database(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert main([]) == 2
