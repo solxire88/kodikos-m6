@@ -3,6 +3,7 @@
 #   docker compose --profile api up -d        # add one module
 #   docker compose --profile video up -d      # go2rtc with a looped video as fake camera
 #   docker compose --profile ollama up -d     # local LLM for agents
+#   docker compose --profile s3 up -d         # S3 bucket for event clips
 # All credentials come from .env (copy .env.example). Ports bind to 127.0.0.1 only.
 name: barn
 
@@ -21,7 +22,7 @@ x-module: &module
     MQTT_USERNAME: ${MQTT_USERNAME:?set in .env}
     MQTT_PASSWORD: ${MQTT_PASSWORD:?set in .env}
   depends_on:
-    db-migrate:
+    db-seed:
       condition: service_completed_successfully
     mosquitto:
       condition: service_healthy
@@ -80,6 +81,22 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Dev seed: site, camera, readers, zones, mock model, 40 cows (idempotent, simulated).
+  # The admin user is not here (its password is hashed by `make -C modules/db seed`).
+  db-seed:
+    image: postgres:16-alpine
+    environment:
+      DATABASE_URL: *db-url
+    volumes:
+      - ./modules/db/seed:/seed:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - for f in /seed/001_*.sql /seed/002_*.sql /seed/003_*.sql; do psql "$$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -q -f "$$f" || exit 1; done
+    depends_on:
+      db-migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
   go2rtc:
     profiles: [video, edge]
     image: alexxit/go2rtc:latest
@@ -90,6 +107,28 @@ services:
     ports:
       - "127.0.0.1:${GO2RTC_API_PORT:-1984}:1984"
       - "127.0.0.1:${GO2RTC_RTSP_PORT:-8554}:8554"
+
+  # S3 bucket for event clips (vision uploads, key = ab/<sha256>.mp4). SeaweedFS with its S3
+  # gateway (MinIO no longer publishes free images). Dev credentials come from .env; for a real
+  # site use a key pair that can only read and write the clip bucket.
+  s3:
+    profiles: [s3, vision, edge]
+    image: chrislusf/seaweedfs:4.56
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-ip.bind=0.0.0.0"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set in .env}
+    volumes:
+      - s3-data:/data
+    ports:
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+    healthcheck:
+      # the gateway answers 403 to an anonymous request once it is up
+      test: ["CMD-SHELL", 'wget -S -O /dev/null http://localhost:8333/ 2>&1 | grep -q "HTTP/"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   ollama:
     profiles: [ollama]
@@ -114,13 +153,73 @@ services:
     depends_on: [api, web]
 
   # ------------------------------------------------------------- modules (one profile each)
+  # Demo data. 30 days of history must NOT go through the broker: the simulator is much faster
+  # than ingest, so Mosquitto drops messages once its queue fills, and ingest then sees every
+  # wearable as silent. History is recorded to a file and loaded straight into the database
+  # (`barn-ingest --replay`); the simulator then only runs live. Both steps are skipped once the
+  # `backfill` volume holds a finished load (`docker compose down -v` resets it).
+  backfill-record:
+    <<: *module
+    profiles: [simulator, demo]
+    restart: "no"
+    user: "0:0" # a new named volume is owned by root; this one-shot job creates /backfill/*
+    build: { context: ., dockerfile: modules/simulator/Dockerfile }
+    volumes:
+      - backfill:/backfill
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        [ -f /backfill/done ] && { echo "history already loaded"; exit 0; }
+        chmod 777 /backfill
+        A=$$(date -u +%Y-%m-%dT%H:%M:00Z)
+        barn-simulator run --mode backfill --anchor "$$A" --dry-run /backfill/raw.jsonl || exit 1
+        # The run ends by publishing "simulator stopped": an offline last-will for every device
+        # and a simulator "down" health message. Replayed, they open a gap on every device that
+        # the live ingest process (which did not open it) never closes. Drop them.
+        grep -v -e 'health.simulator.stopped' -e 'health/simulator/v1.*"status":"down"' \
+          /backfill/raw.jsonl > /backfill/history.jsonl
+        rm -f /backfill/raw.jsonl
+        echo "$$A" > /backfill/anchor
+    depends_on:
+      db-seed:
+        condition: service_completed_successfully
+
+  backfill-load:
+    <<: *module
+    profiles: [simulator, demo]
+    restart: "no"
+    build: { context: ., dockerfile: modules/ingest/Dockerfile }
+    volumes:
+      - backfill:/backfill
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        [ -f /backfill/done ] && { echo "history already loaded"; exit 0; }
+        barn-ingest --replay /backfill/history.jsonl && touch /backfill/done \
+          && rm -f /backfill/history.jsonl
+    depends_on:
+      backfill-record:
+        condition: service_completed_successfully
+      db-seed:
+        condition: service_completed_successfully
+
   simulator:
     <<: *module
     profiles: [simulator, demo]
     build: { context: ., dockerfile: modules/simulator/Dockerfile }
+    volumes:
+      - backfill:/backfill:ro
+    entrypoint: ["sh", "-c"]
+    # Live starts where the history ended when that was under an hour ago, else from now.
+    command:
+      - |
+        A=""; [ -n "$$(find /backfill/anchor -mmin -60 2>/dev/null)" ] && A=$$(cat /backfill/anchor)
+        exec barn-simulator run --mode live $${A:+--anchor "$$A"}
     depends_on:
       mosquitto:
         condition: service_healthy
+      backfill-load:
+        condition: service_completed_successfully
 
   ingest:
     <<: *module
@@ -162,6 +261,17 @@ services:
     environment:
       <<: *module-env
       GO2RTC_RTSP: rtsp://go2rtc:8554
+      CLIP_S3_ENDPOINT: http://s3:8333
+      CLIP_S3_BUCKET: ${CLIP_S3_BUCKET:-barn-clips}
+      CLIP_S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set in .env}
+      CLIP_S3_SECRET_KEY: ${S3_SECRET_KEY:?set in .env}
+    depends_on:
+      db-seed:
+        condition: service_completed_successfully
+      mosquitto:
+        condition: service_healthy
+      s3:
+        condition: service_healthy
 
   orchestrator:
     <<: *module
@@ -195,3 +305,5 @@ volumes:
   postgres-data:
   ollama-data:
   caddy-data:
+  s3-data:
+  backfill:
