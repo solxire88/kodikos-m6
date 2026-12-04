@@ -11,4 +11,4 @@ RUN uv sync --frozen --no-dev
 ENV PATH="/app/modules/orchestrator/.venv/bin:$PATH"
 RUN useradd --system --uid 10001 app
 USER app
-CMD ["barn-orchestrator"]
+CMD ["barn-orchestrator", "serve"]
