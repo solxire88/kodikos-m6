@@ -17,25 +17,25 @@ Agent layer: Supervisor, Model Ops, Herd Insights and Records on LangGraph (or p
 
 ## Acceptance criteria
 
-- [ ] With a fake LLM and stubbed tools, golden evals pass in English and Arabic.
-- [ ] Post-check rejects any number or cow ID absent from the run's tool output; the run falls back to a template.
-- [ ] Every run and tool call is logged in `agent_run` with source IDs.
-- [ ] Tool calls validate against `tools.schema.json` (agent allowlists enforced client-side too).
-- [ ] If the LLM is down, briefings use templates and nothing else changes.
+- [x] With a fake LLM and stubbed tools, golden evals pass in English and Arabic.
+- [x] Post-check rejects any number or cow ID absent from the run's tool output; the run falls back to a template.
+- [x] Every run and tool call is logged in `agent_run` with source IDs.
+- [x] Tool calls validate against `tools.schema.json` (agent allowlists enforced client-side too).
+- [x] If the LLM is down, briefings use templates and nothing else changes.
 
 ## Task checklist
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) LLM client over an OpenAI-compatible endpoint (env-configured) with a fake for tests
-- [ ] (Must) Tool client generated from `tools.schema.json`; reject calls outside the allowlist
-- [ ] (Must) Post-check: numbers and cow IDs must appear in tool output; citations required for record claims
-- [ ] (Must) Herd Insights: alert explanation citing events, notes and documents
-- [ ] (Must) Template fallbacks (message keys) for explanation and briefing
+- [x] (Must) LLM client over an OpenAI-compatible endpoint (env-configured) with a fake for tests
+- [x] (Must) Tool client generated from `tools.schema.json`; reject calls outside the allowlist
+- [x] (Must) Post-check: numbers and cow IDs must appear in tool output; citations required for record claims
+- [x] (Must) Herd Insights: alert explanation citing events, notes and documents
+- [x] (Must) Template fallbacks (message keys) for explanation and briefing
 - [ ] (Should) Supervisor routing in the user's language
 - [ ] (Should) Herd Insights: morning briefing; questions answered via `herd_stats`
 - [ ] (Should) Model Ops: comparison report across two mock versions and a promotion proposal
-- [ ] (Should) Golden-file evals in `tests/evals/` (EN + AR), including prompt-injection notes from `barn_testkit.notes`
+- [x] (Should) Golden-file evals in `tests/evals/` (EN + AR), including prompt-injection notes from `barn_testkit.notes`
 - [ ] (Cut) Records agent (cut-first item 1)
 - [ ] (Cut) Free-form chat (cut-first item 2)
 
@@ -53,12 +53,20 @@ Everything runs with a **fake LLM** (scripted responses) and **stubbed tools** (
 ## Handoff checklist
 
 - [ ] `make test MODULE=agents` and `make lint` green
-- [ ] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
-- [ ] README (maturity badge) and this SPEC (task checklist) updated
-- [ ] Fixtures committed under `fixtures/`
-- [ ] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
-- [ ] Known gaps listed below
+- [x] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
+- [x] README (maturity badge) and this SPEC (task checklist) updated
+- [x] Fixtures committed under `fixtures/`
+- [x] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
+- [x] Known gaps listed below
 
 ### Known gaps
 
-- Skeleton only: no business logic yet.
+- **Not built yet (Should):** Supervisor routing, Model Ops, `herd_stats` questions. Records is Cut.
+- **Briefing is a template only.** `make_briefing` writes message keys from `attention_list` (row in `briefing`, `generated_by='template'`). The LLM-narrated briefing is still to do.
+- **Never run against the real API or a real LLM.** The `/agent-tools/*` endpoints are not in the API yet (API owner). The per-agent token is read from `AGENT_TOKEN_HERD_INSIGHTS` and sent as `X-Agent-Token`; confirm the name with the API owner. Try Ollama (`LLM_MODEL`, a 7-8B instruct model) before trusting the prompt.
+- **Fixed tool plan, no LLM tool loop.** Herd Insights always reads `alert_evidence`, `cow_summary`, `cow_notes` and `search_cow_documents` (queries per alert type, EN and AR) and the LLM only narrates. Calls still go through the schema and allowlist checks.
+- **The post-check checks figures, not wording.** It rejects numbers, dates, IDs and citation markers that are not in tool output, and a sentence with a figure and no `[S<n>]`. It cannot tell that a sentence gives treatment advice: safety there rests on the prompt, read-only tools and no write path. A model that rounds a number is rejected and the template is used.
+- **Run on demand only.** `barn-agents explain|briefing` is a CLI. Nothing triggers it on a new alert, and the API and web do not read `agent_run` output yet. The compose `agents` profile starts the CLI, which prints help and exits.
+- **Message keys live here.** `src/barn_agents/messages/{en,ar}.json` (31 keys, `agent.*`) must be merged into the web catalog by the web owner. Reason keys inside `attention_list` belong to the API and web catalogs; the CLI prints them raw. The Arabic needs a native speaker's review.
+- **One INSERT per run.** `barn_agent_ro` has no SELECT on `agent_run`, so `UPDATE ... WHERE id` is refused; a crash mid-run leaves no row.
+- **Windows dev:** `pip install uv` then `python -m uv ...`. DB tests need `TEST_DATABASE_URL`.

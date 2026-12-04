@@ -1,0 +1,13 @@
+{
+  "scenario": "lameness_4127",
+  "locale": "en",
+  "llm": "Cow 4127 spent 612 minutes lying down.",
+  "expect": {
+    "generated_by": "template",
+    "status": "postcheck_rejected",
+    "violations": [
+      "citation.none:",
+      "citation.missing:Cow 4127 spent 612 minutes lying down."
+    ]
+  }
+}
