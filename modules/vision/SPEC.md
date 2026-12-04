@@ -18,21 +18,21 @@ Vision worker: grab frames from go2rtc, track (ByteTrack-style), map tracks to z
 - [x] Mock adapter implements `CowModel`, reads sim truth and adds ~10% misses, confidence flicker, ID switches and latency.
 - [x] Every published observation validates and carries model name/version and `shadow`.
 - [x] No frames for ~10 s ⇒ `system.health.v1` with status `down` for the camera.
-- [ ] An alert-triggered clip (±10 s) is cut with stream copy and recorded with its SHA-256.
-- [ ] The off-the-shelf detector adapter uses an Apache-2.0 model (YOLOX or RT-DETR) through ONNX Runtime on CPU.
+- [x] An alert-triggered clip (±10 s) is cut with stream copy and recorded with its SHA-256. Cut and row tested on generated segments and against a database as role `barn_vision`; the `NOTIFY` listener and a real RTSP stream were not run together
+- [x] The off-the-shelf detector adapter uses an Apache-2.0 model (YOLOX or RT-DETR) through ONNX Runtime on CPU. YOLOX-nano ran on a looped video at 2 fps (about 25 ms per frame); it has not seen a real cow
 
 ## Task checklist
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) Frame grabber from go2rtc (RTSP) at the scheduled fps; reconnect with backoff
+- [x] (Must) Frame grabber from go2rtc (RTSP) at the scheduled fps; reconnect with backoff. Tested on files and with a missing source; not against a real go2rtc stream
 - [x] (Must) Tracker (ByteTrack or similar) owned by the worker; zone assignment from ROIs
 - [x] (Must) Mock `CowModel` adapter driven by `sim.truth.v1` positions
-- [ ] (Must) Publish `cow.observation.v1`; watchdog + `system.health.v1`. Done: `CameraWorker` builds, validates and publishes observations and health through a `publish` interface (tested with `FakeBroker`). Not yet: real MQTT client, the frame loop and the config reader
-- [ ] (Must) Clip recorder: ffmpeg segment ring buffer, cut on alert, `clip` row
-- [ ] (Must) Looped real video as fake camera via go2rtc (works without the barn)
-- [ ] (Should) ONNX detector adapter (COCO cow class), provider chosen by config
-- [ ] (Should) Run several models per schedule (live + shadow) from `cfg_v_model_schedule`
+- [x] (Must) Publish `cow.observation.v1`; watchdog + `system.health.v1`. Done: `CameraWorker` builds, validates and publishes observations and health through a `publish` interface (tested with `FakeBroker`). Not yet: real MQTT client, the frame loop and the config reader
+- [x] (Must) Clip recorder: ffmpeg segment ring buffer, cut on alert, `clip` row
+- [x] (Must) Looped real video as fake camera (works without the barn): `CAMERA_URL=<file>` loops it at real time; `barn-vision fake-video OUT.mp4` makes a test pattern. Not served through go2rtc (that is infra's config)
+- [x] (Should) ONNX detector adapter (COCO cow class), provider chosen by config (`ONNX_PROVIDERS`)
+- [x] (Should) Run several models per schedule (live + shadow) from `cfg_v_model_schedule`
 - [ ] (Should) Log RFID-bound crops for future re-ID training (pilot)
 - [ ] (Cut) Vision re-identification; gait or body condition scoring
 
@@ -49,19 +49,22 @@ The mock adapter needs no video: feed it `sim.truth.v1` positions from `barn_tes
 
 ## Handoff checklist
 
-- [ ] `make test MODULE=vision` and `make lint` green
-- [ ] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
-- [ ] README (maturity badge) and this SPEC (task checklist) updated
-- [ ] Fixtures committed under `fixtures/`
-- [ ] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
-- [ ] Known gaps listed below
+- [x] `make test MODULE=vision` and `make lint` green
+- [x] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
+- [x] README (maturity badge) and this SPEC (task checklist) updated
+- [x] Fixtures committed under `fixtures/`
+- [x] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
+- [x] Known gaps listed below
 
 ### Known gaps
 
-- **Phase 1 is a library plus a demo, not a running service.** `CameraWorker`, `Tracker`, zone assignment and `MockCowModel` work and are tested with `FakeBroker`. `barn-vision demo` prints the messages to stdout. Nothing connects to a broker, go2rtc or the database yet, so the compose `vision` profile still starts a CLI that prints help.
-- **Not built:** frame grabber (RTSP, reconnect), ffmpeg clip recorder and `clip` rows, looped fake camera, ONNX detector, reading `cfg_v_camera_zone` and `cfg_v_model_schedule` (live + shadow per schedule), RFID crop logging. `zones_from_rows` is ready for the zone rows.
+- **Runs as a service, never on the real barn.** `barn-vision run` (the container's command) reads cameras and the model schedule from `cfg_v_camera_zone` and `cfg_v_model_schedule` (or one camera from `CAMERA_URL` when `DATABASE_URL` is unset), grabs frames with ffmpeg, runs every scheduled model, publishes observations and health over MQTT, and records a clip for each new alert. It was run end to end only on a looped test video with a real Mosquitto. No real camera, go2rtc stream or trained model has been used.
+- **The schedule is read once at start.** A change by the orchestrator needs a restart. The orchestrator has no live runner yet either.
+- **One input size per camera.** All models on a camera must take the live model's manifest `input`; others are skipped with an error in the log. Frames are scaled by ffmpeg, so the aspect ratio of a 16:9 stream is kept only if the manifest says 16:9.
+- **Models available:** `mock-cow-behaviour` (needs the simulator's `sim.truth.v1`; the runner subscribes) and `yolox-nano-cow` (needs `MODEL_STORE/yolox_nano.onnx`, Apache-2.0, from the YOLOX releases; the file is not in the repo). The detector emits detections only: no posture, no behaviour, no mounting. Its threshold (score 0.3, NMS 0.45) is untuned and it has not been tested on a real cow photo. A pose or mounting model (for example one trained on MOUNT-Cattle) would be a new adapter.
+- **Clips:** `barn_vision` may not read `alert`, so the clip window is centred on the time the notification arrived (not the alert's `opened_at`) and uses the notified row ID. Only the first notification per alert in a process cuts a clip; a restart can cut a second one for the same alert. Segments are 10 s, so a clip is up to 20 s longer than the window. The recorder reads the same stream path as the grabber (`rtsp_path`); a separate main stream is not configured. The segment buffer keeps 180 s.
+- **Observations are dropped while the broker is away** (counted in `MqttLink.dropped`, not logged per message). Health is retained and re-sent on reconnect. The process last-will is a `down` health for component `vision`.
 - **ID switches in the mock are emulated** by a box that jumps far enough that the tracker opens a new track, because a stateless model cannot keep IDs. The tracker has no motion model (last box only) and drops a track after 5 unseen frames.
-- **Watchdog thresholds are constants** in `worker.py`: down after 10 s without a frame, health heartbeat every 30 s, degraded after 3 model failures in a row. A frame loop must call `tick(now)` regularly (about once a second), otherwise a dead camera is never reported.
-- **Health `message_key`s** `health.vision.no_frames` and `health.vision.model_failing` are not in the web catalog yet.
-- **Zone rule:** a track is in the zone that contains its box centre; overlapping zones resolve to the first in config order.
-- Tests run with the agents module's virtualenv on this machine (`PYTHONPATH=src`) because `uv` is not installed here; run `make test MODULE=vision` where `uv` exists.
+- **Watchdog thresholds are constants** in `worker.py`: down after 10 s without a frame, health heartbeat every 30 s, degraded after 3 model failures in a row. `VisionService.run` ticks once a second; only the live worker's health is published per camera.
+- **Health `message_key`s** `health.vision.no_frames` and `health.vision.model_failing` are not in the web catalog yet. The live-detection overlay in the web app still has no contract.
+- **Not built:** RFID-bound crop logging (Should, pilot), re-identification and gait scoring (Cut).

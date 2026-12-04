@@ -51,7 +51,7 @@ def _caller(tool: str) -> Any:
 
 def _out(model: type[BaseModel], data: dict[str, Any]) -> dict[str, Any]:
     """Validate against the tool's result schema, so a drift in this file fails loudly."""
-    return model.model_validate(data).model_dump(mode="json", exclude_none=True)
+    return model.model_validate(data).model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
 def _ref(kind: str, ident: object, **extra: object) -> dict[str, Any]:

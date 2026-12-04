@@ -1,0 +1,33 @@
+{
+  "description": "Herd questions: feeding below baseline for two days (cows 4102 and 4118), herd median 412.",
+  "tools": {
+    "herd_stats": {
+      "metric": "feeding_min",
+      "window": {
+        "from": "2026-12-02T00:00:00Z",
+        "to": "2026-12-04T00:00:00Z"
+      },
+      "herd_median": 412,
+      "cows": [
+        {
+          "cow_id": "4102",
+          "value": 318,
+          "baseline": 402,
+          "source": {
+            "type": "series",
+            "id": "4102:feeding_min:2026-12-03"
+          }
+        },
+        {
+          "cow_id": "4118",
+          "value": 341,
+          "baseline": 395,
+          "source": {
+            "type": "series",
+            "id": "4118:feeding_min:2026-12-03"
+          }
+        }
+      ]
+    }
+  }
+}

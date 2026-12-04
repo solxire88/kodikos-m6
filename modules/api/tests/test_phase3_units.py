@@ -202,3 +202,19 @@ def test_cow_series_route_scales_minutes_and_adds_the_band(tmp_path, monkeypatch
     # mean of (6, 10, 6, 10, 6, 10) = 8 min, sd 2 -> band 4..12
     assert (point["baseline_low"], point["baseline_high"]) == pytest.approx((4.0, 12.0))
     assert point["coverage"] == 0.5
+
+
+def test_tool_results_use_the_contract_field_names_not_python_aliases():
+    """`window.from` is a Python keyword: the model field is `from_`, the wire name is `from`."""
+    from barn_api.routes.agent_tools import _out
+    from barn_contracts.agent_tools import HerdStatsResult
+
+    out = _out(
+        HerdStatsResult,
+        {
+            "metric": "coverage",
+            "window": {"from": DAY0, "to": DAY0 + timedelta(days=2)},
+            "cows": [],
+        },
+    )
+    assert set(out["window"]) == {"from", "to"}

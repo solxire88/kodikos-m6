@@ -1,0 +1,51 @@
+{
+  "description": "Records: one note for cow 4102 that states an insemination and a heat.",
+  "tools": {
+    "find_cow": {
+      "matches": [
+        {
+          "cow_id": "4102",
+          "name": "Noura",
+          "matched_on": "farm_number"
+        }
+      ]
+    },
+    "cow_notes": {
+      "notes": [
+        {
+          "note_id": "31",
+          "ts": "2026-12-03T09:00:00Z",
+          "category": "reproduction",
+          "language": "en",
+          "pinned": false,
+          "body": "Heat seen on 2026-12-01, strong mounting. Inseminated on 2026-12-02 with semen from bull B-77, 1 straw.",
+          "source": {
+            "type": "note",
+            "id": "31"
+          }
+        }
+      ]
+    },
+    "read_document_text": {
+      "document_id": "12",
+      "chunks": [
+        {
+          "chunk": 0,
+          "page": 1,
+          "text": "Vet visit 2026-11-28. Pregnancy check positive, 45 days.",
+          "ocr_confidence": null,
+          "source": {
+            "type": "document",
+            "id": "12",
+            "page": 1,
+            "chunk": 0
+          }
+        }
+      ]
+    },
+    "create_draft_event": {
+      "draft_id": "d-1",
+      "status": "draft"
+    }
+  }
+}
