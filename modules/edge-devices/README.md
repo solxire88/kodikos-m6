@@ -1,6 +1,6 @@
 # edge-devices
 
-![maturity](https://img.shields.io/badge/maturity-skeleton-lightgrey)
+![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
@@ -20,7 +20,8 @@ Details: [`SPEC.md`](SPEC.md) · [`CONTRACTS.md`](CONTRACTS.md) · [`AGENTS.md`]
 
 ```bash
 make -C modules/edge-devices install    # uv sync
-make -C modules/edge-devices run        # starts, logs version, exits (skeleton)
+uv run barn-edge-devices demo --kind uhf                # reader simulator into a reader device, messages to stdout
+uv run barn-edge-devices demo --kind fdxb --outage       # link drops mid-run, buffer replays
 make test MODULE=edge-devices           # from the repo root
 ```
 
