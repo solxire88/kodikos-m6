@@ -21,6 +21,7 @@ class Chunk:
     page: int | None
     text: str
     language: str | None
+    ocr_confidence: float | None = None
 
 
 def detect_language(text: str) -> str | None:
@@ -70,5 +71,9 @@ def chunk_pages(
     chunks: list[Chunk] = []
     for page in pages:
         for text in _pieces(page.text, limit):
-            chunks.append(Chunk(len(chunks), page.number, text, fixed or detect_language(text)))
+            chunks.append(
+                Chunk(
+                    len(chunks), page.number, text, fixed or detect_language(text), page.confidence
+                )
+            )
     return chunks
