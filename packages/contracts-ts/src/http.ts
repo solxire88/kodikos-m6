@@ -324,6 +324,24 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/reference-documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The farm's reference library, general documents that belong to no cow (care guides, protocols, leaflets). Their content and text are served by `/documents/{document_id}/content` and `/documents/{document_id}/text` like any other document. */
+    get: operations["listReferenceDocuments"];
+    put?: never;
+    /** @description Same file rules as a cow document (PDF, JPEG, PNG, WebP or plain text, up to 25 MB). Admin only. */
+    post: operations["uploadReferenceDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/documents/{document_id}": {
     parameters: {
       query?: never;
@@ -844,6 +862,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/agent-tools/search_reference_documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["toolSearchReferenceDocuments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/agent-tools/find_cow": {
     parameters: {
       query?: never;
@@ -1227,6 +1261,26 @@ export interface components {
       document_date?: string | null;
       language?: string;
       alert_id?: number | null;
+      agent_visible: boolean;
+      /** @enum {string} */
+      extraction_status: "pending" | "processing" | "done" | "failed" | "skipped";
+    };
+    ReferenceDocumentUpload: {
+      /** Format: binary */
+      file: string;
+      language?: string;
+    };
+    ReferenceDocument: {
+      id: number;
+      uploader_id?: number;
+      /** Format: date-time */
+      uploaded_at: string;
+      filename: string;
+      /** @enum {string} */
+      mime_type: "application/pdf" | "image/jpeg" | "image/png" | "image/webp" | "text/plain";
+      size_bytes: number;
+      sha256: string;
+      language?: string;
       agent_visible: boolean;
       /** @enum {string} */
       extraction_status: "pending" | "processing" | "done" | "failed" | "skipped";
@@ -2140,6 +2194,53 @@ export interface operations {
       415: components["responses"]["Problem"];
     };
   };
+  listReferenceDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Reference document metadata */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReferenceDocument"][];
+        };
+      };
+    };
+  };
+  uploadReferenceDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["ReferenceDocumentUpload"];
+      };
+    };
+    responses: {
+      /** @description Uploaded; extraction_status is pending */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReferenceDocument"];
+        };
+      };
+      403: components["responses"]["Problem"];
+      413: components["responses"]["Problem"];
+      415: components["responses"]["Problem"];
+    };
+  };
   getDocument: {
     parameters: {
       query?: never;
@@ -2815,6 +2916,21 @@ export interface operations {
     parameters: {
       query: {
         cow_id: string;
+        query: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["ToolResult"];
+    };
+  };
+  toolSearchReferenceDocuments: {
+    parameters: {
+      query: {
         query: string;
         limit?: number;
       };

@@ -375,6 +375,24 @@ class Document(BaseModel):
     extraction_status: ExtractionStatus
 
 
+class ReferenceDocumentUpload(BaseModel):
+    file: bytes
+    language: str | None = None
+
+
+class ReferenceDocument(BaseModel):
+    id: int
+    uploader_id: int | None = None
+    uploaded_at: AwareDatetime
+    filename: str
+    mime_type: MimeType
+    size_bytes: int = Field(..., le=26214400)
+    sha256: str = Field(..., pattern="^[0-9a-f]{64}$")
+    language: str | None = None
+    agent_visible: bool
+    extraction_status: ExtractionStatus
+
+
 class DocChunk(BaseModel):
     chunk_index: int
     page: int | None = None

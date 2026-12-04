@@ -2,6 +2,12 @@
 
 Format: one entry per contract-change PR. Newest first. Mark each item `added`, `changed` (additive only within a major) or `breaking` (new major file).
 
+## 2026-12-05 — reference library
+
+- added `http/openapi.yaml`: `GET|POST /reference-documents`, `GET /agent-tools/search_reference_documents`, schemas `ReferenceDocument`, `ReferenceDocumentUpload`.
+- added `agent-tools`: tool `search_reference_documents` (agent `herd_insights`; query and limit, no cow).
+- changed (additive) `db`: `cow_document.category` accepts `reference`; `cow_document.cow_id` may be NULL only for that category; new view `agent_v_reference_chunk`; `agent_v_cow_document` and `agent_v_doc_chunk` leave reference documents out so their meaning is unchanged. Migration `20261205000000_reference_documents.sql`.
+
 ## 2026-12-04 — initial v1 (scaffold)
 
 - added `mqtt/schemas/common.v1` shared definitions.

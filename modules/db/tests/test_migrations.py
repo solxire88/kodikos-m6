@@ -19,7 +19,7 @@ CONTRACT_VIEWS = {
     "cfg_v_camera_zone", "cfg_v_reader_zone", "cfg_v_model_schedule", "cfg_v_signal_binding",
     "cfg_v_tag_cow", "cfg_v_device_cow", "agent_v_attention", "agent_v_alert_evidence",
     "agent_v_cow_event", "agent_v_cow_summary", "agent_v_cow_note", "agent_v_cow_document",
-    "agent_v_doc_chunk", "agent_v_cow_feature_daily",
+    "agent_v_doc_chunk", "agent_v_cow_feature_daily", "agent_v_reference_chunk",
 }  # fmt: skip
 
 

@@ -7,6 +7,7 @@
 | consumes | orchestrator tool API (`tools.schema.json`, provider `orchestrator`) | v1 | HTTP |
 | consumes | DB tables and `agent_v_*` views (`barn_api`, `barn_agent_ro` roles) | v1 |  |
 | consumes | `NOTIFY alert_changed` | v1 | → SSE |
+| implements | `/reference-documents`, `/agent-tools/search_reference_documents` (reference library) | 0.1.0 | added 2026-12-05; reads `agent_v_reference_chunk` |
 
 Contract tests: `tests/contract/` validate this module's inputs and outputs against `contracts/` using `barn_contracts` and `barn_testkit.contracts.examples`.
 
