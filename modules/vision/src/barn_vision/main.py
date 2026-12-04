@@ -160,7 +160,8 @@ def run_service(no_clips: bool) -> int:
                 site_id=site_id,
                 conn_factory=lambda: psycopg.connect(database_url, autocommit=True),
                 recorders=recorders,
-                store=Path(os.environ.get("CLIP_STORE", "./storage/clips")),
+                store=clips.S3ClipStore.from_env(os.environ)
+                or Path(os.environ.get("CLIP_STORE", "./storage/clips")),
             )
             threading.Thread(
                 target=_listen_alerts, args=(trigger, database_url, stop), daemon=True

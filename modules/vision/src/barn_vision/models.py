@@ -13,6 +13,8 @@ from barn_vision.onnx_detector import OnnxCowDetector
 log = logging.getLogger("barn_vision")
 
 MOCK = "mock-cow-behaviour"
+# The seed and the simulator register the contract's mock manifest under this identity.
+CONTRACT_MOCK = ("cow-behav", "0.0.0-mock")
 YOLOX = "yolox-nano-cow"
 YOLOX_FILE = "yolox_nano.onnx"
 
@@ -25,6 +27,14 @@ def create_model(name: str, version: str, *, store: Path | None = None, seed: in
     """Build and load the adapter for `name`. `version` must match the adapter's manifest."""
     store = store or Path(os.environ.get("MODEL_STORE", "./storage/models"))
     model: CowModel
+    if (name, version) == CONTRACT_MOCK:
+        # Same mock behaviour, served under the identity the seeded database schedules.
+        model = MockCowModel(seed=seed)
+        try:
+            model.load()
+        except Exception as err:
+            raise ModelUnavailable(f"{name}: load failed ({type(err).__name__}: {err})") from err
+        return model
     if name == MOCK:
         model = MockCowModel(seed=seed)
     elif name == YOLOX:

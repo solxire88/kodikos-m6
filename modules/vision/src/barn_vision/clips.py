@@ -3,7 +3,10 @@
     ffmpeg -c copy -f segment  ->  <buffer>/<cam>/YYYYmmddTHHMMSSZ.ts   (kept for `keep_s`)
     alert notification         ->  wait `post_s`, concat the segments covering +-10 s with
                                    `-c copy`, hash the result, store it content-addressed
-                                   (`<CLIP_STORE>/ab/<sha256>.mp4`) and insert a `clip` row.
+                                   (key `ab/<sha256>.mp4`) and insert a `clip` row.
+
+The clip store is a folder (`CLIP_STORE`) or, when `CLIP_S3_ENDPOINT` is set, an S3 bucket
+(SeaweedFS in the compose stack). The `clip.path` column holds the same key either way.
 
 `barn_vision` may not read `alert`, so the alert time is the time the notification arrived and
 the alert ID is the notified row ID. Later updates of the same alert are ignored (in memory).
@@ -18,10 +21,10 @@ import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 log = logging.getLogger("barn_vision")
 
@@ -161,22 +164,87 @@ def cut(segments: list[Path], start: datetime, end: datetime, out: Path) -> bool
     return run.returncode == 0 and out.is_file() and out.stat().st_size > 0
 
 
-def store_clip(tmp: Path, store: Path) -> tuple[str, str, int]:
-    """Move `tmp` into the content-addressed store. Returns (relative path, sha256, size)."""
+class ClipStore(Protocol):
+    """Where finished clips live. Keys are content-addressed, so a put is idempotent."""
+
+    def put(self, tmp: Path, key: str) -> None:
+        """Take ownership of `tmp` (move or delete it) and make it readable at `key`."""
+        ...
+
+
+class LocalClipStore:
+    def __init__(self, root: Path) -> None:
+        self.root = root
+
+    def put(self, tmp: Path, key: str) -> None:
+        dest = self.root / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists():
+            tmp.unlink()
+        else:
+            shutil.move(str(tmp), dest)
+
+
+class S3ClipStore:
+    """An S3 bucket (SeaweedFS, MinIO or any S3 API); created on first use if missing."""
+
+    def __init__(self, client: Any, bucket: str) -> None:
+        self.client, self.bucket = client, bucket
+        self._ready = False
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> S3ClipStore | None:
+        """None unless CLIP_S3_ENDPOINT is set. Credentials are required then."""
+        endpoint = env.get("CLIP_S3_ENDPOINT")
+        if not endpoint:
+            return None
+        import boto3
+        from botocore.config import Config
+
+        client = boto3.client(
+            "s3",
+            endpoint_url=endpoint,
+            aws_access_key_id=env["CLIP_S3_ACCESS_KEY"],
+            aws_secret_access_key=env["CLIP_S3_SECRET_KEY"],
+            region_name=env.get("CLIP_S3_REGION", "us-east-1"),
+            config=Config(s3={"addressing_style": "path"}, retries={"max_attempts": 3}),
+        )
+        return cls(client, env.get("CLIP_S3_BUCKET", "barn-clips"))
+
+    def _ensure_bucket(self) -> None:
+        if self._ready:
+            return
+        try:
+            self.client.head_bucket(Bucket=self.bucket)
+        except Exception:  # missing (404) or not yet created: create it, let a real error raise
+            self.client.create_bucket(Bucket=self.bucket)
+        self._ready = True
+
+    def put(self, tmp: Path, key: str) -> None:
+        try:
+            self._ensure_bucket()
+            self.client.upload_file(
+                str(tmp), self.bucket, key, ExtraArgs={"ContentType": "video/mp4"}
+            )
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def as_store(store: Path | ClipStore) -> ClipStore:
+    return LocalClipStore(store) if isinstance(store, Path) else store
+
+
+def store_clip(tmp: Path, store: Path | ClipStore) -> tuple[str, str, int]:
+    """Put `tmp` into the content-addressed store. Returns (key, sha256, size)."""
     h = hashlib.sha256()
     with tmp.open("rb") as fh:
         for block in iter(lambda: fh.read(1 << 20), b""):
             h.update(block)
     sha = h.hexdigest()
-    rel = f"{sha[:2]}/{sha}.mp4"
-    dest = store / rel
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    key = f"{sha[:2]}/{sha}.mp4"
     size = tmp.stat().st_size
-    if dest.exists():
-        tmp.unlink()
-    else:
-        shutil.move(str(tmp), dest)
-    return rel, sha, size
+    as_store(store).put(tmp, key)
+    return key, sha, size
 
 
 INSERT_CLIP = """
@@ -190,7 +258,7 @@ def record_clip(
     *,
     site_id: str,
     recorder: SegmentRecorder,
-    store: Path,
+    store: Path | ClipStore,
     around: datetime,
     alert_id: int | None,
     pre_s: int = PRE_S,
@@ -218,7 +286,7 @@ class AlertClipTrigger:
         site_id: str,
         conn_factory: Callable[[], Any],
         recorders: dict[str, SegmentRecorder],
-        store: Path,
+        store: Path | ClipStore,
         post_s: int = POST_S,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
