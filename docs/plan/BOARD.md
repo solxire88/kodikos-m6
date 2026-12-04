@@ -10,7 +10,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | simulator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | ingest | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | detection | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| api | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| api | 1 | in progress | @TODO-owner | mod/api/phase-1 | 2026-12-04 | phase 1: auth, cows, tags, events, timeline, notes, documents, CSV import |
 | web | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
