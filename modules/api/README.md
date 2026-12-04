@@ -39,7 +39,7 @@ uv run barn-api --create-user admin --role admin
 Sessions are signed tokens (`SESSION_SECRET`), sent as `Authorization: Bearer` or the
 `barn_session` HttpOnly cookie. They last `SESSION_TTL_HOURS` (default 12).
 
-## Implemented routes (phase 1)
+## Implemented routes (phases 1 and 2)
 
 | Group | Routes |
 | --- | --- |
@@ -48,6 +48,9 @@ Sessions are signed tokens (`SESSION_SECRET`), sent as `Authorization: Bearer` o
 | records | `GET/POST /cows/{cow_id}/events`, `POST /imports/records` |
 | notes | `GET/POST /cows/{cow_id}/notes`, `PATCH/DELETE /notes/{note_id}`, `GET /notes/{note_id}/revisions` |
 | documents | `GET/POST /cows/{cow_id}/documents`, `GET/PATCH/DELETE /documents/{document_id}`, `GET /documents/{document_id}/content` |
+| herd | `GET /herd/overview`, `GET /herd/attention` |
+| alerts | `GET /alerts`, `GET /alerts/{alert_id}`, `POST /alerts/{alert_id}/acknowledge`, `POST /alerts/{alert_id}/feedback`, `GET /alerts/stream` (SSE) |
+| system | `GET /system/status`, `GET /system/gaps` |
 
 A new cow's `cow_id` is its `farm_number` (letters, digits, `-` and `_`, up to 32).
 
