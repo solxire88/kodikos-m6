@@ -16,10 +16,11 @@ import {
 } from "./i18n";
 import { AlertPage } from "./pages/Alert";
 import { CowPage } from "./pages/Cow";
+import { LivePage } from "./pages/Live";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
 import { StatusPage } from "./pages/Status";
-import { overviewHref, statusHref, useRoute } from "./route";
+import { liveHref, overviewHref, statusHref, useRoute } from "./route";
 
 type Props = { initialLocale?: Locale };
 
@@ -110,6 +111,9 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
             <a href={overviewHref} aria-current={route.name === "overview" ? "page" : undefined}>
               <FormattedMessage id="nav.overview" />
             </a>
+            <a href={liveHref()} aria-current={route.name === "live" ? "page" : undefined}>
+              <FormattedMessage id="nav.live" />
+            </a>
             <a href={statusHref} aria-current={route.name === "status" ? "page" : undefined}>
               <FormattedMessage id="nav.status" />
             </a>
@@ -139,6 +143,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
       {user && route.name === "alert" && (
         <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />
       )}
+      {user && route.name === "live" && <LivePage camId={route.camId} />}
       {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
       {user && route.name === "overview" && <Overview overview={overview} refreshKey={liveTick} />}
     </IntlProvider>

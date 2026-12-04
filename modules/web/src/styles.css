@@ -403,3 +403,86 @@ button:disabled {
   background: #e6ebe8;
   color: #3d4842;
 }
+
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.live-layout {
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+}
+@media (max-width: 800px) {
+  .live-layout {
+    grid-template-columns: 1fr;
+  }
+}
+/* Video and zones are image space: the frame stays left to right in right-to-left pages, so
+   the zone polygons and their number badges use physical left/top on purpose. */
+.live-frame {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b0f0d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.live-frame video,
+.live-frame img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.zone-overlay {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.zone-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+.zone-badge.static {
+  position: static;
+  transform: none;
+  vertical-align: middle;
+}
+.live-offline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #fff;
+}
+.live-state {
+  margin-block: 0.5rem 0;
+  color: #3d4842;
+}
+.live-state-live {
+  color: #1f5f3f;
+  font-weight: 700;
+}
