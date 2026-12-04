@@ -1,0 +1,12 @@
+# Build from the repo root: docker build -f modules/web/Dockerfile .
+FROM node:22-slim AS build
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/contracts-ts packages/contracts-ts
+COPY modules/web modules/web
+RUN pnpm install --frozen-lockfile --filter web... && pnpm --filter web build
+
+FROM caddy:2
+COPY --from=build /app/modules/web/dist /srv
+CMD ["caddy", "file-server", "--root", "/srv", "--listen", ":80"]

@@ -1,0 +1,13 @@
+{
+  "app.title": "الحظيرة",
+  "app.simulated_banner": "بيانات محاكاة",
+  "lang.switch": "English",
+  "lang.switch.label": "تغيير اللغة",
+  "nav.overview": "نظرة عامة",
+  "nav.status": "حالة النظام",
+  "overview.title": "نظرة عامة على القطيع",
+  "overview.attention.title": "تحتاج إلى متابعة",
+  "overview.attention.empty": "لا توجد أبقار تحتاج إلى متابعة الآن.",
+  "overview.attention.count": "{count, plural, zero {لا توجد أبقار تحتاج إلى متابعة} one {بقرة واحدة تحتاج إلى متابعة} two {بقرتان تحتاجان إلى متابعة} few {# أبقار تحتاج إلى متابعة} many {# بقرة تحتاج إلى متابعة} other {# بقرة تحتاج إلى متابعة}}",
+  "overview.cow_label": "البقرة {number}"
+}

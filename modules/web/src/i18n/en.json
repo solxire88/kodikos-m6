@@ -1,0 +1,13 @@
+{
+  "app.title": "Barn",
+  "app.simulated_banner": "SIMULATED DATA",
+  "lang.switch": "العربية",
+  "lang.switch.label": "Switch language",
+  "nav.overview": "Overview",
+  "nav.status": "System status",
+  "overview.title": "Herd overview",
+  "overview.attention.title": "Needs attention",
+  "overview.attention.empty": "No cows need attention right now.",
+  "overview.attention.count": "{count, plural, =0 {No cows need attention} one {# cow needs attention} other {# cows need attention}}",
+  "overview.cow_label": "Cow {number}"
+}

@@ -1,0 +1,75 @@
+# web — spec
+
+Traces to `docs/brief/00-brief.md`: §2 (frontend), §3.6 (English and Arabic), §4.2 (cow page), §4.4 (what staff see), §5 (MVP list and demo script).
+
+## Purpose
+
+React PWA for staff: overview and attention list, cow page (record, notes, documents, signals, alerts), live view, system status and approval queue, in English and Arabic (RTL) from the first screen.
+
+## Brief §5 features this module serves
+
+| Tier | Feature (brief §5) |
+| --- | --- |
+| Must | Herd overview with a ranked **attention list** (top cows, severity, reason) |
+| Must | Cow page: record summary, notes, documents, 7-day signals with personal baseline band, alert history, clips |
+| Must | Alert evidence + event clip + acknowledge / false-alarm / vet-called buttons |
+| Must | Live view with zone overlay and detections |
+| Must | System status page and data-gap banners (camera, reader, wearable, model, disk) |
+| Must | Login, audit log and a bilingual interface (English and Arabic, right to left) |
+| Must | Per-cow notes and document upload (PDF, photo) on one timeline with alerts |
+| Must | Agent alert explanations that cite the cow's events, notes and documents |
+| Should | Agent layer: Supervisor, Herd Insights (briefing, alert explanation) and a Model Ops comparison report with approval queue |
+| Should | Zone occupancy view of the barn |
+| Should | Simulated wearable panel (temperature, rumination, activity) |
+| Should | Tablet-friendly PWA |
+
+## Acceptance criteria
+
+- [ ] Every string comes from an ICU message key with `en` and `ar` translations; no hard-coded UI text.
+- [ ] Switching language flips `dir` on `<html>`; layouts use CSS logical properties; direction icons mirror.
+- [ ] Cow numbers, tag IDs and time axes stay LTR inside RTL pages (bidi isolation).
+- [ ] SIMULATED DATA banner is visible whenever `SystemStatus.simulated` is true.
+- [ ] Runs fully against the mock server; fonts are bundled (no CDN).
+- [ ] Screenshot tests in both directions for overview, cow page and status.
+
+## Task checklist
+
+Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
+
+- [ ] (Must) App shell, routing, i18n (FormatJS/ICU) with `en` + `ar`, language switch saved per user, RTL
+- [ ] (Must) Bundled Arabic + Latin font (Noto Sans / Noto Sans Arabic via `@fontsource`)
+- [ ] (Must) API client typed from `@barn/contracts`; mock server from `openapi.yaml`
+- [ ] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
+- [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips
+- [ ] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called
+- [ ] (Must) Live view (go2rtc WebRTC) with zone overlay and detections; identity bound/unresolved
+- [ ] (Must) System status page
+- [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips
+- [ ] (Should) Feeding, lying/activity and wearable charts (ECharts) shown only for available capabilities
+- [ ] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts
+- [ ] (Cut) Trajectory and heat-map visualisations
+- [ ] (Cut) Push / WhatsApp / SMS notifications
+
+## Standalone dev mode
+
+`pnpm --filter web mock` starts a Prism mock server from `contracts/http/openapi.yaml` on :4010; `pnpm --filter web dev` proxies `/api` to it. No backend needed.
+
+## Definition of done
+
+- Every Must task checked and every acceptance criterion met.
+- `make test MODULE=web` and `make lint` green locally and in CI.
+- Contract tests cover every contract listed in `CONTRACTS.md`.
+- README maturity badge set to `ready for integration`.
+
+## Handoff checklist
+
+- [ ] `make test MODULE=web` and `make lint` green
+- [ ] Contracts untouched, or changed only via the contract change procedure (`docs/contracts/README.md`)
+- [ ] README (maturity badge) and this SPEC (task checklist) updated
+- [ ] Fixtures committed under `fixtures/`
+- [ ] `docs/plan/BOARD.md` row updated (status, branch/PR, date)
+- [ ] Known gaps listed below
+
+### Known gaps
+
+- Skeleton only: no business logic yet.

@@ -1,0 +1,13 @@
+{
+  "rank": 1,
+  "cow_id": "4127",
+  "cow_name": null,
+  "alert_id": 981,
+  "alert_type": "possible_lameness",
+  "severity": "warn",
+  "score": 3.4,
+  "title": { "key": "alert.lameness.title", "params": { "cow": "4127" } },
+  "reasons": [{ "key": "alert.reason.lying_up", "params": { "days": 2 } }],
+  "opened_at": "2026-12-04T06:00:00Z",
+  "source": "sim"
+}

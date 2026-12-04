@@ -1,0 +1,46 @@
+/* Layout uses CSS logical properties only (inline-start/end), so RTL works without overrides. */
+:root {
+  font-family: "Noto Sans", "Noto Sans Arabic", system-ui, sans-serif;
+  color: #1d2521;
+  background: #f6f7f5;
+}
+body {
+  margin: 0;
+}
+.sim-banner {
+  background: #b7410e;
+  color: #fff;
+  text-align: center;
+  font-weight: 700;
+  padding-block: 0.25rem;
+  letter-spacing: 0.05em;
+}
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  background: #1f5f3f;
+  color: #fff;
+}
+.lang-switch {
+  margin-inline-start: auto;
+  font: inherit;
+  padding-block: 0.25rem;
+  padding-inline: 0.75rem;
+}
+.page {
+  max-inline-size: 960px;
+  margin-inline: auto;
+  padding: 1rem;
+}
+.card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1rem;
+  border-inline-start: 4px solid #1f5f3f;
+}
+.muted {
+  color: #5b6660;
+}
