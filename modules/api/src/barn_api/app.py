@@ -10,7 +10,7 @@ from fastapi import FastAPI
 
 from barn_api import __version__
 from barn_api.errors import install_error_handlers
-from barn_api.routes import auth, cows, documents, imports, notes
+from barn_api.routes import alerts, auth, cows, documents, herd, imports, notes, system
 from barn_api.settings import Settings
 
 API_PREFIX = "/api/v1"
@@ -25,7 +25,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok", "version": __version__}
 
-    for module in (auth, cows, imports, notes, documents):
+    for module in (auth, cows, imports, notes, documents, herd, alerts, system):
         app.include_router(module.router, prefix=API_PREFIX)
 
     return app

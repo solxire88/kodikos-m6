@@ -24,7 +24,7 @@ NOTE_COLUMNS = (
 )
 
 
-def _note_out(row: dict[str, Any]) -> dict[str, Any]:
+def note_out(row: dict[str, Any]) -> dict[str, Any]:
     return {**row, "author_id": row["author_id"] or 0}
 
 
@@ -47,7 +47,7 @@ def list_notes(cow_id: CowId, user: User, conn: Conn) -> list[dict[str, Any]]:
         " AND deleted_at IS NULL ORDER BY pinned DESC, created_at DESC",
         (user.site_id, cow_id),
     ).fetchall()
-    return [_note_out(r) for r in rows]
+    return [note_out(r) for r in rows]
 
 
 @router.post(
@@ -84,7 +84,7 @@ def create_note(cow_id: CowId, body: NoteCreate, user: User, conn: Conn) -> dict
         details={"cow_id": cow_id},
     )
     conn.commit()
-    return _note_out(row)
+    return note_out(row)
 
 
 @router.patch("/notes/{note_id}", operation_id="updateNote", response_model=Note)
@@ -93,7 +93,7 @@ def update_note(note_id: int, body: NoteUpdate, user: User, conn: Conn) -> dict[
     changes = body.model_dump(exclude_unset=True, mode="json")
     changes = {k: v for k, v in changes.items() if v is not None}
     if not changes:
-        return _note_out(note)
+        return note_out(note)
     if "body" in changes and changes["body"] != note["body"]:
         conn.execute(
             "INSERT INTO cow_note_revision (note_id, previous_body, editor_id) VALUES (%s, %s, %s)",
@@ -122,7 +122,7 @@ def update_note(note_id: int, body: NoteUpdate, user: User, conn: Conn) -> dict[
         details={"fields": sorted(changes)},
     )
     conn.commit()
-    return _note_out(row)
+    return note_out(row)
 
 
 @router.delete("/notes/{note_id}", operation_id="deleteNote", status_code=204)
