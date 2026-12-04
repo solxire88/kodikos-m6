@@ -166,6 +166,11 @@ export const api = {
   alertFeedback: (alertId: number, body: Schemas["AlertFeedbackCreate"]) =>
     json<Schemas["AlertFeedback"]>(`/alerts/${alertId}/feedback`, { method: "POST", json: body }),
   systemStatus: () => json<Schemas["SystemStatus"]>("/system/status"),
+  models: () => json<Schemas["ModelInfo"][]>("/orchestrator/models"),
+  modelHealth: (name: string, version: string) =>
+    json<Schemas["ModelHealth"]>(
+      `/orchestrator/models/${encodeURIComponent(name)}/${encodeURIComponent(version)}/health`,
+    ),
   cameras: () => json<Schemas["Camera"][]>("/config/cameras"),
   zones: () => json<Schemas["Zone"][]>("/config/zones"),
   proposals: (status?: Schemas["ProposalStatus"]) =>
