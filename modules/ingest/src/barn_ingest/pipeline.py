@@ -43,6 +43,7 @@ class Ingestor:
                                settings.clock_skew_warn_ms)  # fmt: skip
         self.identity = Identity(repo.load_directory(settings.site_id))
         self.monitor.load()
+        self._last_gap_sync: datetime | None = None
         self._buffers: dict[str, list[dict[str, Any]]] = {t: [] for t in TABLES}
         self._truth_seen: deque[str] = deque(maxlen=50_000)
         self._truth_set: set[str] = set()
@@ -253,6 +254,16 @@ class Ingestor:
                 self.identity = Identity(self.repo.load_directory(self.s.site_id))
             except Exception:
                 log.exception("could not refresh tag and device assignments")
+        # Another process can open gaps in the database (a replay, a second writer). Pick them
+        # up, otherwise this one never sees them and never closes them.
+        if self._last_gap_sync is None:
+            self._last_gap_sync = now
+        elif self._due(self._last_gap_sync, now, self.s.directory_refresh_s):
+            self._last_gap_sync = now
+            try:
+                self.monitor.load()
+            except Exception:
+                log.exception("could not refresh open data gaps")
         if self.publish is not None and self._due(self._last_health, now,
                                                   self.s.health_interval_s):  # fmt: skip
             self._last_health = now

@@ -59,7 +59,8 @@ Unit tests replay `contracts/examples` and `barn_testkit.streams` through `FakeB
 
 ### Known gaps
 
-- **Backfill over MQTT drops data** with the current broker config (20 in flight, 10 000 queued per client): use `--replay`, or raise `max_inflight_messages` in `modules/infra/mosquitto/mosquitto.conf` (infra owner).
+- **Backfill over MQTT drops data** with the current broker config (20 in flight, 10 000 queued per client): use `--replay` (the compose demo does), or raise `max_inflight_messages` in `modules/infra/mosquitto/mosquitto.conf` (infra owner).
+- **Gaps opened by another process** (a replay, a second writer) are picked up every `DIRECTORY_REFRESH_S` (60 s) and closed by the next healthy heartbeat. Before, only gaps open at startup were known, so the live process never closed them.
 - **`sim_truth` has no unique key** in the DB contract and `barn_ingest` may not read it, so redelivery is filtered in memory only; a restart during redelivery can store a repeat. A contract PR could add a unique key.
 - **Crash window:** a `kill -9` loses up to `HOLD_S` (5 s) of camera frames held for the binding window; all other messages are at-least-once.
 - **Frames more than `HOLD_S − BIND_WINDOW_S` (3 s) before a read** are already written when the read binds their track, so they stay unresolved.
