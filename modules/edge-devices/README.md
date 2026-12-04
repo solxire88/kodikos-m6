@@ -1,6 +1,6 @@
 # edge-devices
 
-![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
+![maturity](https://img.shields.io/badge/maturity-ready%20for%20integration-green)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
