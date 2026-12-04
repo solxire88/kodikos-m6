@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FormattedMessage, IntlProvider } from "react-intl";
 import type { Schemas } from "@barn/contracts";
+import { subscribeAlerts } from "./alertStream";
 import { api, ApiError, setToken } from "./api";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { StatusBanners } from "./components/StatusBanners";
@@ -13,12 +14,17 @@ import {
   messages,
   TIME_ZONE,
 } from "./i18n";
+import { AlertPage } from "./pages/Alert";
 import { CowPage } from "./pages/Cow";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
-import { overviewHref, useRoute } from "./route";
+import { StatusPage } from "./pages/Status";
+import { overviewHref, statusHref, useRoute } from "./route";
 
 type Props = { initialLocale?: Locale };
+
+/** Bursts of alert changes cause one refresh, not one per event. */
+const LIVE_DEBOUNCE_MS = 1_000;
 
 /** `undefined` while the session is being checked, `null` when signed out. */
 type UserState = Schemas["User"] | null | undefined;
@@ -27,7 +33,9 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [user, setUser] = useState<UserState>(undefined);
   const [overview, setOverview] = useState<Schemas["HerdOverview"] | null>(null);
+  const [liveTick, setLiveTick] = useState(0);
   const route = useRoute();
+  const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     applyDocumentLocale(locale);
@@ -46,6 +54,19 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
     });
   }, [signedIn]);
 
+  // Live alerts: any change refreshes what is on screen (attention list, alert, status).
+  useEffect(() => {
+    if (!user) return;
+    const stop = subscribeAlerts(() => {
+      clearTimeout(debounce.current);
+      debounce.current = setTimeout(() => setLiveTick((n) => n + 1), LIVE_DEBOUNCE_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(debounce.current);
+    };
+  }, [user]);
+
   // Herd status drives the SIMULATED and data-gap banners on every page.
   useEffect(() => {
     if (!user) return;
@@ -57,7 +78,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
     return () => {
       live = false;
     };
-  }, [user, route]);
+  }, [user, route, liveTick]);
 
   function changeLocale(next: Locale) {
     setLocale(next);
@@ -84,6 +105,16 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
         <a href={overviewHref} className="brand">
           <FormattedMessage id="app.title" />
         </a>
+        {user && (
+          <nav className="nav" aria-label="main">
+            <a href={overviewHref} aria-current={route.name === "overview" ? "page" : undefined}>
+              <FormattedMessage id="nav.overview" />
+            </a>
+            <a href={statusHref} aria-current={route.name === "status" ? "page" : undefined}>
+              <FormattedMessage id="nav.status" />
+            </a>
+          </nav>
+        )}
         <div className="topbar-actions">
           {user && (
             <>
@@ -104,12 +135,12 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
         </main>
       )}
       {user === null && <Login onLogin={(session) => signedIn(session.user)} />}
-      {user &&
-        (route.name === "cow" ? (
-          <CowPage key={route.cowId} cowId={route.cowId} />
-        ) : (
-          <Overview overview={overview} />
-        ))}
+      {user && route.name === "cow" && <CowPage key={route.cowId} cowId={route.cowId} />}
+      {user && route.name === "alert" && (
+        <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />
+      )}
+      {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
+      {user && route.name === "overview" && <Overview overview={overview} refreshKey={liveTick} />}
     </IntlProvider>
   );
 }

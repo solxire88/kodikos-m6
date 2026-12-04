@@ -1,6 +1,7 @@
 import { FormattedMessage } from "react-intl";
 import type { Schemas } from "@barn/contracts";
 import { useLocalized } from "../i18n";
+import { statusHref } from "../route";
 
 type Props = { overview: Schemas["HerdOverview"] | null };
 
@@ -14,6 +15,14 @@ export function StatusBanners({ overview }: Props) {
       {overview.simulated && (
         <div role="status" className="sim-banner">
           <FormattedMessage id="app.simulated_banner" />
+        </div>
+      )}
+      {overview.data_health !== "ok" && (
+        <div role="status" className={`health-banner health-${overview.data_health}`}>
+          <FormattedMessage id={`health.banner.${overview.data_health}`} />{" "}
+          <a href={statusHref}>
+            <FormattedMessage id="health.banner.link" />
+          </a>
         </div>
       )}
       {gaps.length > 0 && (

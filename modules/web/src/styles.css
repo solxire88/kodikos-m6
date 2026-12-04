@@ -269,3 +269,137 @@ button:disabled {
   display: flex;
   flex-direction: column;
 }
+
+/* ---- Phase 2: navigation, alert evidence, status page. Logical properties only. */
+.nav {
+  display: flex;
+  gap: 1rem;
+  margin-inline-start: 1.5rem;
+}
+.nav a {
+  color: #dfeee5;
+  text-decoration: none;
+}
+.nav a[aria-current="page"] {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.health-banner {
+  padding-block: 0.25rem;
+  padding-inline: 1rem;
+  background: #fff3cd;
+  color: #5c4400;
+}
+.health-banner.health-down {
+  background: #a4161a;
+  color: #fff;
+}
+.health-banner a {
+  color: inherit;
+  font-weight: 700;
+}
+.attention-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.attention-row a {
+  color: #1f5f3f;
+}
+.cow-link {
+  font-weight: 700;
+}
+.alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin-block-end: 1rem;
+}
+.badge.sim {
+  background: #b7410e;
+  color: #fff;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.ghost.dark {
+  color: #1d2521;
+}
+.evidence {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.band {
+  position: relative;
+  block-size: 14px;
+  margin-block: 0.35rem;
+  background: #eef1ef;
+  border-radius: 7px;
+}
+.band-range {
+  position: absolute;
+  inset-block: 0;
+  background: #b9d8c6;
+  border-radius: 7px;
+}
+.band-value {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 4px;
+  margin-inline-start: -2px;
+  background: #1f5f3f;
+  border-radius: 2px;
+}
+.band-value.outside {
+  background: #a4161a;
+}
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  text-align: start;
+  padding-block: 0.4rem;
+  padding-inline: 0.5rem;
+  border-block-end: 1px solid #e6ebe8;
+}
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding-inline: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.st-ok {
+  background: #d9efe2;
+  color: #1f5f3f;
+}
+.st-degraded {
+  background: #fff3cd;
+  color: #5c4400;
+}
+.st-down {
+  background: #f8d7da;
+  color: #a4161a;
+}
+.st-unknown {
+  background: #e6ebe8;
+  color: #3d4842;
+}

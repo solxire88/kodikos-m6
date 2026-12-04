@@ -46,10 +46,20 @@ export function setToken(next: string | null): void {
   }
 }
 
-type RequestOptions = { method?: string; json?: unknown; form?: FormData; accept?: string };
+type RequestOptions = {
+  method?: string;
+  json?: unknown;
+  form?: FormData;
+  accept?: string;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+};
 
-async function send(path: string, opts: RequestOptions = {}): Promise<Response> {
-  const headers: Record<string, string> = { Accept: opts.accept ?? "application/json" };
+export async function send(path: string, opts: RequestOptions = {}): Promise<Response> {
+  const headers: Record<string, string> = {
+    Accept: opts.accept ?? "application/json",
+    ...opts.headers,
+  };
   if (token) headers.Authorization = `Bearer ${token}`;
   let body: BodyInit | undefined;
   if (opts.json !== undefined) {
@@ -66,8 +76,10 @@ async function send(path: string, opts: RequestOptions = {}): Promise<Response> 
       headers,
       body,
       credentials: "same-origin",
+      signal: opts.signal,
     });
-  } catch {
+  } catch (err) {
+    if (opts.signal?.aborted) throw err;
     throw new ApiError(0, "error.network");
   }
   if (!res.ok) throw await problemFrom(res);
@@ -128,6 +140,13 @@ export const api = {
     form.append("category", category);
     return json<Schemas["Document"]>(`${cowPath(cowId)}/documents`, { method: "POST", form });
   },
+  alert: (alertId: number) => json<Schemas["AlertDetail"]>(`/alerts/${alertId}`),
+  acknowledgeAlert: (alertId: number) =>
+    json<Schemas["Alert"]>(`/alerts/${alertId}/acknowledge`, { method: "POST" }),
+  alertFeedback: (alertId: number, body: Schemas["AlertFeedbackCreate"]) =>
+    json<Schemas["AlertFeedback"]>(`/alerts/${alertId}/feedback`, { method: "POST", json: body }),
+  systemStatus: () => json<Schemas["SystemStatus"]>("/system/status"),
+
   async downloadDocument(documentId: number): Promise<Blob> {
     const res = await send(`/documents/${documentId}/content`, { accept: "*/*" });
     return res.blob();

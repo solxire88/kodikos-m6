@@ -1,16 +1,25 @@
 import { useEffect, useState } from "react";
 
-/** Hash routes: `#/` (overview) and `#/cows/<cow_id>`. No server config needed, works offline. */
-export type Route = { name: "overview" } | { name: "cow"; cowId: string };
+/** Hash routes: no server config needed, works offline. */
+export type Route =
+  | { name: "overview" }
+  | { name: "cow"; cowId: string }
+  | { name: "alert"; alertId: number }
+  | { name: "status" };
 
 const COW_ID = /^[A-Za-z0-9_-]{1,32}$/;
 
 export function parseHash(hash: string): Route {
-  const match = /^#\/cows\/([^/]+)\/?$/.exec(hash);
-  if (match) {
+  if (/^#\/status\/?$/.test(hash)) return { name: "status" };
+
+  const alert = /^#\/alerts\/([1-9][0-9]{0,15})\/?$/.exec(hash);
+  if (alert) return { name: "alert", alertId: Number(alert[1]) };
+
+  const cow = /^#\/cows\/([^/]+)\/?$/.exec(hash);
+  if (cow) {
     let cowId: string;
     try {
-      cowId = decodeURIComponent(match[1]);
+      cowId = decodeURIComponent(cow[1]);
     } catch {
       return { name: "overview" };
     }
@@ -20,7 +29,9 @@ export function parseHash(hash: string): Route {
 }
 
 export const overviewHref = "#/";
+export const statusHref = "#/status";
 export const cowHref = (cowId: string) => `#/cows/${encodeURIComponent(cowId)}`;
+export const alertHref = (alertId: number) => `#/alerts/${alertId}`;
 
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
