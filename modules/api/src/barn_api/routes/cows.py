@@ -44,7 +44,7 @@ class CowPage(BaseModel):
     next_cursor: str | None = None
 
 
-def _like(q: str) -> str:
+def like_pattern(q: str) -> str:
     return "%" + re.sub(r"([\\%_])", r"\\\1", q) + "%"
 
 
@@ -107,7 +107,7 @@ def list_cows(
             "status": status.value if status else None,
             "group": group,
             "q": q or None,
-            "like": _like(q or ""),
+            "like": like_pattern(q or ""),
             "cursor": cursor,
             "limit": limit + 1,
         },

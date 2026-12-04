@@ -71,7 +71,7 @@ def event_kind(row: dict[str, Any]) -> str:
     return "updated"
 
 
-def _valid(model: type, items: Any, alert_id: int, what: str) -> list[dict[str, Any]]:
+def valid_items(model: type, items: Any, alert_id: int, what: str) -> list[dict[str, Any]]:
     if not isinstance(items, list):
         return []
     out = []
@@ -94,7 +94,7 @@ def split_evidence(raw: Any, alert_id: int) -> dict[str, list[dict[str, Any]]]:
     else:
         items, reasons, context = raw, [], []
     return {
-        "evidence": _valid(EvidenceItem, items, alert_id, "evidence"),
-        "reasons": _valid(LocalizedMessage, reasons, alert_id, "reason"),
-        "record_context": _valid(RecordContextItem, context, alert_id, "record context"),
+        "evidence": valid_items(EvidenceItem, items, alert_id, "evidence"),
+        "reasons": valid_items(LocalizedMessage, reasons, alert_id, "reason"),
+        "record_context": valid_items(RecordContextItem, context, alert_id, "record context"),
     }

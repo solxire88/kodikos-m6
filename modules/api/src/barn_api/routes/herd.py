@@ -28,7 +28,7 @@ def herd_overview(request: Request, user: User, conn: Conn) -> dict[str, Any]:
         r["severity"]: r["n"]
         for r in conn.execute(
             "SELECT severity, count(*) AS n FROM alert"
-            " WHERE site_id = %s AND status = 'open' GROUP BY severity",
+            " WHERE site_id = %s AND status = 'open' AND type <> 'system' GROUP BY severity",
             (user.site_id,),
         ).fetchall()
     }
@@ -39,6 +39,7 @@ def herd_overview(request: Request, user: User, conn: Conn) -> dict[str, Any]:
         "site_id": user.site_id,
         "cows_total": sum(n for s, n in by_status.items() if s not in ("sold", "deceased")),
         "cows_by_status": by_status,
+        # Cow alerts only: system alerts show on the status page, not in the herd counts.
         "open_alerts": {s: open_alerts.get(s, 0) for s in ("watch", "warn", "urgent")},
         "data_health": status["overall"],
         "simulated": status["simulated"],
