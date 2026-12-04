@@ -8,12 +8,12 @@ Agent layer: Supervisor, Model Ops, Herd Insights and Records on LangGraph (or p
 
 ## Brief §5 features this module serves
 
-| Tier | Feature (brief §5) |
-| --- | --- |
-| Must | Agent alert explanations that cite the cow's events, notes and documents |
+| Tier   | Feature (brief §5)                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Must   | Agent alert explanations that cite the cow's events, notes and documents                                                   |
 | Should | Agent layer: Supervisor, Herd Insights (briefing, alert explanation) and a Model Ops comparison report with approval queue |
-| Cut 1 | Records agent (typed notes and uploaded documents to draft events) |
-| Cut 2 | Free-form chat; keep briefings, alert explanations and the model comparison report |
+| Cut 1  | Records agent (typed notes and uploaded documents to draft events)                                                         |
+| Cut 2  | Free-form chat; keep briefings, alert explanations and the model comparison report                                         |
 
 ## Acceptance criteria
 
@@ -61,6 +61,7 @@ Everything runs with a **fake LLM** (scripted responses) and **stubbed tools** (
 
 ### Known gaps
 
+- **Reference documents in the explanation (finder only).** After the narrative, an explanation of a lameness, illness, heat or calving alert gets a section "What the reference documents say": the agent calls `search_reference_documents` once (an OR query of fixed words per alert type and language, in `REFERENCE_QUERIES`), keeps the best chunk of up to two documents in the user's language, and shows each **verbatim, as a quotation with the file name and a citation**. Then a vet notice (general guides, this product is not a veterinarian, call one if the cow looks unwell or does not improve), and for an `urgent` alert "call a veterinarian now". No LLM writes or sees this part (the text is untrusted and goes to the person as a quote, not into a prompt), so the post-check has nothing to check and the run log holds only the query and source ids. Nothing found: "no reference document matched" plus the vet notice. Tool unavailable (404, 403, down): the section is left out and the existing disclaimer ("ask the vet") stays. System alerts do not search. Limits: the search matches whole words without stemming (a query word missing from a guide finds nothing, so the word lists were written against the sample guides and need a look when real documents arrive); the quote is the whole chunk (up to 1000 characters), not the best sentence; a document that says something unsafe is quoted as written (only an admin can add to the library). Free-form questions about treatment are not answered from the library: `ask` still handles only herd questions.
 - **Supervisor is a LangGraph graph with in-memory state.** `supervisor.py` routes one request (`understand` → herd_explain | herd_briefing | model_ops | ask_alert_id | refuse) and calls the specialist's existing entry point; it reads no data. Route order: caller's `task` (no LLM), LLM label from a fixed list, EN + AR keywords, else `unsupported`. The alert ID comes from the caller or a strict pattern, never from the LLM. `build_graph(team, checkpointer=...)` accepts any LangGraph checkpointer, but nothing wires `langgraph-checkpoint-postgres` yet, and there is no interrupt step: approval stays in the API's `/proposals`. The Supervisor logs its own `agent_run` (agent `supervisor`) with the child run IDs in `output`; it does not set `parent_id` (the run log has no such field). Never run against a real LLM: the router prompt is untested on a 7-8B model, in English or Arabic. CLI: `barn-agents ask "why was alert 77 raised?"`.
 - **Herd questions (`questions.py`).** The tool call is planned by keyword rules (English and Arabic), not by the LLM: a question picks a metric (`feeding_min`, `feed_visits`, `lying_min`, `activity_index`, `open_alerts`, `coverage`), a window (digits or words, 1 to 30 days, default 7) and `below_baseline_days` for "less than usual". The LLM only narrates, with the same post-check; off, down or rejected gives the template. A question with no recognised metric returns `agent.question.unclear` and calls no tool. The keyword lists are small and untuned.
 - **Records (`records.py`).** Input is a cow (farm number, name or tag) and a stored note ID or document ID. `find_cow` must return exactly one cow; the cow ID and the evidence come from the tools, never the LLM. The LLM returns a JSON list; each item is kept only if its type is in the contract list, its quote appears verbatim in the text, its date appears in the text, and its numeric fields appear in the text. Drafts are created through `create_draft_event` (at most 5) and nothing is saved to the record until a person confirms. Without an LLM nothing is drafted. Typed text that is not yet a stored note is not supported. Not tested with a real model: a 7-8B model may not follow the JSON format.

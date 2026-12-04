@@ -33,6 +33,29 @@ DOCUMENT_QUERIES = {
     "calving_watch": ("calving", "ولادة"),
 }
 DEFAULT_QUERIES = ("vet", "بيطري")
+
+# Reference library (general care guides, not tied to a cow): one OR query per alert type and
+# language. The search matches whole words with no stemming, so the Arabic list carries the forms
+# with and without the article. A system alert is not about a cow's health: no search.
+REFERENCE_QUERIES = {
+    "possible_lameness": {
+        "en": "lameness or lame or hoof or hooves",
+        "ar": "العرج or عرج or العرجاء or الحافر or الحوافر or حافر",
+    },
+    "possible_illness": {
+        "en": "fever or appetite or udder or mastitis",
+        "ar": "الحمى or حمى or الشهية or الضرع or ضرع",
+    },
+    "possible_heat": {
+        "en": "heat or mount or mounted or insemination or inseminate",
+        "ar": "الشبق or شبق or التلقيح or تلقيح",
+    },
+    "calving_watch": {
+        "en": "calving or calf or afterbirth",
+        "ar": "الولادة or ولادة or العجل or المشيمة",
+    },
+}
+REFERENCE_HITS = 2  # quotes shown: the best chunk of each of the best documents
 NOTE_DAYS = 30
 DOCUMENT_LIMIT = 5
 MAX_EXCERPT = 600
@@ -92,6 +115,8 @@ class Facts:
     summary: dict[str, Any] | None = None
     notes: list[dict[str, Any]] = field(default_factory=list)
     documents: list[dict[str, Any]] = field(default_factory=list)
+    # Reference-library hits; None when the tool was not available (we say nothing then).
+    reference: list[dict[str, Any]] | None = None
     results: list[Any] = field(default_factory=list)
     sources: list[dict[str, Any]] = field(default_factory=list)  # index + 1 = marker number
 
@@ -107,7 +132,7 @@ class Facts:
         return self.sources.index(ref) + 1
 
 
-def gather(tools: ToolClient, alert_id: str) -> Facts:
+def gather(tools: ToolClient, alert_id: str, locale: str = "en") -> Facts:
     """Read the evidence, the cow's record, notes and documents. Only the evidence is required."""
     evidence = tools.call("alert_evidence", {"alert_id": alert_id})
     facts = Facts(alert_id=alert_id, evidence=evidence, results=[evidence])
@@ -138,6 +163,13 @@ def gather(tools: ToolClient, alert_id: str) -> Facts:
         if found:
             facts.results.append(found)
 
+    query = REFERENCE_QUERIES.get(evidence["alert_type"], {}).get(locale)
+    if query:
+        found = optional("search_reference_documents", {"query": query, "limit": 5})
+        if found is not None:
+            facts.results.append(found)
+            facts.reference = _best_reference_hits(found.get("hits", []), locale)
+
     for result in (facts.summary, notes):
         if result:
             facts.results.append(result)
@@ -150,6 +182,49 @@ def gather(tools: ToolClient, alert_id: str) -> Facts:
     for hit in facts.documents:
         facts.source(hit["source"])
     return facts
+
+
+def _best_reference_hits(hits: list[dict[str, Any]], locale: str) -> list[dict[str, Any]]:
+    """The best chunk of each document, in the user's language, at most REFERENCE_HITS."""
+    best: dict[str, dict[str, Any]] = {}
+    for hit in sorted(hits, key=lambda h: -h.get("rank", 0)):
+        if hit.get("language") not in (locale, None):
+            continue
+        best.setdefault(hit["document_id"], hit)
+    return list(best.values())[:REFERENCE_HITS]
+
+
+def _quote(text: str) -> str:
+    """Untrusted library text as one line of plain text: it is shown, never followed."""
+    return " ".join("".join(c if c.isprintable() or c.isspace() else " " for c in text).split())
+
+
+def reference_paragraphs(facts: Facts) -> list[dict[str, Any]]:
+    """What the reference documents say, verbatim, and when to call a vet. No LLM writes this.
+
+    Finder only (brief 3.5): the paragraphs quote the library with a citation each and never
+    advise. Health alerts always end with the vet notice; an urgent one says to call now.
+    """
+    if facts.reference is None:
+        return []
+    paragraphs: list[dict[str, Any]] = [
+        {"message": message("agent.reference.heading"), "citations": []}
+    ]
+    if not facts.reference:
+        paragraphs.append({"message": message("agent.reference.none"), "citations": []})
+    for hit in facts.reference:
+        paragraphs.append(
+            {
+                "message": message(
+                    "agent.reference.quote", file=hit["filename"], quote=_quote(hit["excerpt"])
+                ),
+                "citations": [hit["source"]],
+            }
+        )
+    paragraphs.append({"message": message("agent.reference.vet"), "citations": []})
+    if facts.evidence.get("severity") == "urgent":
+        paragraphs.append({"message": message("agent.reference.vet_urgent"), "citations": []})
+    return paragraphs
 
 
 def _escape(text: str) -> str:
@@ -255,6 +330,7 @@ def template_paragraphs(facts: Facts) -> list[dict[str, Any]]:
         )
     if not facts.notes and not facts.documents:
         paragraphs.append({"message": message("agent.explain.no_context"), "citations": []})
+    paragraphs.extend(reference_paragraphs(facts))
     paragraphs.append({"message": message("agent.explain.disclaimer"), "citations": []})
     return paragraphs
 
@@ -288,7 +364,7 @@ def explain_alert(
         input={"task": "explain_alert", "alert_id": alert_id},
     )
     try:
-        facts = gather(tools, alert_id)
+        facts = gather(tools, alert_id, locale)
     except ToolError as err:
         run.status, run.error = "failed", err.key
         run.tool_calls = [c.to_dict() for c in tools.calls]
@@ -341,8 +417,10 @@ def _narrate(facts: Facts, locale: str, llm: LLM | None, run: RunRecord) -> Expl
 
     cited = [facts.sources[int(n) - 1] for n in dict.fromkeys(_MARKER.findall(text))]
     run.status = "ok"
+    reference = reference_paragraphs(facts)
     paragraphs = [
         {"text": text, "citations": cited},
+        *reference,
         {"message": message("agent.explain.disclaimer"), "citations": []},
     ]
     return Explanation(
@@ -352,7 +430,7 @@ def _narrate(facts: Facts, locale: str, llm: LLM | None, run: RunRecord) -> Expl
         generated_by="agent",
         status="ok",
         paragraphs=paragraphs,
-        citations=_unique(cited),
+        citations=_unique([*cited, *(c for p in reference for c in p["citations"])]),
     )
 
 

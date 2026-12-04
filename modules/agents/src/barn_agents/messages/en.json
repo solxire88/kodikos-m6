@@ -67,5 +67,10 @@
   "agent.records.nothing": "I found no event to draft in this text.",
   "agent.records.drafted": "Draft events created for cow {cow_id}: {count}. A person must confirm them before they are saved.",
   "agent.records.rejected": "Suggested events dropped because the text did not support them: {count}.",
-  "agent.supervisor.needs_records_input": "To draft events, name the cow and a note or document, for example: draft events from note 12 for cow 4102."
+  "agent.supervisor.needs_records_input": "To draft events, name the cow and a note or document, for example: draft events from note 12 for cow 4102.",
+  "agent.reference.heading": "What the reference documents say",
+  "agent.reference.quote": "{file}: “{quote}”",
+  "agent.reference.none": "No reference document matched this alert.",
+  "agent.reference.vet": "These are general guides, not advice for this cow, and this product is not a veterinarian. If the cow looks unwell or does not improve, call a veterinarian.",
+  "agent.reference.vet_urgent": "This alert is urgent. Do not wait: call a veterinarian now."
 }
