@@ -16,7 +16,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | docs-worker | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | agents | 2 | not started | @TODO-owner | | 2026-12-04 | starts on fake LLM + stubbed tools |
-| edge-devices | 2 | not started | @TODO-owner | | 2026-12-04 | pilot |
+| edge-devices | 2 | in progress | @TODO-owner | mod/edge-devices/phase-1 | 2026-12-04 | phase 1: reader adapters (UHF EPC, FDX-B) on a generic line protocol, dedup, heartbeat and last-will, buffer and replay, TCP reader simulator, wearable stub; no real reader or MQTT client yet |
 
 ## Integration milestone (end to end through the simulator)
 
