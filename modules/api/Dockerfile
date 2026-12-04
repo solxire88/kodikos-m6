@@ -9,7 +9,10 @@ COPY modules/api /app/modules/api
 WORKDIR /app/modules/api
 RUN uv sync --frozen --no-dev
 ENV PATH="/app/modules/api/.venv/bin:$PATH"
-RUN useradd --system --uid 10001 app
+RUN useradd --system --uid 10001 app \
+    && mkdir -p /data/documents && chown -R app /data
+ENV DOCUMENT_STORE=/data/documents
+VOLUME /data
 USER app
 EXPOSE 8000
 # Fixed port: API_PORT in .env is the host port (compose maps it to 8000) and must not move the listener
