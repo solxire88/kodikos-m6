@@ -21,7 +21,7 @@ from typing import Any
 import httpx
 import psycopg
 
-from barn_agents import __version__, model_ops, supervisor
+from barn_agents import __version__, model_ops, records, supervisor
 from barn_agents.insights import AGENT, explain_alert, make_briefing
 from barn_agents.llm import LLM, OpenAICompatibleLLM
 from barn_agents.messages import render
@@ -42,6 +42,17 @@ def _tools(scenario: str | None) -> tuple[ToolClient, str | None]:
         timeout=30.0,
     )
     return ToolClient(AGENT, {"api": client}), None
+
+
+def _records_tools(scenario: str | None) -> ToolClient:
+    if scenario:
+        return ToolClient(records.AGENT, {"api": stub_client(load_scenario(scenario)["tools"])})
+    client = httpx.Client(
+        base_url=os.environ.get("API_BASE_URL", "http://localhost:8000/api/v1"),
+        headers={"X-Agent-Token": os.environ.get("AGENT_TOKEN_RECORDS", "")},
+        timeout=30.0,
+    )
+    return ToolClient(records.AGENT, {"api": client})
 
 
 def _model_ops_tools(scenario: str | None) -> ToolClient:
@@ -69,12 +80,18 @@ def _ask(args: argparse.Namespace, runlog: RunLog, conn: psycopg.Connection[Any]
     herd, _ = _tools(args.scenario)
     ops = _model_ops_tools(args.ops_scenario if args.scenario else None)
     llm: LLM | None = None if args.no_llm else OpenAICompatibleLLM.from_env()
-    team = supervisor.Team(herd_tools=herd, model_ops_tools=ops, runlog=runlog, llm=llm)
+    rec = _records_tools(args.records_scenario if args.scenario else None)
+    team = supervisor.Team(
+        herd_tools=herd, model_ops_tools=ops, runlog=runlog, llm=llm, records_tools=rec
+    )
     request = {
         "text": args.text,
         "task": args.task,
         "alert_id": args.alert_id,
         "locale": args.locale,
+        "cow": args.cow,
+        "note_id": args.note_id,
+        "document_id": args.document_id,
     }
     try:
         answer = supervisor.handle(request, team)
@@ -103,6 +120,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("text", nargs="?", default="", help="what you want, in English or Arabic")
     p.add_argument("--task", choices=sorted(supervisor.ROUTES), help="skip routing, run this task")
     p.add_argument("--alert-id", help="alert to explain")
+    p.add_argument("--cow", help="cow (farm number, name or tag) for draft_events")
+    p.add_argument("--note-id", help="note to read for draft_events")
+    p.add_argument("--document-id", help="document to read for draft_events")
+    p.add_argument(
+        "--records-scenario", default="records_note_4102", help="stub scenario for Records"
+    )
     p.add_argument("--locale", choices=("en", "ar"), help="default: detected from the text")
     p.add_argument("--scenario", help="use stub tools from fixtures/scenarios/<name>.json")
     p.add_argument(
