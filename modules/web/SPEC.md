@@ -36,11 +36,11 @@ React PWA for staff: overview and attention list, cow page (record, notes, docum
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) App shell, routing, i18n (FormatJS/ICU) with `en` + `ar`, language switch saved per user, RTL
-- [ ] (Must) Bundled Arabic + Latin font (Noto Sans / Noto Sans Arabic via `@fontsource`)
-- [ ] (Must) API client typed from `@barn/contracts`; mock server from `openapi.yaml`
-- [ ] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
-- [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips
+- [x] (Must) App shell, routing, i18n (FormatJS/ICU) with `en` + `ar`, language switch saved per user, RTL
+- [x] (Must) Bundled Arabic + Latin font (Noto Sans / Noto Sans Arabic via `@fontsource`)
+- [x] (Must) API client typed from `@barn/contracts`; mock server from `openapi.yaml`
+- [x] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
+- [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips. Done: record summary, active tags, timeline, notes (add), documents (upload, download). Not yet: add note from an alert, signals, alert history, clips
 - [ ] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called
 - [ ] (Must) Live view (go2rtc WebRTC) with zone overlay and detections; identity bound/unresolved
 - [ ] (Must) System status page
@@ -72,4 +72,10 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
-- Skeleton only: no business logic yet.
+- Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners. Not yet: alert detail, live view, system status page, signals charts, approval queue, PWA offline shell.
+- Routing is hash based (`#/`, `#/cows/<id>`): no router dependency and no server rewrite rules.
+- The session token is kept in `sessionStorage` and sent as a Bearer header, because the Prism mock does not use the API's HttpOnly cookie. Once the UI only talks to the real API, the cookie alone is safer (an XSS cannot read it).
+- The real API does not implement `/herd/overview` and `/herd/attention` yet, so against it the overview shows an error until the api module adds them.
+- Message keys the UI does not know yet (new alert types) fall back to a generic label per kind, never to raw English.
+- No screenshot tests yet; behaviour tests in `src/App.test.tsx` use a fake `fetch` with simulated data.
+- On a drive without symlink support (some Windows setups), `pnpm install` cannot link `@barn/contracts`; install with `--config.node-linker=hoisted` and copy `packages/contracts-ts` to `modules/web/node_modules/@barn/contracts`.

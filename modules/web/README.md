@@ -1,6 +1,6 @@
 # web
 
-![maturity](https://img.shields.io/badge/maturity-skeleton-lightgrey)
+![maturity](https://img.shields.io/badge/maturity-in%20progress-yellow)
 
 > Maturity values: `skeleton` → `in progress` → `ready for integration` → `done`. Update this badge together with `docs/plan/BOARD.md`.
 
