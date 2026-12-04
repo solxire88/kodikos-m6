@@ -45,4 +45,4 @@ make help                     # everything else
 
 ## How the team works
 
-Each person (and their AI agent) owns one module, works in its own git worktree on `mod/<module>/<topic>`, and touches nothing outside it. Contracts change only through a dedicated PR. Read [`AGENTS.md`](AGENTS.md), then the playbooks in [`docs/agents/`](docs/agents/).
+Each person (and their AI agent) owns one module, works in its own git worktree on `mod/<module>/<topic>`, and touches nothing outside it. Contracts change only through a dedicated PR. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md), then [`AGENTS.md`](AGENTS.md) and the playbooks in [`docs/agents/`](docs/agents/).
