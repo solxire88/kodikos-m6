@@ -1,6 +1,7 @@
-"""Command line: explain one alert or write the morning briefing.
+"""Command line: explain one alert, write the morning briefing, or run the Model Ops comparison.
 
 Environment: API_BASE_URL (default http://localhost:8000/api/v1), AGENT_TOKEN_HERD_INSIGHTS,
+ORCHESTRATOR_BASE_URL (default http://localhost:8001) + AGENT_TOKEN_MODEL_OPS for `model-ops`,
 LLM_BASE_URL / LLM_MODEL / LLM_API_KEY, DATABASE_URL + SITE_ID (log runs to Postgres as role
 barn_agent_ro; without DATABASE_URL runs are only printed), LOG_LEVEL.
 
@@ -20,7 +21,7 @@ from typing import Any
 import httpx
 import psycopg
 
-from barn_agents import __version__
+from barn_agents import __version__, model_ops
 from barn_agents.insights import AGENT, explain_alert, make_briefing
 from barn_agents.llm import LLM, OpenAICompatibleLLM
 from barn_agents.messages import render
@@ -43,6 +44,18 @@ def _tools(scenario: str | None) -> tuple[ToolClient, str | None]:
     return ToolClient(AGENT, {"api": client}), None
 
 
+def _model_ops_tools(scenario: str | None) -> ToolClient:
+    if scenario:
+        stub = stub_client(load_scenario(scenario)["tools"])
+        return ToolClient(model_ops.AGENT, {"orchestrator": stub})
+    client = httpx.Client(
+        base_url=os.environ.get("ORCHESTRATOR_BASE_URL", "http://localhost:8001"),
+        headers={"X-Agent-Token": os.environ.get("AGENT_TOKEN_MODEL_OPS", "")},
+        timeout=60.0,
+    )
+    return ToolClient(model_ops.AGENT, {"orchestrator": client})
+
+
 def _runlog() -> tuple[RunLog, psycopg.Connection[Any] | None]:
     url = os.environ.get("DATABASE_URL")
     if not url:
@@ -63,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--no-llm", action="store_true", help="skip the LLM, print the template")
         if name == "explain":
             p.add_argument("--alert-id", help="alert to explain (default: the scenario's)")
+    p = sub.add_parser("model-ops", help="compare the live model with its shadow version")
+    p.add_argument("--locale", choices=("en", "ar"), default="en")
+    p.add_argument("--scenario", help="use stub tools from fixtures/scenarios/<name>.json")
     args = parser.parse_args(argv)
     if args.version:
         print(__version__)
@@ -75,8 +91,20 @@ def main(argv: list[str] | None = None) -> int:
         level=os.environ.get("LOG_LEVEL", "INFO"), format="%(levelname)s %(name)s %(message)s"
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)  # it logs every request URL at INFO
-    tools, default_alert = _tools(args.scenario)
     runlog, conn = _runlog()
+    if args.command == "model-ops":
+        try:
+            report = model_ops.compare_and_propose(_model_ops_tools(args.scenario), runlog)
+            text = "\n".join(render(p["message"], args.locale) for p in report.paragraphs)
+            print(json.dumps({**report.to_dict(), "rendered": text}, ensure_ascii=False, indent=2))
+        except ToolError as err:
+            log.error("tool call failed: %s", err)
+            return 1
+        finally:
+            if conn is not None:
+                conn.close()
+        return 0
+    tools, default_alert = _tools(args.scenario)
     llm: LLM | None = None if args.no_llm else OpenAICompatibleLLM.from_env()
     try:
         if args.command == "explain":

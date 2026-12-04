@@ -1,0 +1,117 @@
+{
+  "description": "Simulated models only (source: sim). cow-counter 1.0.0 is live, 1.1.0 runs in shadow and agrees with it.",
+  "tools": {
+    "list_models": {
+      "models": [
+        {
+          "model": {
+            "name": "cow-counter",
+            "version": "1.0.0"
+          },
+          "state": "live",
+          "capabilities": [
+            "cow_count"
+          ],
+          "bound_signals": [
+            "feeding_min",
+            "lying_min"
+          ],
+          "source": {
+            "type": "model",
+            "id": "cow-counter:1.0.0"
+          }
+        },
+        {
+          "model": {
+            "name": "cow-counter",
+            "version": "1.1.0"
+          },
+          "state": "shadow",
+          "capabilities": [
+            "cow_count"
+          ],
+          "bound_signals": [
+            "feeding_min",
+            "lying_min"
+          ],
+          "source": {
+            "type": "model",
+            "id": "cow-counter:1.1.0"
+          }
+        }
+      ]
+    },
+    "model_health": {
+      "model": {
+        "name": "cow-counter",
+        "version": "1.1.0"
+      },
+      "window": {
+        "from": "2026-12-03T10:00:00Z",
+        "to": "2026-12-04T10:00:00Z"
+      },
+      "counters": {
+        "frames": 8640,
+        "errors": 12,
+        "mean_latency_ms": 84.5,
+        "mean_det_p": 0.91,
+        "cow_count_vs_rfid_ratio": 0.97,
+        "drift_score": 0.04
+      },
+      "watchdog": "ok",
+      "source": {
+        "type": "model",
+        "id": "cow-counter:1.1.0"
+      }
+    },
+    "compare_models": {
+      "comparison_id": "cmp-cow-counter-1",
+      "baseline": {
+        "name": "cow-counter",
+        "version": "1.0.0"
+      },
+      "candidate": {
+        "name": "cow-counter",
+        "version": "1.1.0"
+      },
+      "per_signal": [
+        {
+          "signal": "feeding_min",
+          "agreement": 0.96,
+          "baseline_rate": 0.31,
+          "candidate_rate": 0.32,
+          "n_frames": 8640
+        },
+        {
+          "signal": "lying_min",
+          "agreement": 0.93,
+          "baseline_rate": 0.44,
+          "candidate_rate": 0.45,
+          "n_frames": 8640
+        }
+      ],
+      "source": {
+        "type": "comparison",
+        "id": "cmp-cow-counter-1"
+      }
+    },
+    "run_replay_check": {
+      "model": {
+        "name": "cow-counter",
+        "version": "1.1.0"
+      },
+      "manifest_valid": true,
+      "contract_valid": true,
+      "clips_checked": 10,
+      "failures": [],
+      "source": {
+        "type": "model",
+        "id": "cow-counter:1.1.0:replay"
+      }
+    },
+    "create_proposal": {
+      "proposal_id": "501",
+      "status": "proposed"
+    }
+  }
+}
