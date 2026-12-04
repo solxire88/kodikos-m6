@@ -26,6 +26,7 @@ from wsgiref.simple_server import make_server
 from barn_orchestrator import __version__
 from barn_orchestrator.api import make_app
 from barn_orchestrator.demo import build, run
+from barn_orchestrator.feed import feed_observations
 from barn_orchestrator.store import PgProposalStore, PgRegistryStore, listen_and_apply
 
 log = logging.getLogger("barn_orchestrator")
@@ -76,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             threading.Thread(
                 target=listen_and_apply, args=(database_url, orch, stop), daemon=True
+            ).start()
+            threading.Thread(
+                target=feed_observations, args=(database_url, site_id, orch, stop), daemon=True
             ).start()
         log.info(
             "barn-orchestrator %s: tool API on :%s (registry and proposals in %s)",
