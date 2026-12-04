@@ -5,6 +5,7 @@ Skipped unless TEST_DATABASE_URL is set. Simulated data only.
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import psycopg
 import pytest
@@ -28,6 +29,7 @@ from barn_testkit.db import migrated_database, require_test_db
 PASSWORD = "sim-password-123"
 SITE = "site-p3"
 HERD_TOKEN, RECORDS_TOKEN = "herd-token-0123456789", "records-token-0123456789"
+SITE_TZ = ZoneInfo("Africa/Algiers")
 TODAY = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
@@ -153,7 +155,8 @@ def test_cow_series_has_a_personal_band_and_no_zero_for_gaps(staff):
     assert resp.status_code == 200, resp.text
     series = Series.model_validate(resp.json())
     assert series.unit == "min"
-    days = {p.ts.date(): p for p in series.points}
+    # Daily buckets start at site-local midnight (Africa/Algiers), so key them by local day.
+    days = {p.ts.astimezone(SITE_TZ).date(): p for p in series.points}
     assert (TODAY - timedelta(days=2)).date() not in days  # the missing day is absent
     point = days[(TODAY - timedelta(days=1)).date()]
     assert point.value == pytest.approx(20.0)

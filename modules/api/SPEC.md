@@ -69,6 +69,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
+- **Clips and orchestrator routes.** `GET /clips/{id}` and `GET /clips/{id}/content` (MP4, Range requests, from the folder `CLIP_STORE` or the S3 bucket vision writes to) and `GET /orchestrator/models`, `.../{name}/{version}/health` (a read-only proxy to the orchestrator tool API with `ORCHESTRATOR_TOKEN`) are built and tested against a fake orchestrator and fake S3 client. Not run against a real orchestrator or bucket together. `GET /orchestrator/comparisons/{id}` always answers 404: the orchestrator computes comparisons on request and stores none. Clips are not deleted by anything (no retention yet).
 - Phase 3 done: `/proposals` (admin only decides; `staff` gets 403; a second decision gets 409), `GET /cows/{id}/series` and `GET /herd/series`, the nine `/agent-tools/*` routes, and the overview counts no longer include system alerts.
 - **The SQL of phase 3 has not run against a real database** (no Docker here). `tests/test_db_phase3.py` covers it and runs in CI with `TEST_DATABASE_URL`; run it before merging. The no-database tests (gate, allowlist, band maths, series route logic) pass.
 - Approving a `record_draft` writes the event in the same request (`entry_source` `agent_confirmed`). If that fails the proposal becomes `failed` and nothing is written. Approving a `model_action` only records the decision: the orchestrator applies it (it listens for `proposal_changed`), and that part is not built yet.
