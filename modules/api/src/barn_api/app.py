@@ -14,6 +14,7 @@ from barn_api.routes import (
     agent_tools,
     alerts,
     auth,
+    config,
     cows,
     documents,
     herd,
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for module in (
         auth,
+        config,
         cows,
         imports,
         notes,
