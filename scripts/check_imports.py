@@ -50,9 +50,8 @@ def main() -> int:
                 for n in names:
                     owner = pkgs.get(n)
                     if owner and owner != mod.name:
-                        problems.append(
-                            f"{py.relative_to(ROOT)}:{node.lineno}: imports '{n}' from module '{owner}'"
-                        )
+                        where = f"{py.relative_to(ROOT)}:{node.lineno}"
+                        problems.append(f"{where}: imports '{n}' from module '{owner}'")
             if re.search(r"sys\.path\.(insert|append)\(.*modules", text):
                 problems.append(f"{py.relative_to(ROOT)}: sys.path hack into modules/")
         for ts in [*mod.rglob("*.ts"), *mod.rglob("*.tsx")]:

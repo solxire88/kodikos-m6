@@ -12,38 +12,248 @@
     "params": { "type": "object" }
   },
   "oneOf": [
-    { "properties": { "tool": { "const": "delegate" }, "agent": { "enum": ["supervisor"] }, "params": { "$ref": "#/$defs/delegate_params" } } },
-    { "properties": { "tool": { "const": "list_models" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/list_models_params" } } },
-    { "properties": { "tool": { "const": "model_health" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/model_health_params" } } },
-    { "properties": { "tool": { "const": "compare_models" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/compare_models_params" } } },
-    { "properties": { "tool": { "const": "run_replay_check" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/run_replay_check_params" } } },
-    { "properties": { "tool": { "const": "create_proposal" }, "agent": { "enum": ["model_ops"] }, "params": { "$ref": "#/$defs/create_proposal_params" } } },
-    { "properties": { "tool": { "const": "attention_list" }, "agent": { "enum": ["herd_insights"] }, "params": { "$ref": "#/$defs/attention_list_params" } } },
-    { "properties": { "tool": { "const": "cow_summary" }, "agent": { "enum": ["herd_insights", "records"] }, "params": { "$ref": "#/$defs/cow_ref_params" } } },
-    { "properties": { "tool": { "const": "alert_evidence" }, "agent": { "enum": ["herd_insights"] }, "params": { "$ref": "#/$defs/alert_evidence_params" } } },
-    { "properties": { "tool": { "const": "herd_stats" }, "agent": { "enum": ["herd_insights"] }, "params": { "$ref": "#/$defs/herd_stats_params" } } },
-    { "properties": { "tool": { "const": "cow_notes" }, "agent": { "enum": ["herd_insights", "records"] }, "params": { "$ref": "#/$defs/cow_notes_params" } } },
-    { "properties": { "tool": { "const": "search_cow_documents" }, "agent": { "enum": ["herd_insights", "records"] }, "params": { "$ref": "#/$defs/search_cow_documents_params" } } },
-    { "properties": { "tool": { "const": "find_cow" }, "agent": { "enum": ["records", "herd_insights"] }, "params": { "$ref": "#/$defs/find_cow_params" } } },
-    { "properties": { "tool": { "const": "read_document_text" }, "agent": { "enum": ["records"] }, "params": { "$ref": "#/$defs/read_document_text_params" } } },
-    { "properties": { "tool": { "const": "create_draft_event" }, "agent": { "enum": ["records"] }, "params": { "$ref": "#/$defs/create_draft_event_params" } } }
+    {
+      "properties": {
+        "tool": { "const": "delegate" },
+        "agent": { "enum": ["supervisor"] },
+        "params": { "$ref": "#/$defs/delegate_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "list_models" },
+        "agent": { "enum": ["model_ops"] },
+        "params": { "$ref": "#/$defs/list_models_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "model_health" },
+        "agent": { "enum": ["model_ops"] },
+        "params": { "$ref": "#/$defs/model_health_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "compare_models" },
+        "agent": { "enum": ["model_ops"] },
+        "params": { "$ref": "#/$defs/compare_models_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "run_replay_check" },
+        "agent": { "enum": ["model_ops"] },
+        "params": { "$ref": "#/$defs/run_replay_check_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "create_proposal" },
+        "agent": { "enum": ["model_ops"] },
+        "params": { "$ref": "#/$defs/create_proposal_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "attention_list" },
+        "agent": { "enum": ["herd_insights"] },
+        "params": { "$ref": "#/$defs/attention_list_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "cow_summary" },
+        "agent": { "enum": ["herd_insights", "records"] },
+        "params": { "$ref": "#/$defs/cow_ref_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "alert_evidence" },
+        "agent": { "enum": ["herd_insights"] },
+        "params": { "$ref": "#/$defs/alert_evidence_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "herd_stats" },
+        "agent": { "enum": ["herd_insights"] },
+        "params": { "$ref": "#/$defs/herd_stats_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "cow_notes" },
+        "agent": { "enum": ["herd_insights", "records"] },
+        "params": { "$ref": "#/$defs/cow_notes_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "search_cow_documents" },
+        "agent": { "enum": ["herd_insights", "records"] },
+        "params": { "$ref": "#/$defs/search_cow_documents_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "find_cow" },
+        "agent": { "enum": ["records", "herd_insights"] },
+        "params": { "$ref": "#/$defs/find_cow_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "read_document_text" },
+        "agent": { "enum": ["records"] },
+        "params": { "$ref": "#/$defs/read_document_text_params" }
+      }
+    },
+    {
+      "properties": {
+        "tool": { "const": "create_draft_event" },
+        "agent": { "enum": ["records"] },
+        "params": { "$ref": "#/$defs/create_draft_event_params" }
+      }
+    }
   ],
   "x-tools": [
-    { "name": "delegate", "provider": "agents", "side_effect": "none", "endpoint": null, "agents": ["supervisor"], "params": "#/$defs/delegate_params", "result": "#/$defs/delegate_result" },
-    { "name": "list_models", "provider": "orchestrator", "side_effect": "read", "endpoint": "GET /tools/list_models", "agents": ["model_ops"], "params": "#/$defs/list_models_params", "result": "#/$defs/list_models_result" },
-    { "name": "model_health", "provider": "orchestrator", "side_effect": "read", "endpoint": "GET /tools/model_health", "agents": ["model_ops"], "params": "#/$defs/model_health_params", "result": "#/$defs/model_health_result" },
-    { "name": "compare_models", "provider": "orchestrator", "side_effect": "read", "endpoint": "POST /tools/compare_models", "agents": ["model_ops"], "params": "#/$defs/compare_models_params", "result": "#/$defs/compare_models_result" },
-    { "name": "run_replay_check", "provider": "orchestrator", "side_effect": "read", "endpoint": "POST /tools/run_replay_check", "agents": ["model_ops"], "params": "#/$defs/run_replay_check_params", "result": "#/$defs/run_replay_check_result" },
-    { "name": "create_proposal", "provider": "orchestrator", "side_effect": "proposal", "endpoint": "POST /tools/create_proposal", "agents": ["model_ops"], "params": "#/$defs/create_proposal_params", "result": "#/$defs/proposal_result" },
-    { "name": "attention_list", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/attention_list", "agents": ["herd_insights"], "params": "#/$defs/attention_list_params", "result": "#/$defs/attention_list_result" },
-    { "name": "cow_summary", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/cow_summary", "agents": ["herd_insights", "records"], "params": "#/$defs/cow_ref_params", "result": "#/$defs/cow_summary_result" },
-    { "name": "alert_evidence", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/alert_evidence", "agents": ["herd_insights"], "params": "#/$defs/alert_evidence_params", "result": "#/$defs/alert_evidence_result" },
-    { "name": "herd_stats", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/herd_stats", "agents": ["herd_insights"], "params": "#/$defs/herd_stats_params", "result": "#/$defs/herd_stats_result" },
-    { "name": "cow_notes", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/cow_notes", "agents": ["herd_insights", "records"], "params": "#/$defs/cow_notes_params", "result": "#/$defs/cow_notes_result" },
-    { "name": "search_cow_documents", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/search_cow_documents", "agents": ["herd_insights", "records"], "params": "#/$defs/search_cow_documents_params", "result": "#/$defs/search_cow_documents_result" },
-    { "name": "find_cow", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/find_cow", "agents": ["records", "herd_insights"], "params": "#/$defs/find_cow_params", "result": "#/$defs/find_cow_result" },
-    { "name": "read_document_text", "provider": "api", "side_effect": "read", "endpoint": "GET /agent-tools/read_document_text", "agents": ["records"], "params": "#/$defs/read_document_text_params", "result": "#/$defs/read_document_text_result" },
-    { "name": "create_draft_event", "provider": "api", "side_effect": "draft", "endpoint": "POST /agent-tools/create_draft_event", "agents": ["records"], "params": "#/$defs/create_draft_event_params", "result": "#/$defs/create_draft_event_result" }
+    {
+      "name": "delegate",
+      "provider": "agents",
+      "side_effect": "none",
+      "endpoint": null,
+      "agents": ["supervisor"],
+      "params": "#/$defs/delegate_params",
+      "result": "#/$defs/delegate_result"
+    },
+    {
+      "name": "list_models",
+      "provider": "orchestrator",
+      "side_effect": "read",
+      "endpoint": "GET /tools/list_models",
+      "agents": ["model_ops"],
+      "params": "#/$defs/list_models_params",
+      "result": "#/$defs/list_models_result"
+    },
+    {
+      "name": "model_health",
+      "provider": "orchestrator",
+      "side_effect": "read",
+      "endpoint": "GET /tools/model_health",
+      "agents": ["model_ops"],
+      "params": "#/$defs/model_health_params",
+      "result": "#/$defs/model_health_result"
+    },
+    {
+      "name": "compare_models",
+      "provider": "orchestrator",
+      "side_effect": "read",
+      "endpoint": "POST /tools/compare_models",
+      "agents": ["model_ops"],
+      "params": "#/$defs/compare_models_params",
+      "result": "#/$defs/compare_models_result"
+    },
+    {
+      "name": "run_replay_check",
+      "provider": "orchestrator",
+      "side_effect": "read",
+      "endpoint": "POST /tools/run_replay_check",
+      "agents": ["model_ops"],
+      "params": "#/$defs/run_replay_check_params",
+      "result": "#/$defs/run_replay_check_result"
+    },
+    {
+      "name": "create_proposal",
+      "provider": "orchestrator",
+      "side_effect": "proposal",
+      "endpoint": "POST /tools/create_proposal",
+      "agents": ["model_ops"],
+      "params": "#/$defs/create_proposal_params",
+      "result": "#/$defs/proposal_result"
+    },
+    {
+      "name": "attention_list",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/attention_list",
+      "agents": ["herd_insights"],
+      "params": "#/$defs/attention_list_params",
+      "result": "#/$defs/attention_list_result"
+    },
+    {
+      "name": "cow_summary",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/cow_summary",
+      "agents": ["herd_insights", "records"],
+      "params": "#/$defs/cow_ref_params",
+      "result": "#/$defs/cow_summary_result"
+    },
+    {
+      "name": "alert_evidence",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/alert_evidence",
+      "agents": ["herd_insights"],
+      "params": "#/$defs/alert_evidence_params",
+      "result": "#/$defs/alert_evidence_result"
+    },
+    {
+      "name": "herd_stats",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/herd_stats",
+      "agents": ["herd_insights"],
+      "params": "#/$defs/herd_stats_params",
+      "result": "#/$defs/herd_stats_result"
+    },
+    {
+      "name": "cow_notes",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/cow_notes",
+      "agents": ["herd_insights", "records"],
+      "params": "#/$defs/cow_notes_params",
+      "result": "#/$defs/cow_notes_result"
+    },
+    {
+      "name": "search_cow_documents",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/search_cow_documents",
+      "agents": ["herd_insights", "records"],
+      "params": "#/$defs/search_cow_documents_params",
+      "result": "#/$defs/search_cow_documents_result"
+    },
+    {
+      "name": "find_cow",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/find_cow",
+      "agents": ["records", "herd_insights"],
+      "params": "#/$defs/find_cow_params",
+      "result": "#/$defs/find_cow_result"
+    },
+    {
+      "name": "read_document_text",
+      "provider": "api",
+      "side_effect": "read",
+      "endpoint": "GET /agent-tools/read_document_text",
+      "agents": ["records"],
+      "params": "#/$defs/read_document_text_params",
+      "result": "#/$defs/read_document_text_result"
+    },
+    {
+      "name": "create_draft_event",
+      "provider": "api",
+      "side_effect": "draft",
+      "endpoint": "POST /agent-tools/create_draft_event",
+      "agents": ["records"],
+      "params": "#/$defs/create_draft_event_params",
+      "result": "#/$defs/create_draft_event_result"
+    }
   ],
   "$defs": {
     "agent": { "type": "string", "enum": ["supervisor", "model_ops", "herd_insights", "records"] },
@@ -67,7 +277,10 @@
       "type": "object",
       "required": ["type", "id"],
       "properties": {
-        "type": { "type": "string", "enum": ["event", "note", "document", "alert", "series", "model", "comparison"] },
+        "type": {
+          "type": "string",
+          "enum": ["event", "note", "document", "alert", "series", "model", "comparison"]
+        },
         "id": { "type": "string" },
         "page": { "type": "integer", "minimum": 1 },
         "chunk": { "type": "integer", "minimum": 0 }
@@ -88,7 +301,10 @@
       "additionalProperties": false,
       "properties": {
         "to": { "type": "string", "enum": ["model_ops", "herd_insights", "records"] },
-        "task": { "type": "string", "enum": ["briefing", "explain_alert", "answer_question", "compare_models", "draft_events"] },
+        "task": {
+          "type": "string",
+          "enum": ["briefing", "explain_alert", "answer_question", "compare_models", "draft_events"]
+        },
         "locale": { "$ref": "#/$defs/locale" },
         "args": {
           "type": "object",
@@ -121,7 +337,10 @@
             "required": ["model", "state", "capabilities"],
             "properties": {
               "model": { "$ref": "#/$defs/model_ref" },
-              "state": { "type": "string", "enum": ["registered", "shadow", "canary", "live", "disabled", "retired"] },
+              "state": {
+                "type": "string",
+                "enum": ["registered", "shadow", "canary", "live", "disabled", "retired"]
+              },
               "capabilities": { "type": "array", "items": { "type": "string" } },
               "bound_signals": { "type": "array", "items": { "type": "string" } },
               "source": { "$ref": "#/$defs/source_ref" }
@@ -226,7 +445,10 @@
       "required": ["action", "model", "evidence"],
       "additionalProperties": false,
       "properties": {
-        "action": { "type": "string", "enum": ["promote", "rollback", "disable", "enable_shadow", "schedule"] },
+        "action": {
+          "type": "string",
+          "enum": ["promote", "rollback", "disable", "enable_shadow", "schedule"]
+        },
         "model": { "$ref": "#/$defs/model_ref" },
         "signal": { "type": "string" },
         "schedule": {
@@ -353,7 +575,17 @@
       "required": ["metric"],
       "additionalProperties": false,
       "properties": {
-        "metric": { "type": "string", "enum": ["feeding_min", "feed_visits", "lying_min", "activity_index", "open_alerts", "coverage"] },
+        "metric": {
+          "type": "string",
+          "enum": [
+            "feeding_min",
+            "feed_visits",
+            "lying_min",
+            "activity_index",
+            "open_alerts",
+            "coverage"
+          ]
+        },
         "days": { "type": "integer", "minimum": 1, "maximum": 30, "default": 7 },
         "below_baseline_days": {
           "description": "If set, return cows whose metric was below their own baseline for at least this many consecutive days.",
@@ -524,7 +756,18 @@
         "cow_id": { "$ref": "#/$defs/cow_id" },
         "event_type": {
           "type": "string",
-          "enum": ["heat_observed", "insemination", "pregnancy_check", "calving", "treatment", "diagnosis", "lameness_score", "bcs", "hoof_trim", "vaccination"]
+          "enum": [
+            "heat_observed",
+            "insemination",
+            "pregnancy_check",
+            "calving",
+            "treatment",
+            "diagnosis",
+            "lameness_score",
+            "bcs",
+            "hoof_trim",
+            "vaccination"
+          ]
         },
         "fields": {
           "type": "object",

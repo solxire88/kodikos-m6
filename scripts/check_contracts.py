@@ -80,7 +80,7 @@ def iter_refs(node: Any) -> Iterator[str]:
 
 def check_schemas(schemas: dict[str, tuple[Path, dict[str, Any]]], registry: Registry) -> None:
     print("schemas")
-    for name, (path, schema) in schemas.items():
+    for path, schema in schemas.values():
         rel = path.relative_to(ROOT)
         try:
             Draft202012Validator.check_schema(schema)
@@ -94,7 +94,7 @@ def check_schemas(schemas: dict[str, tuple[Path, dict[str, Any]]], registry: Reg
         for ref in iter_refs(schema):
             try:
                 resolver.lookup(ref)
-            except Exception:  # noqa: BLE001 - report any resolution failure
+            except Exception:
                 bad.append(ref)
         if bad:
             fail(f"{rel}: unresolved $ref {sorted(set(bad))}")
@@ -186,7 +186,7 @@ def check_openapi(contracts: Path) -> None:
     spec = yaml.safe_load(path.read_text(encoding="utf-8"))
     try:
         validate_openapi(spec)
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         fail(f"{path.relative_to(ROOT)}: {str(e).splitlines()[0]}")
         return
     if not str(spec.get("openapi", "")).startswith("3.1"):

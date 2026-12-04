@@ -151,32 +151,40 @@ def _registry() -> Registry:
     pairs = []
     for name in schema_names(include_common=True):
         schema = load_schema(name)
-        pairs.append((schema["$id"], Resource.from_contents(schema, default_specification=DRAFT202012)))
+        resource = Resource.from_contents(schema, default_specification=DRAFT202012)
+        pairs.append((schema["$id"], resource))
     return Registry().with_resources(pairs)
 
 
 @cache
 def schema_names(include_common: bool = False) -> tuple[str, ...]:
     files = resources.files(__package__).joinpath("schemas").iterdir()
-    names = sorted(f.name.removesuffix(".schema.json") for f in files if f.name.endswith(".schema.json"))
+    suffix = ".schema.json"
+    names = sorted(f.name.removesuffix(suffix) for f in files if f.name.endswith(suffix))
     return tuple(n for n in names if include_common or n != "common.v1")
 
 
 @cache
 def load_schema(name: str) -> dict[str, Any]:
     """Load a schema by stem, e.g. 'cow.observation.v1' or 'model-manifest'."""
-    text = resources.files(__package__).joinpath("schemas", f"{{name}}.schema.json").read_text("utf-8")
-    return json.loads(text)
+    path = resources.files(__package__).joinpath("schemas", f"{{name}}.schema.json")
+    return json.loads(path.read_text("utf-8"))
 
 
 @cache
 def validator(name: str) -> Draft202012Validator:
-    return Draft202012Validator(load_schema(name), registry=_registry(), format_checker=FormatChecker())
+    return Draft202012Validator(
+        load_schema(name), registry=_registry(), format_checker=FormatChecker()
+    )
 
 
 def errors(name: str, instance: Any) -> list[str]:
     """Return human-readable validation errors (empty list means valid)."""
-    return [f"{{'/'.join(map(str, e.absolute_path)) or '<root>'}}: {{e.message}}" for e in validator(name).iter_errors(instance)]
+    out = []
+    for e in validator(name).iter_errors(instance):
+        where = "/".join(map(str, e.absolute_path)) or "<root>"
+        out.append(f"{{where}}: {{e.message}}")
+    return out
 
 
 def validate(instance: dict[str, Any], name: str | None = None) -> None:
@@ -195,14 +203,17 @@ def gen_python(out: Path, bundled_dir: Path) -> None:
     pkg.mkdir(parents=True)
     (pkg / "__init__.py").write_text(
         f'"""{HEADER}\n\nPydantic models and validators for the barn contracts."""\n\n'
-        'from barn_contracts.validation import errors, load_schema, schema_names, validate\n\n'
+        "from barn_contracts.validation import errors, load_schema, schema_names, validate\n\n"
         '__all__ = ["errors", "load_schema", "schema_names", "validate"]\n',
         encoding="utf-8",
     )
     common = [
-        "--input-file-type", "jsonschema",
-        "--output-model-type", "pydantic_v2.BaseModel",
-        "--target-python-version", "3.12",
+        "--input-file-type",
+        "jsonschema",
+        "--output-model-type",
+        "pydantic_v2.BaseModel",
+        "--target-python-version",
+        "3.12",
         "--use-standard-collections",
         "--use-union-operator",
         "--collapse-root-models",
@@ -210,7 +221,8 @@ def gen_python(out: Path, bundled_dir: Path) -> None:
         "--use-double-quotes",
         "--disable-timestamp",
         "--use-schema-description",
-        "--custom-file-header", f"# {HEADER}",
+        "--custom-file-header",
+        f"# {HEADER}",
     ]
     for group, stem, _ in collect_schemas():
         sub = pkg / ("mqtt" if group == "mqtt" else "")
@@ -221,13 +233,33 @@ def gen_python(out: Path, bundled_dir: Path) -> None:
             target = pkg / "agent_tools.py"
         else:
             target = pkg / "model_manifest.py"
-        run(["datamodel-codegen", "--input", str(bundled_dir / f"{stem}.json"),
-             "--output", str(target), "--class-name", _class_name(stem), *common])
+        run(
+            [
+                "datamodel-codegen",
+                "--input",
+                str(bundled_dir / f"{stem}.json"),
+                "--output",
+                str(target),
+                "--class-name",
+                _class_name(stem),
+                *common,
+            ]
+        )
     (pkg / "mqtt" / "__init__.py").write_text(f'"""{HEADER}"""\n', encoding="utf-8")
 
     # HTTP models from OpenAPI components
-    run(["datamodel-codegen", "--input", str(CONTRACTS / "http" / "openapi.yaml"),
-         "--output", str(pkg / "http_models.py"), *common[2:], "--input-file-type", "openapi"])
+    run(
+        [
+            "datamodel-codegen",
+            "--input",
+            str(CONTRACTS / "http" / "openapi.yaml"),
+            "--output",
+            str(pkg / "http_models.py"),
+            *common[2:],
+            "--input-file-type",
+            "openapi",
+        ]
+    )
 
     # Protocol (copied verbatim, header prepended)
     src = (CONTRACTS / "model-adapter" / "cow_model.py").read_text(encoding="utf-8")
@@ -243,7 +275,20 @@ def gen_python(out: Path, bundled_dir: Path) -> None:
     (pkg / "py.typed").write_text("", encoding="utf-8")
 
     run(["ruff", "format", "--isolated", "--quiet", "--line-length", "100", str(pkg)])
-    run(["ruff", "check", "--isolated", "--quiet", "--fix", "--select", "I,F401", "--line-length", "100", str(pkg)])
+    run(
+        [
+            "ruff",
+            "check",
+            "--isolated",
+            "--quiet",
+            "--fix",
+            "--select",
+            "I,F401",
+            "--line-length",
+            "100",
+            str(pkg),
+        ]
+    )
 
 
 def _class_name(stem: str) -> str:
@@ -267,12 +312,32 @@ def gen_typescript(out: Path, bundled_dir: Path) -> None:
             rel = "agent_tools"
         else:
             rel = "model_manifest"
-        run(["pnpm", "exec", "json2ts", "--input", str(bundled_dir / f"{stem}.json"),
-             "--output", str(out / f"{rel}.ts"), "--bannerComment", banner,
-             "--no-additionalProperties", "--unreachableDefinitions"])
+        run(
+            [
+                "pnpm",
+                "exec",
+                "json2ts",
+                "--input",
+                str(bundled_dir / f"{stem}.json"),
+                "--output",
+                str(out / f"{rel}.ts"),
+                "--bannerComment",
+                banner,
+                "--no-additionalProperties",
+                "--unreachableDefinitions",
+            ]
+        )
         exports.append(rel)
-    run(["pnpm", "exec", "openapi-typescript", str(CONTRACTS / "http" / "openapi.yaml"),
-         "--output", str(out / "http.ts")])
+    run(
+        [
+            "pnpm",
+            "exec",
+            "openapi-typescript",
+            str(CONTRACTS / "http" / "openapi.yaml"),
+            "--output",
+            str(out / "http.ts"),
+        ]
+    )
     http = (out / "http.ts").read_text(encoding="utf-8")
     (out / "http.ts").write_text(f"{banner}\n{http}", encoding="utf-8")
 
@@ -285,8 +350,21 @@ def gen_typescript(out: Path, bundled_dir: Path) -> None:
     lines.append("/** Convenience aliases for HTTP component schemas. */")
     lines.append('export type Schemas = import("./http.js").components["schemas"];')
     (out / "index.ts").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    run(["pnpm", "exec", "prettier", "--log-level", "warn", "--config", str(ROOT / ".prettierrc.json"),
-         "--ignore-path", str(ROOT / ".prettierignore-codegen"), "--write", str(out)])
+    run(
+        [
+            "pnpm",
+            "exec",
+            "prettier",
+            "--log-level",
+            "warn",
+            "--config",
+            str(ROOT / ".prettierrc.json"),
+            "--ignore-path",
+            str(ROOT / ".prettierignore-codegen"),
+            "--write",
+            str(out),
+        ]
+    )
 
 
 def _ts_ns(alias: str) -> str:
@@ -343,8 +421,16 @@ def main() -> int:
         py_tmp = Path(tmp) / "py" / "barn_contracts"
         ts_tmp = Path(tmp) / "ts" / "src"
         generate(py_tmp, ts_tmp)
-        problems = [f"contracts-py: {d}" for d in diff_trees(PY_PKG, py_tmp)] if PY_PKG.exists() else ["contracts-py missing"]
-        problems += [f"contracts-ts: {d}" for d in diff_trees(TS_SRC, ts_tmp)] if TS_SRC.exists() else ["contracts-ts missing"]
+        problems = (
+            [f"contracts-py: {d}" for d in diff_trees(PY_PKG, py_tmp)]
+            if PY_PKG.exists()
+            else ["contracts-py missing"]
+        )
+        problems += (
+            [f"contracts-ts: {d}" for d in diff_trees(TS_SRC, ts_tmp)]
+            if TS_SRC.exists()
+            else ["contracts-ts missing"]
+        )
     if problems:
         print("packages are stale; run `make codegen`:")
         for p in problems:

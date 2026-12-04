@@ -4,7 +4,17 @@
   "title": "ReaderEventV1",
   "description": "One RFID tag read at a fixed reader. A read means 'tag T was at reader R at time ts'. Published on barn/{site}/reader/{reader_id}/read/v1. Brief 3.3.",
   "type": "object",
-  "required": ["schema", "ts", "site_id", "source", "reader_id", "antenna", "tag_id", "tag_type", "rssi"],
+  "required": [
+    "schema",
+    "ts",
+    "site_id",
+    "source",
+    "reader_id",
+    "antenna",
+    "tag_id",
+    "tag_type",
+    "rssi"
+  ],
   "properties": {
     "schema": { "const": "reader.event.v1" },
     "ts": { "$ref": "common.v1.schema.json#/$defs/ts" },

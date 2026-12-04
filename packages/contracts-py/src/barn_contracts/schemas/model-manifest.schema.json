@@ -5,7 +5,17 @@
   "title": "ModelManifest",
   "description": "Describes a vision model: identity, inputs, cost, the signals it emits and its licence. The orchestrator schedules and the UI shows only the capabilities listed here.",
   "type": "object",
-  "required": ["manifest_version", "name", "version", "runtime", "input", "fps", "labels", "capabilities", "licence"],
+  "required": [
+    "manifest_version",
+    "name",
+    "version",
+    "runtime",
+    "input",
+    "fps",
+    "labels",
+    "capabilities",
+    "licence"
+  ],
   "properties": {
     "manifest_version": { "const": 1 },
     "name": {

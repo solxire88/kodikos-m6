@@ -18,7 +18,13 @@ export function Overview() {
           {/* Cow numbers stay LTR inside RTL text (bidi isolation). */}
           <FormattedMessage
             id="overview.cow_label"
-            values={{ number: <bdi dir="ltr">4127</bdi> }}
+            values={{
+              number: (
+                <bdi key="cow-number" dir="ltr">
+                  4127
+                </bdi>
+              ),
+            }}
           />
         </p>
       </section>

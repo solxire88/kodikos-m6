@@ -20,28 +20,24 @@ def _registry() -> Registry:
     pairs = []
     for name in schema_names(include_common=True):
         schema = load_schema(name)
-        pairs.append(
-            (schema["$id"], Resource.from_contents(schema, default_specification=DRAFT202012))
-        )
+        resource = Resource.from_contents(schema, default_specification=DRAFT202012)
+        pairs.append((schema["$id"], resource))
     return Registry().with_resources(pairs)
 
 
 @cache
 def schema_names(include_common: bool = False) -> tuple[str, ...]:
     files = resources.files(__package__).joinpath("schemas").iterdir()
-    names = sorted(
-        f.name.removesuffix(".schema.json") for f in files if f.name.endswith(".schema.json")
-    )
+    suffix = ".schema.json"
+    names = sorted(f.name.removesuffix(suffix) for f in files if f.name.endswith(suffix))
     return tuple(n for n in names if include_common or n != "common.v1")
 
 
 @cache
 def load_schema(name: str) -> dict[str, Any]:
     """Load a schema by stem, e.g. 'cow.observation.v1' or 'model-manifest'."""
-    text = (
-        resources.files(__package__).joinpath("schemas", f"{name}.schema.json").read_text("utf-8")
-    )
-    return json.loads(text)
+    path = resources.files(__package__).joinpath("schemas", f"{name}.schema.json")
+    return json.loads(path.read_text("utf-8"))
 
 
 @cache
@@ -53,10 +49,11 @@ def validator(name: str) -> Draft202012Validator:
 
 def errors(name: str, instance: Any) -> list[str]:
     """Return human-readable validation errors (empty list means valid)."""
-    return [
-        f"{'/'.join(map(str, e.absolute_path)) or '<root>'}: {e.message}"
-        for e in validator(name).iter_errors(instance)
-    ]
+    out = []
+    for e in validator(name).iter_errors(instance):
+        where = "/".join(map(str, e.absolute_path)) or "<root>"
+        out.append(f"{where}: {e.message}")
+    return out
 
 
 def validate(instance: dict[str, Any], name: str | None = None) -> None:
