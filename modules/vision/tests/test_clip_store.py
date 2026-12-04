@@ -95,5 +95,7 @@ def test_folder_store_is_idempotent(tmp_path):
 def test_the_seeded_contract_mock_model_is_served_by_the_mock_adapter(tmp_path):
     model = create_model("cow-behav", "0.0.0-mock", store=tmp_path)
     assert model.manifest["runtime"] == "mock"
+    # observations carry this identity, so it must be the one the registry has
+    assert (model.manifest["name"], model.manifest["version"]) == ("cow-behav", "0.0.0-mock")
     with pytest.raises(ModelUnavailable):
         create_model("cow-behav", "9.9.9", store=tmp_path)

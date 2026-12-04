@@ -28,8 +28,11 @@ def create_model(name: str, version: str, *, store: Path | None = None, seed: in
     store = store or Path(os.environ.get("MODEL_STORE", "./storage/models"))
     model: CowModel
     if (name, version) == CONTRACT_MOCK:
-        # Same mock behaviour, served under the identity the seeded database schedules.
+        # Same mock behaviour, served and reported under the identity the seeded database
+        # schedules (observations carry the manifest's name and version, and the orchestrator
+        # only accepts models it has registered).
         model = MockCowModel(seed=seed)
+        model.manifest = {**model.manifest, "name": name, "version": version}
         try:
             model.load()
         except Exception as err:
