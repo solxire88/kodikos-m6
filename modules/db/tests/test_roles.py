@@ -109,7 +109,7 @@ CASES: list[tuple[str, str, str]] = [
     *[
         ("barn_api", f"SELECT * FROM {t} LIMIT 1", ALLOW)
         for t in ["cow", "alert", "reader_event", "cow_feature_1d", "agent_run", "doc_chunk",
-                  "app_user", "agent_v_attention"]
+                  "app_user", "agent_v_attention", "agent_v_reference_chunk"]
     ],
     ("barn_api", "SELECT * FROM sim_truth LIMIT 1", DENY),
     ("barn_api", "INSERT INTO cow_note (site_id, cow_id, body, category) VALUES"
