@@ -10,7 +10,7 @@ Vision worker: grab frames from go2rtc, track (ByteTrack-style), map tracks to z
 | --- | --- |
 | Brief | §3.1 (CV model plug-in), §2 (go2rtc, clip recorder, ONNX Runtime), §4.4 (camera dead, bad predictions), §7.1 M3 |
 | Wave | 1 |
-| Owns | `modules/vision/`, adapters, clip files on disk |
+| Owns | `modules/vision/`, adapters, clips in the clip store (folder or S3 bucket) |
 | Consumes | go2rtc RTSP sub-stream; `cfg_v_camera_zone`, `cfg_v_model_schedule`; `sim.truth.v1` (mock adapter only) |
 | Produces | `cow.observation.v1`, `system.health.v1` (`vision-<cam>`), clips + `clip` rows |
 

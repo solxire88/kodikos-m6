@@ -12,6 +12,9 @@ COPY modules/vision /app/modules/vision
 WORKDIR /app/modules/vision
 RUN uv sync --frozen --no-dev
 ENV PATH="/app/modules/vision/.venv/bin:$PATH"
-RUN useradd --system --uid 10001 app
+RUN useradd --system --uid 10001 app \
+    && mkdir -p /data/clips /data/clip-buffer /data/models && chown -R app /data
+ENV CLIP_STORE=/data/clips CLIP_BUFFER=/data/clip-buffer MODEL_STORE=/data/models
+VOLUME /data
 USER app
 CMD ["barn-vision", "run"]
