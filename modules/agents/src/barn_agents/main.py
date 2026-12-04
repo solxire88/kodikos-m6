@@ -21,7 +21,7 @@ from typing import Any
 import httpx
 import psycopg
 
-from barn_agents import __version__, model_ops
+from barn_agents import __version__, model_ops, supervisor
 from barn_agents.insights import AGENT, explain_alert, make_briefing
 from barn_agents.llm import LLM, OpenAICompatibleLLM
 from barn_agents.messages import render
@@ -65,6 +65,26 @@ def _runlog() -> tuple[RunLog, psycopg.Connection[Any] | None]:
     return PgRunLog(conn, os.environ.get("SITE_ID", "site-dev")), conn
 
 
+def _ask(args: argparse.Namespace, runlog: RunLog, conn: psycopg.Connection[Any] | None) -> int:
+    herd, _ = _tools(args.scenario)
+    ops = _model_ops_tools(args.ops_scenario if args.scenario else None)
+    llm: LLM | None = None if args.no_llm else OpenAICompatibleLLM.from_env()
+    team = supervisor.Team(herd_tools=herd, model_ops_tools=ops, runlog=runlog, llm=llm)
+    request = {
+        "text": args.text,
+        "task": args.task,
+        "alert_id": args.alert_id,
+        "locale": args.locale,
+    }
+    try:
+        answer = supervisor.handle(request, team)
+    finally:
+        if conn is not None:
+            conn.close()
+    print(json.dumps(answer.to_dict(), ensure_ascii=False, indent=2))
+    return 0 if answer.status == "ok" else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="barn-agents")
     parser.add_argument("--version", action="store_true", help="print version and exit")
@@ -79,6 +99,16 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("model-ops", help="compare the live model with its shadow version")
     p.add_argument("--locale", choices=("en", "ar"), default="en")
     p.add_argument("--scenario", help="use stub tools from fixtures/scenarios/<name>.json")
+    p = sub.add_parser("ask", help="route a request to the right agent (LangGraph Supervisor)")
+    p.add_argument("text", nargs="?", default="", help="what you want, in English or Arabic")
+    p.add_argument("--task", choices=sorted(supervisor.ROUTES), help="skip routing, run this task")
+    p.add_argument("--alert-id", help="alert to explain")
+    p.add_argument("--locale", choices=("en", "ar"), help="default: detected from the text")
+    p.add_argument("--scenario", help="use stub tools from fixtures/scenarios/<name>.json")
+    p.add_argument(
+        "--ops-scenario", default="model_ops_cow_counter", help="stub scenario for Model Ops"
+    )
+    p.add_argument("--no-llm", action="store_true", help="route by keywords, print templates")
     args = parser.parse_args(argv)
     if args.version:
         print(__version__)
@@ -104,6 +134,8 @@ def main(argv: list[str] | None = None) -> int:
             if conn is not None:
                 conn.close()
         return 0
+    if args.command == "ask":
+        return _ask(args, runlog, conn)
     tools, default_alert = _tools(args.scenario)
     llm: LLM | None = None if args.no_llm else OpenAICompatibleLLM.from_env()
     try:

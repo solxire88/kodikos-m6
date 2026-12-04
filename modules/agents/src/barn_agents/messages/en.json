@@ -48,5 +48,8 @@
   "agent.model_ops.rationale.baseline_watchdog": "The watchdog tripped for {baseline}, and {candidate} agrees with it at {agreement} or better on every signal.",
   "agent.model_ops.rationale.agreement_ok": "{candidate} agrees with {baseline} at {agreement} or better on every signal, with a low error rate and a clean replay check.",
   "agent.model_ops.proposed.promote": "Proposal opened to promote {candidate}. It waits for a person to approve.",
-  "agent.model_ops.proposed.disable": "Proposal opened to disable {candidate}. It waits for a person to approve."
+  "agent.model_ops.proposed.disable": "Proposal opened to disable {candidate}. It waits for a person to approve.",
+  "agent.supervisor.unsupported": "I can explain one alert, write the morning briefing, or compare the live model with a candidate. I cannot help with this request.",
+  "agent.supervisor.needs_alert_id": "Tell me which alert to explain, for example: explain alert 77.",
+  "agent.supervisor.failed": "The specialist could not finish: {error}. Nothing was changed."
 }
