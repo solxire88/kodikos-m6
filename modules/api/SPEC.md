@@ -26,7 +26,7 @@ FastAPI backend: auth, herd and attention list, cows and records, notes, documen
 - [ ] No English strings in responses: only `LocalizedMessage` keys.
 - [x] SSE stream delivers an alert within 2 s of `NOTIFY alert_changed` (tested: generator test and a real HTTP check with uvicorn).
 - [ ] Documents are stored content-addressed (SHA-256), served only through authenticated routes, max 25 MB, allowed types only.
-- [ ] Agent tool routes enforce the per-agent allowlist from `tools.schema.json`.
+- [x] Agent tool routes enforce the per-agent allowlist from `tools.schema.json` (tested without a database).
 
 ## Task checklist
 
@@ -39,9 +39,9 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) CSV import with dry-run report
 - [x] (Must) Notes with revisions and soft delete; documents upload/download/metadata
 - [x] (Must) Alerts: list, detail with evidence, acknowledge, feedback; SSE via `LISTEN alert_changed`
-- [ ] (Must) Time series with baseline band and coverage; system status and data gaps — done except time series
-- [ ] (Must) Agent tool endpoints (read-only + `create_draft_event`) with allowlist and logging
-- [ ] (Should) Orchestrator proxy and approval queue (approve/reject proposals)
+- [x] (Must) Time series with baseline band and coverage; system status and data gaps (series SQL not yet run against a real database, see known gaps)
+- [x] (Must) Agent tool endpoints (read-only + `create_draft_event`) with allowlist. Drafts are audited; reads are not logged here (the agents module logs its own runs)
+- [ ] (Should) Orchestrator proxy and approval queue (approve/reject proposals). Done: `/proposals` list, get, approve, reject. Not yet: orchestrator proxy
 - [ ] (Should) Briefings endpoints; alert explanation with template fallback
 - [ ] (Should) Clips metadata and download
 - [ ] (Cut) Roles beyond staff/admin
@@ -69,6 +69,13 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
+- Phase 3 done: `/proposals` (admin only decides; `staff` gets 403; a second decision gets 409), `GET /cows/{id}/series` and `GET /herd/series`, the nine `/agent-tools/*` routes, and the overview counts no longer include system alerts.
+- **The SQL of phase 3 has not run against a real database** (no Docker here). `tests/test_db_phase3.py` covers it and runs in CI with `TEST_DATABASE_URL`; run it before merging. The no-database tests (gate, allowlist, band maths, series route logic) pass.
+- Approving a `record_draft` writes the event in the same request (`entry_source` `agent_confirmed`). If that fails the proposal becomes `failed` and nothing is written. Approving a `model_action` only records the decision: the orchestrator applies it (it listens for `proposal_changed`), and that part is not built yet.
+- Agent tools use per-agent tokens: `AGENT_TOKENS="herd_insights=<token>,records=<token>"` (header `X-Agent-Token`). Empty means the tools answer 503. Each tool answers only the agents listed for it in `tools.schema.json`.
+- Series: the contract's minutes come from stored seconds (`feeding_s`, `lying_s`, `rumination_s`; assumed names, detection does not write them yet). The personal band is mean plus or minus two standard deviations of the cow's own earlier 14 days (same hour for hourly buckets), at least 5 values, none for 1-minute buckets. It is for display; detection's own baseline in an alert's evidence is what raises alerts. The herd band is the 25th to 75th percentile. Hourly and daily rollups are continuous aggregates and need their refresh policy to have run.
+- `search_cow_documents` uses the `simple` text-search config (as the schema's `tsv` does), so there is no stemming; Arabic search is exact-word only.
+- Not yet: suppressions, alert explanation, clips, briefings, orchestrator proxy, `GET /documents/{id}/text`.
 - Phase 1 done (auth, cows, tags, events, timeline, notes, documents, CSV import).
 - Phase 2 done (herd overview, attention list, alerts list/detail/acknowledge/feedback, SSE alert stream, system status, data gaps). Not yet: suppressions, series, alert explanation, clips, agent tools, orchestrator proxy, `GET /documents/{id}/text`.
 - The attention list is open cow alerts ordered by severity, then detection's score, then age; acknowledged alerts leave it. Feedback is stored as a label only: it does not acknowledge or close the alert (detection closes alerts).

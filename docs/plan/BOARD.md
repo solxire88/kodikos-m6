@@ -10,7 +10,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | simulator | 1 | ready for integration | @solxire88 | mod/simulator/v0 | 2026-12-04 | backfill/live/demo, faults, truth, records CSV, fixtures; 30-day backfill 133 s |
 | ingest | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | detection | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| api | 1 | in progress | @TODO-owner | mod/api/phase-2 | 2026-12-04 | phases 1-2: auth, cows, notes, documents, CSV import, herd, alerts, SSE, system status |
+| api | 1 | in progress | @TODO-owner | mod/api/phase-3 | 2026-12-04 | phases 1-3: auth, cows, notes, documents, CSV import, herd, alerts, SSE, system status, proposals (approve/reject), series with baseline band, agent tools; phase-3 SQL needs a run against a real DB |
 | web | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |

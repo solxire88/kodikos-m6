@@ -5,12 +5,23 @@ from __future__ import annotations
 import logging
 import os
 import secrets
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 log = logging.getLogger("barn_api")
 
 _PLACEHOLDER_SECRETS = {"", "change-me"}
+
+
+def parse_agent_tokens(raw: str) -> dict[str, str]:
+    """`name=token` pairs separated by commas. Empty tokens are ignored (tools stay off)."""
+    tokens: dict[str, str] = {}
+    for pair in raw.split(","):
+        name, _, token = pair.strip().partition("=")
+        if name.strip() and token.strip():
+            tokens[token.strip()] = name.strip()
+    return tokens
 
 
 @dataclass(frozen=True)
@@ -21,6 +32,8 @@ class Settings:
     session_secret: str
     session_ttl_hours: int = 12
     cookie_secure: bool = False
+    # token -> agent name, from AGENT_TOKENS="herd_insights=<token>,records=<token>"
+    agent_tokens: Mapping[str, str] = field(default_factory=dict)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -36,4 +49,5 @@ class Settings:
             session_secret=secret,
             session_ttl_hours=int(os.environ.get("SESSION_TTL_HOURS", "12")),
             cookie_secure=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
+            agent_tokens=parse_agent_tokens(os.environ.get("AGENT_TOKENS", "")),
         )
