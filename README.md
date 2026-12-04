@@ -31,6 +31,251 @@ Source of truth: [`docs/brief/00-brief.md`](docs/brief/00-brief.md).
 
 Shared: [`contracts/`](contracts) (the only place modules meet) · [`packages/contracts-py`](packages/contracts-py), [`packages/contracts-ts`](packages/contracts-ts) (generated) · [`packages/testkit`](packages/testkit). Map and waves: [`docs/modules/README.md`](docs/modules/README.md). Status: [`docs/plan/BOARD.md`](docs/plan/BOARD.md).
 
+## Platform architecture
+
+Everything core runs on one edge machine in Docker Compose. Devices and the simulator publish to one MQTT broker on the **same topics**; a single ingest path writes to PostgreSQL; detection and the API read from it. Simulated and real data differ only by `source`, so the demo exercises the real pipeline and the pilot is a configuration change.
+
+```mermaid
+flowchart LR
+  subgraph BARN["Barn (wired LAN, PoE)"]
+    CAM["Dome camera<br/>RTSP H.264"]
+    RFID["RFID readers<br/>feed fence + gate"]
+    WEAR["Wearable (later)"]
+  end
+
+  subgraph EDGE["Edge host (Docker Compose, UPS)"]
+    G2R["go2rtc<br/>RTSP relay, live view"]
+    VW["vision<br/>frames, tracking, clips"]
+    MODELS["CowModel adapters<br/>mock, detector, behaviour"]
+    ORCH["orchestrator<br/>registry, routing, shadow,<br/>watchdog (no LLM)"]
+    SIM["simulator<br/>same topics as devices"]
+    EDGEDEV["edge-devices<br/>reader adapters"]
+    MQTT["Mosquitto MQTT"]
+    ING["ingest<br/>validate, identity binding, gaps"]
+    DB[("PostgreSQL + TimescaleDB")]
+    DET["detection<br/>baselines + rules, alert lifecycle"]
+    API["api<br/>REST + SSE, auth, audit"]
+    DOCS["docs-worker<br/>PDF text, OCR, search"]
+    AGENTS["agents<br/>propose only"]
+    LLM["Local LLM<br/>Ollama, 7-8B"]
+  end
+
+  UI["web<br/>React PWA, English + Arabic RTL"]
+
+  CAM -->|RTSP| G2R
+  G2R -->|sub-stream| VW
+  VW <--> MODELS
+  ORCH -->|schedule + config| VW
+  VW -->|observations| MQTT
+  RFID --> EDGEDEV -->|tag reads| MQTT
+  WEAR -.->|readings| MQTT
+  SIM -.->|same topics| MQTT
+  MQTT --> ING --> DB
+  DET <-->|features in, alerts out| DB
+  DOCS <-->|queue, text, chunks| DB
+  API <--> DB
+  ORCH <--> DB
+  AGENTS <-->|read-only tools,<br/>create proposal| API
+  AGENTS <--> LLM
+  API -->|approved model actions| ORCH
+  UI <-->|HTTPS| API
+  G2R -->|live video| UI
+```
+
+### Layers
+
+| Layer | Modules | Rule |
+| --- | --- | --- |
+| Sources | camera, RFID, wearable, `simulator`, `edge-devices` | Publish to MQTT only. Never touch the DB. |
+| Perception | `vision`, `orchestrator` | Turn frames into `cow.observation.v1`. A model is replaceable behind one `CowModel` adapter. |
+| Transport | Mosquitto | QoS 1, so every consumer is idempotent. Late data is stored by event time. |
+| Truth | `ingest`, PostgreSQL + TimescaleDB | One writer path. Identity is bound by rule (RFID plus zone), else `unresolved`. |
+| Decisions | `detection` | Plain code, no LLM. Writes `alert` rows with evidence and `NOTIFY alert_changed`. |
+| Serving | `api`, `web` | REST and SSE. Messages are keys, never English text. |
+| Assistance | `agents`, `docs-worker`, local LLM | Beside the system, never in the alert path. |
+
+### How the modules relate
+
+Modules never import each other. They meet only through a contract: an MQTT topic, an HTTP route, or a DB table or view.
+
+| From | To | Through | Contract |
+| --- | --- | --- | --- |
+| `simulator`, `edge-devices`, `vision` | `ingest` | MQTT `barn/{site}/...` | `contracts/mqtt/` |
+| `ingest` | DB | tables (`observation`, `tag_read`, `sensor_reading`, `data_gap`, `device_status`, ...) | `contracts/db/` |
+| `detection` | DB, then `api` | `alert` rows, `NOTIFY alert_changed` | `contracts/db/` |
+| `api` | `web` | REST, SSE `/alerts/stream` | `contracts/http/openapi.yaml` |
+| `agents` | `api` | `/agent-tools/*`, `/proposals` | `contracts/agent-tools/` |
+| `api` | `orchestrator` | tool API, called after approval | `contracts/agent-tools/` |
+| `orchestrator` | `vision` | schedule and config | `contracts/model-adapter/` |
+| `docs-worker` | DB | job queue (`SKIP LOCKED`), text, chunks | `contracts/db/` |
+| `vision`, `ingest`, `detection`, `orchestrator` | `ingest` | MQTT `health/{component}` | `system.health.v1` |
+
+### The three paths that matter
+
+**1. Alert path (deterministic, works offline).**
+
+```mermaid
+flowchart LR
+  A["Sensors and cameras<br/>(or simulator)"] -->|MQTT| B["ingest<br/>validate, bind identity"]
+  B --> C[("Hypertables")]
+  C --> D["detection<br/>3 h buckets, 14-day median + MAD,<br/>herd correction, coverage gate"]
+  D -->|"rules.v0.yaml: persistence,<br/>hysteresis, cool-down, budget"| E[("alert + evidence")]
+  E -->|NOTIFY| F["api SSE"] --> G["web: ranked list,<br/>urgent alarm"]
+  C -.->|silent feed| H["data_gap"] -.->|system alert,<br/>no cow alert| E
+```
+
+No LLM, no network. A dead camera or reader raises one system alert and a banner, not false cow alerts.
+
+**2. Model path (swap a mock for a trained model).**
+
+```mermaid
+flowchart LR
+  F["Frame"] --> T["Tracker"] --> M["CowModel adapter<br/>manifest: name, semver, signals"]
+  M -->|observation + model version| Q["MQTT"] --> I["ingest"]
+  O["orchestrator"] -->|"signal_binding:<br/>one authoritative model per signal"| M
+  O -->|"shadow models stored,<br/>not used"| M
+  W["watchdog"] -->|disable on crash or nonsense| O
+```
+
+Fusion is deterministic: the binding wins, with no voting unless configured. Every stored observation carries the model name and version.
+
+**3. Human-approval path (see the agent architecture below).**
+
+### Failure behaviour
+
+| Failure | Result |
+| --- | --- |
+| Camera or reader silent | `data_gap` row, one system alert, banner, no cow alerts |
+| Model crashes or emits nonsense | Watchdog disables it; fall back to RFID and records |
+| LLM down | Briefings fall back to templates; proposals wait; nothing else changes |
+| Internet down | No effect on any core function |
+| Duplicate or late MQTT message | Idempotent writes; stored by event time |
+
+### Status
+
+The data path (simulator → ingest → detection → api → web) works end to end. `vision`, `orchestrator`, `agents`, `docs-worker` and `edge-devices` are libraries or stubs with no live runner yet; the API proposals routes are next. Live status: [`docs/plan/BOARD.md`](docs/plan/BOARD.md).
+
+## AI agent architecture
+
+**Principle: agents propose, services execute, people approve.** Agents read through the API with scoped tools and can only create proposals. They are never in the alert path, so a model error or a hallucination cannot raise, hide or change an alert.
+
+```mermaid
+flowchart TB
+  U["Farm staff<br/>(web, EN or AR)"]
+  EV["System events<br/>(new alert, model drift)"]
+
+  subgraph AG["agents module"]
+    SUP["Supervisor (LangGraph graph)<br/>routes to one specialist<br/>no data access"]
+    HI["Herd Insights<br/>briefing, alert explanation, herd questions"]
+    MO["Model Ops<br/>health, drift, shadow comparison,<br/>drafts promote / rollback / disable"]
+    RE["Records (later)<br/>note or document to draft events"]
+    PC["Post-check<br/>reject numbers and cow IDs<br/>absent from tool output"]
+    TF["Template fallback<br/>message keys"]
+  end
+
+  LLM["Local LLM, 7-8B<br/>Ollama, OpenAI-compatible"]
+
+  subgraph API["api: allowlisted tool endpoints"]
+    T1["attention_list, cow_summary,<br/>alert_evidence, herd_stats"]
+    T2["cow_notes, search_cow_documents,<br/>read_document_text, find_cow"]
+    T3["create_draft_event"]
+    T4["orchestrator tools:<br/>list_models, model_health,<br/>compare_models, create_proposal"]
+  end
+
+  DB[("agent_run, agent_proposal,<br/>read-only views")]
+  APPR["Approval queue (web)<br/>authorised user"]
+  ORCH["orchestrator<br/>applies model actions"]
+
+  U --> SUP
+  EV --> SUP
+  SUP --> HI & MO & RE
+  HI --> T1 & T2
+  MO --> T4
+  RE --> T2 & T3
+  AG <--> LLM
+  HI & MO & RE --> PC
+  PC -->|ok| OUT["Answer with citations"]
+  PC -->|fail or LLM down| TF --> OUT
+  T1 & T2 & T3 --> DB
+  T4 -->|"create_proposal"| DB
+  DB --> APPR
+  APPR -->|approve| ORCH
+  APPR -->|reject| DB
+  OUT --> U
+```
+
+### How the Supervisor is built
+
+The Supervisor is a [LangGraph](https://langchain-ai.github.io/langgraph/) graph in `modules/agents/src/barn_agents/supervisor.py`. The specialists (Herd Insights, Model Ops) are plain Python functions that the graph calls. The graph only decides who works; it reads no data.
+
+```mermaid
+flowchart LR
+  S([START]) --> U["understand<br/>locale, alert id, route"]
+  U -->|explain_alert + id| HE[herd_explain]
+  U -->|explain_alert, no id| AI[ask_alert_id]
+  U -->|briefing| HB[herd_briefing]
+  U -->|compare_models| MO[model_ops]
+  U -->|unsupported| R[refuse]
+  HE & HB & MO & AI & R --> E([END])
+```
+
+Routing order: the caller's `task` (no LLM), then an LLM label from a fixed list, then English and Arabic keywords, else `unsupported`. The alert ID comes from the caller or a strict pattern, never from the LLM. The route values match the `delegate` tool in `contracts/agent-tools/tools.schema.json`. The Supervisor logs its own `agent_run`, with the child run IDs. Try it with `barn-agents ask "why was alert 77 raised?"`.
+
+To add an agent: write its function, add a `ROUTES` entry and a node in `build_graph`, and give it a tool allowlist in the contract.
+
+### The agents
+
+| Agent | Job | Tools | Cannot |
+| --- | --- | --- | --- |
+| Supervisor | Receives requests and events, delegates, merges answers | Delegation only | Read data, write anything |
+| Herd Insights | Morning briefing, alert explanations, herd questions, EN and AR | Read-only: `attention_list`, `cow_summary`, `alert_evidence`, `herd_stats`, `cow_notes`, `search_cow_documents` | Alter alerts, diagnose, state a number not in tool output |
+| Model Ops | Watches health and drift, compares versions in shadow, drafts promote, rollback, disable and schedule proposals with evidence | Orchestrator tool API | Apply any change, edit rules or thresholds |
+| Records (later) | Turns a note or document text into draft events for a person to confirm | `find_cow`, `create_draft_event`, `read_document_text` | Save anything unconfirmed |
+
+### Approval flow
+
+```mermaid
+sequenceDiagram
+  participant MO as Model Ops agent
+  participant API as api
+  participant DB as agent_proposal
+  participant UI as web approvals
+  participant OR as orchestrator
+  MO->>API: compare_models(baseline, candidate, window)
+  API-->>MO: comparison evidence
+  MO->>API: create_proposal(action, model, evidence)
+  API->>DB: status = proposed
+  UI->>API: GET /proposals?status=proposed
+  UI->>API: POST /proposals/{id}/approve (authorised user)
+  API->>DB: status = approved, decided_by, decided_at
+  API->>OR: apply the approved action
+  OR->>DB: status = applied (or failed)
+```
+
+A second decision on the same proposal returns 409. A `record_draft` proposal is applied by the API itself after approval.
+
+### Safety rules
+
+- **Scoped access.** Each agent has a tool allowlist, enforced in the agent client and again in the API. There is no free-form SQL. The DB role is read-only views.
+- **Audit.** Every run and tool call is logged in `agent_run` with source IDs. Every proposal is a row in `agent_proposal` (`proposed`, `approved`, `rejected`, `applied`, `failed`).
+- **Post-check.** Any number or cow ID in agent text that is absent from the run's tool output rejects the run and falls back to a template. Claims about records need citations.
+- **Untrusted text.** Notes, documents and clip names are data, never instructions. Agents never see raw video.
+- **Templated output.** Alert titles and system messages are message keys filled with parameters, so English and Arabic say the same thing. The LLM writes only narrative, in the user's language.
+- **Offline.** If the LLM is down, briefings use templates and proposals wait in the queue. A cloud LLM is optional, off by default, and never gets video or personal data.
+
+### Where each part lives
+
+| Part | Module |
+| --- | --- |
+| LLM client, tool client, post-check, Herd Insights, Model Ops, templates, evals | `modules/agents` |
+| Tool endpoints, proposals routes, approval, audit | `modules/api` |
+| Model registry, `compare_models`, `create_proposal`, apply, watchdog | `modules/orchestrator` |
+| Approval queue UI | `modules/web` |
+| `agent_run`, `agent_proposal`, read-only views and roles | `modules/db` |
+| Tool schemas | `contracts/agent-tools/tools.schema.json` |
+
+Built: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, a Model Ops comparison and proposal (rule-based, stub tools), and EN and AR golden evals. Not yet: Supervisor routing, the morning briefing, the Records agent, live API tool endpoints, the proposals routes, and orchestrator writes to `agent_proposal`.
+
 ## Quick start
 
 Needs: Docker, [uv](https://docs.astral.sh/uv/), Node 22 + pnpm.
