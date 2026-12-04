@@ -13,4 +13,4 @@ RUN uv sync --frozen --no-dev
 ENV PATH="/app/modules/detection/.venv/bin:$PATH"
 RUN useradd --system --uid 10001 app
 USER app
-CMD ["barn-detection"]
+CMD ["barn-detection", "run"]
