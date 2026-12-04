@@ -32,7 +32,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) Post-check: numbers and cow IDs must appear in tool output; citations required for record claims
 - [x] (Must) Herd Insights: alert explanation citing events, notes and documents
 - [x] (Must) Template fallbacks (message keys) for explanation and briefing
-- [ ] (Should) Supervisor routing in the user's language
+- [x] (Should) Supervisor routing in the user's language (LangGraph graph in `supervisor.py`)
 - [ ] (Should) Herd Insights: morning briefing; questions answered via `herd_stats`
 - [x] (Should) Model Ops: comparison report across two mock versions and a promotion proposal
 - [x] (Should) Golden-file evals in `tests/evals/` (EN + AR), including prompt-injection notes from `barn_testkit.notes`
@@ -61,7 +61,8 @@ Everything runs with a **fake LLM** (scripted responses) and **stubbed tools** (
 
 ### Known gaps
 
-- **Not built yet (Should):** Supervisor routing, `herd_stats` questions. Records is Cut.
+- **Supervisor is a LangGraph graph with in-memory state.** `supervisor.py` routes one request (`understand` → herd_explain | herd_briefing | model_ops | ask_alert_id | refuse) and calls the specialist's existing entry point; it reads no data. Route order: caller's `task` (no LLM), LLM label from a fixed list, EN + AR keywords, else `unsupported`. The alert ID comes from the caller or a strict pattern, never from the LLM. `build_graph(team, checkpointer=...)` accepts any LangGraph checkpointer, but nothing wires `langgraph-checkpoint-postgres` yet, and there is no interrupt step: approval stays in the API's `/proposals`. The Supervisor logs its own `agent_run` (agent `supervisor`) with the child run IDs in `output`; it does not set `parent_id` (the run log has no such field). Never run against a real LLM: the router prompt is untested on a 7-8B model, in English or Arabic. CLI: `barn-agents ask "why was alert 77 raised?"`.
+- **Not built yet:** `herd_stats` questions (`answer_question`), Records (`draft_events`, Cut), multi-step requests (one request runs one specialist).
 - **Model Ops is rule-based, no LLM.** `model_ops.compare_and_propose` reads `list_models`, `compare_models` (last 24 h), `model_health` and `run_replay_check`, then opens at most one proposal with `create_proposal`. Rules, first match wins: failed replay or tripped candidate watchdog → `disable` the candidate; every signal agrees at 0.90 or more, candidate error rate at most 2 %, health and replay present → `promote` (rationale says so when the live model's watchdog tripped); anything else → report only. Missing data never promotes. Report and rationale are message keys (`agent.model_ops.*`), so no number can be invented. Thresholds are constants in `model_ops.py`, not config.
 - **Model Ops never run against the real orchestrator.** `/tools/*` is not built (orchestrator not started). The CLI reads `ORCHESTRATOR_BASE_URL` (default `http://localhost:8001`, a guess to confirm) and `AGENT_TOKEN_MODEL_OPS`. Nothing stops two runs from opening the same proposal twice: de-duplication belongs to whoever stores proposals. Rollback, enable_shadow and schedule actions are not proposed yet.
 - **Briefing is a template only.** `make_briefing` writes message keys from `attention_list` (row in `briefing`, `generated_by='template'`). The LLM-narrated briefing is still to do.

@@ -48,5 +48,8 @@
   "agent.model_ops.rationale.baseline_watchdog": "تفعّل مراقب السلامة لـ {baseline}، وتتفق {candidate} معه بنسبة {agreement} أو أعلى في كل إشارة.",
   "agent.model_ops.rationale.agreement_ok": "تتفق {candidate} مع {baseline} بنسبة {agreement} أو أعلى في كل إشارة، مع نسبة أخطاء منخفضة وفحص إعادة تشغيل سليم.",
   "agent.model_ops.proposed.promote": "فُتح اقتراح لترقية {candidate}. ينتظر موافقة شخص.",
-  "agent.model_ops.proposed.disable": "فُتح اقتراح لتعطيل {candidate}. ينتظر موافقة شخص."
+  "agent.model_ops.proposed.disable": "فُتح اقتراح لتعطيل {candidate}. ينتظر موافقة شخص.",
+  "agent.supervisor.unsupported": "يمكنني شرح تنبيه واحد، أو كتابة إحاطة الصباح، أو مقارنة النموذج الحالي بنسخة مرشحة. لا أستطيع المساعدة في هذا الطلب.",
+  "agent.supervisor.needs_alert_id": "أخبرني أي تنبيه تريد شرحه، مثال: اشرح التنبيه 77.",
+  "agent.supervisor.failed": "تعذّر على المختص إكمال المهمة: {error}. لم يتغيّر أي شيء."
 }
