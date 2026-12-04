@@ -24,7 +24,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | --- | --- | --- |
 | `make up` + migrations + seed, all health checks green | infra, db | not started |
 | Simulator backfill → ingest → 40 cows of data in hypertables | simulator, ingest, db | done (via `barn-ingest --replay`) |
-| Five scripted events appear as ranked alerts with evidence | simulator, ingest, detection, api, web | detection done (heat 4112, illness 4124, lameness 4109, camera and reader outage as system alerts); api and web not checked |
+| Five scripted events appear as ranked alerts with evidence | simulator, ingest, detection, api, web | done through API and web (30-day backfill: illness 4124 urgent, lameness 4109 warn, heat 4112 with evidence in the attention list); web shows "other signal" for reason keys until it has en/ar strings for `alert.reason.*` |
 | Live view with detections and zone overlay; identity bound/unresolved shown | vision, ingest, web | not started |
-| Kill camera / reader ⇒ status banner, no false alerts | simulator, ingest, detection, web | detection done (one system alert per outage, no cow alerts); web banner not checked |
+| Kill camera / reader ⇒ status banner, no false alerts | simulator, ingest, detection, web | done (live demo: camera and reader outages each give one system alert and a banner, no cow alerts); banner says "reason unknown" until web has strings for the new `gap.reason.*` keys |
 | Agent explanation cites notes and documents; Model Ops proposal approved in UI | agents, api, orchestrator, docs-worker, web | not started |
