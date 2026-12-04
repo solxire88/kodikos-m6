@@ -1,0 +1,11 @@
+# Healthy herd, no background states, no faults, no heat stress. For pipeline tests where
+# any alert is a false alarm.
+scenario_id: quiet
+seed: 1
+backfill_days: 30
+background:
+  heat_cycles: false
+  illness_per_cow_month: 0
+  lameness_per_cow_month: 0
+  faults: false
+  heat_stress_days: 0

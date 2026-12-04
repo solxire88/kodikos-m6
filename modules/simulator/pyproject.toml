@@ -1,10 +1,14 @@
 [project]
 name = "barn-simulator"
 version = "0.1.0"
-description = "simulator module"
+description = "barnsim: simulated herd, devices and faults on the real MQTT contracts"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "barn-contracts",
+  "barn-testkit",   # shared sample herd (same call as modules/db seed)
+  "paho-mqtt>=2.1",
+  "pyyaml>=6.0",
+  "tzdata",         # site timezone in slim images
 ]
 
 [project.scripts]
@@ -12,7 +16,7 @@ barn-simulator = "barnsim.main:main"
 barnsim = "barnsim.main:main"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "barn-testkit"]
+dev = ["pytest>=8.3", "ruff>=0.8"]
 
 [tool.uv.sources]
 barn-contracts = { path = "../../packages/contracts-py", editable = true }

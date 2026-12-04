@@ -42,3 +42,6 @@ backups/
 # Local scratch
 tmp/
 .tmp/
+
+# Playwright MCP browser session files
+.playwright-mcp/
