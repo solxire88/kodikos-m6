@@ -13,7 +13,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | api | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | web | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| orchestrator | 1 | in progress | @TODO-owner | mod/orchestrator/phase-1 | 2026-12-04 | phase 1: model registry and state machine, signal bindings, schedule budget, shadow comparison, health and watchdog, Model Ops tool API, approve-then-apply (all in memory, no DB or broker yet) |
 | docs-worker | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | agents | 2 | not started | @TODO-owner | | 2026-12-04 | starts on fake LLM + stubbed tools |
 | edge-devices | 2 | not started | @TODO-owner | | 2026-12-04 | pilot |
