@@ -9,7 +9,9 @@
       "series:4127:lying_min:2026-12-03",
       "series:4127:activity_index:2026-12-03",
       "note:9",
-      "document:5"
-    ]
+      "document:5",
+      "document:101"
+    ],
+    "text": "Cow 4127 spent 612 minutes lying down, above her normal range of 470 to 560 [S2]. Her activity index was 41.5, below her normal range of 55 to 75 [S3]. A staff note from 2026-11-12 says there was mild sensitivity on the rear left [S5], and a vet report from the same date describes a mild hoof abscess [S7]. Ask the vet to check her hoof.\nWhat the reference documents say\nsample-lameness-en.txt: “Lameness in dairy cows (sample guide). Signs. A lame cow walks slowly, favours one leg, lies down more and visits the feed bunk less. When to call a veterinarian. Call a veterinarian the same day if she will not put weight on a leg or has a fever.”\nThese are general guides, not advice for this cow, and this product is not a veterinarian. If the cow looks unwell or does not improve, call a veterinarian.\nThis explains why the alert fired. It is not a diagnosis and not treatment advice. Ask the vet."
   }
 }

@@ -5,6 +5,6 @@
   "expect": {
     "generated_by": "template",
     "status": "fallback",
-    "text": "Possible lameness for cow 4127, severity: warning.\nLying time (minutes): 612. This cow's normal range is 470 to 560 (z-score 2.4 against her own baseline).\nActivity index: 41.5. This cow's normal range is 55 to 75 (z-score -2.1 against her own baseline).\nRecent notes on this cow: 2. Read them on the cow page.\nDocuments that may be related: 1. Read them on the cow page.\nThis explains why the alert fired. It is not a diagnosis and not treatment advice. Ask the vet."
+    "text": "Possible lameness for cow 4127, severity: warning.\nLying time (minutes): 612. This cow's normal range is 470 to 560 (z-score 2.4 against her own baseline).\nActivity index: 41.5. This cow's normal range is 55 to 75 (z-score -2.1 against her own baseline).\nRecent notes on this cow: 2. Read them on the cow page.\nDocuments that may be related: 1. Read them on the cow page.\nWhat the reference documents say\nsample-lameness-en.txt: “Lameness in dairy cows (sample guide). Signs. A lame cow walks slowly, favours one leg, lies down more and visits the feed bunk less. When to call a veterinarian. Call a veterinarian the same day if she will not put weight on a leg or has a fever.”\nThese are general guides, not advice for this cow, and this product is not a veterinarian. If the cow looks unwell or does not improve, call a veterinarian.\nThis explains why the alert fired. It is not a diagnosis and not treatment advice. Ask the vet."
   }
 }

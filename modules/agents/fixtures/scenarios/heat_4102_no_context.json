@@ -30,6 +30,9 @@
     },
     "attention_list": {
       "items": []
+    },
+    "search_reference_documents": {
+      "hits": []
     }
   }
 }

@@ -71,7 +71,8 @@ def test_explanation_run_and_citations_are_written(admin, agent_conn):
     cited = admin.execute(
         "SELECT source_type, source_id FROM agent_citation ORDER BY id"
     ).fetchall()
-    assert cited == [("series", "4127:lying_min:2026-12-03"), ("note", "9")]
+    # the reference quote's source is logged too: every retrieval is traceable
+    assert cited == [("series", "4127:lying_min:2026-12-03"), ("note", "9"), ("document", "101")]
 
 
 def test_failed_run_is_logged_without_output(admin, agent_conn):

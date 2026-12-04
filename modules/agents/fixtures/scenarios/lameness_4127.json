@@ -137,6 +137,38 @@
           }
         }
       ]
+    },
+    "search_reference_documents": {
+      "hits": [
+        {
+          "document_id": "101",
+          "filename": "sample-lameness-en.txt",
+          "language": "en",
+          "excerpt": "Lameness in dairy cows (sample guide). Signs. A lame cow walks slowly, favours one leg, lies down more and visits the feed bunk less. When to call a veterinarian. Call a veterinarian the same day if she will not put weight on a leg or has a fever.",
+          "ocr_confidence": null,
+          "rank": 0.8,
+          "source": {
+            "type": "document",
+            "id": "101",
+            "page": 1,
+            "chunk": 0
+          }
+        },
+        {
+          "document_id": "102",
+          "filename": "sample-lameness-ar.txt",
+          "language": "ar",
+          "excerpt": "العرج عند الأبقار الحلوب (دليل تجريبي). العلامات. البقرة العرجاء تمشي ببطء وتتجنب الاعتماد على إحدى قوائمها وتستلقي أكثر. متى تتصل بالطبيب البيطري. اتصل بالطبيب البيطري في اليوم نفسه إذا لم تستطع الاستناد على قائمة أو ظهرت عليها حمى.",
+          "ocr_confidence": null,
+          "rank": 0.7,
+          "source": {
+            "type": "document",
+            "id": "102",
+            "page": 1,
+            "chunk": 0
+          }
+        }
+      ]
     }
   }
 }
