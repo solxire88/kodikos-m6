@@ -11,7 +11,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | ingest | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | detection | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | api | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| web | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| web | 1 | in progress | @TODO-owner | mod/web/phase-1 | 2026-12-04 | phase 1: login, overview with attention list, cow page (record, timeline, notes, documents), banners |
 | vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | docs-worker | 1 | not started | @TODO-owner | | 2026-12-04 | |

@@ -1,0 +1,135 @@
+/**
+ * Typed client for contracts/http/openapi.yaml (types from @barn/contracts).
+ *
+ * The session token is sent as a Bearer header. The real API also sets an HttpOnly cookie,
+ * but the Prism mock only understands the header, and the same code must run against both.
+ */
+import type { Schemas } from "@barn/contracts";
+
+export const API_BASE = "/api/v1";
+const TOKEN_KEY = "barn.session";
+export const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+
+export type Problem = Schemas["Problem"];
+
+/** A failed request. `key` is an i18n message key, never English text. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly key: string;
+  readonly params: Record<string, unknown>;
+
+  constructor(status: number, key: string, params: Record<string, unknown> = {}) {
+    super(key);
+    this.status = status;
+    this.key = key;
+    this.params = params;
+  }
+}
+
+function readToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+let token: string | null = readToken();
+
+export function setToken(next: string | null): void {
+  token = next;
+  try {
+    if (next) sessionStorage.setItem(TOKEN_KEY, next);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage can be disabled; the in-memory token still works for this tab.
+  }
+}
+
+type RequestOptions = { method?: string; json?: unknown; form?: FormData; accept?: string };
+
+async function send(path: string, opts: RequestOptions = {}): Promise<Response> {
+  const headers: Record<string, string> = { Accept: opts.accept ?? "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let body: BodyInit | undefined;
+  if (opts.json !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(opts.json);
+  } else if (opts.form) {
+    body = opts.form; // the browser sets the multipart boundary
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: opts.method ?? "GET",
+      headers,
+      body,
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new ApiError(0, "error.network");
+  }
+  if (!res.ok) throw await problemFrom(res);
+  return res;
+}
+
+async function problemFrom(res: Response): Promise<ApiError> {
+  try {
+    const p = (await res.json()) as Partial<Problem>;
+    if (typeof p.key === "string") return new ApiError(res.status, p.key, p.params ?? {});
+  } catch {
+    // not a Problem body
+  }
+  return new ApiError(res.status, `error.http.${res.status}`);
+}
+
+async function json<T>(path: string, opts?: RequestOptions): Promise<T> {
+  return (await (await send(path, opts)).json()) as T;
+}
+
+const cowPath = (cowId: string) => `/cows/${encodeURIComponent(cowId)}`;
+
+export const api = {
+  async login(body: Schemas["LoginRequest"]): Promise<Schemas["Session"]> {
+    const session = await json<Schemas["Session"]>("/auth/login", { method: "POST", json: body });
+    setToken(session.token);
+    return session;
+  },
+  async logout(): Promise<void> {
+    try {
+      await send("/auth/logout", { method: "POST" });
+    } finally {
+      setToken(null);
+    }
+  },
+  me: () => json<Schemas["User"]>("/auth/me"),
+  updateMe: (prefs: Schemas["UserPreferences"]) =>
+    json<Schemas["User"]>("/auth/me", { method: "PATCH", json: prefs }),
+
+  herdOverview: () => json<Schemas["HerdOverview"]>("/herd/overview"),
+  attention: async (limit = 20) =>
+    (await json<{ items: Schemas["AttentionItem"][] }>(`/herd/attention?limit=${limit}`)).items,
+
+  cow: (cowId: string) => json<Schemas["Cow"]>(cowPath(cowId)),
+  timeline: (cowId: string) => json<Schemas["TimelineEntry"][]>(`${cowPath(cowId)}/timeline`),
+  tags: (cowId: string) => json<Schemas["CowTag"][]>(`${cowPath(cowId)}/tags`),
+  notes: (cowId: string) => json<Schemas["Note"][]>(`${cowPath(cowId)}/notes`),
+  createNote: (cowId: string, note: Schemas["NoteCreate"]) =>
+    json<Schemas["Note"]>(`${cowPath(cowId)}/notes`, { method: "POST", json: note }),
+  documents: (cowId: string) => json<Schemas["Document"][]>(`${cowPath(cowId)}/documents`),
+  uploadDocument(
+    cowId: string,
+    file: File,
+    category: Schemas["DocumentCategory"],
+  ): Promise<Schemas["Document"]> {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("category", category);
+    return json<Schemas["Document"]>(`${cowPath(cowId)}/documents`, { method: "POST", form });
+  },
+  async downloadDocument(documentId: number): Promise<Blob> {
+    const res = await send(`/documents/${documentId}/content`, { accept: "*/*" });
+    return res.blob();
+  },
+};
