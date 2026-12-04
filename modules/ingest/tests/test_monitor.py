@@ -145,3 +145,16 @@ def test_retained_last_will_is_not_closed_by_older_heartbeats():
     assert gap["to_ts"] is None
     send(ing, *status(730))
     assert gaps(repo)[0]["to_ts"] == at(730)
+
+
+def test_a_gap_opened_by_another_process_is_picked_up_and_closed():
+    ing, repo = pipeline()
+    send(ing, *status(0))
+    ing.tick(at(1))
+    # a replay in another process opens a gap in the shared database
+    gap_id = repo.open_gap("site-dev", "reader-gate-1", at(5), "gap.reason.last_will", {})
+    send(ing, *status(40))  # this process does not know the gap yet: it stays open
+    assert repo.gaps[gap_id]["to_ts"] is None
+    ing.tick(at(1 + ing.s.directory_refresh_s + 1))  # sync is due
+    send(ing, *status(ing.s.directory_refresh_s + 100))
+    assert repo.gaps[gap_id]["to_ts"] is not None
