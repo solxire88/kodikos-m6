@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/mqtt/system.health.v1.schema.json",
+  "title": "SystemHealthV1",
+  "description": "Health of a software component (vision worker, ingest, detection, orchestrator, recorder, edge host). Retained. Topic barn/{site}/health/{component}/v1. Ingest stores it in system_health. Text is message keys only.",
+  "type": "object",
+  "required": ["schema", "ts", "site_id", "component", "status"],
+  "properties": {
+    "schema": { "const": "system.health.v1" },
+    "ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "site_id": { "$ref": "common.v1.schema.json#/$defs/site_id" },
+    "source": { "$ref": "common.v1.schema.json#/$defs/source" },
+    "component": {
+      "description": "Component name, matching the topic segment, e.g. 'vision-cam1', 'ingest', 'edge-host'.",
+      "$ref": "common.v1.schema.json#/$defs/entity_id"
+    },
+    "version": { "type": "string" },
+    "status": { "type": "string", "enum": ["ok", "degraded", "down"] },
+    "checks": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/check" }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "required": ["name", "status"],
+      "properties": {
+        "name": {
+          "description": "Check name, e.g. 'frames', 'disk_usage', 'mqtt', 'db', 'model'.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+        },
+        "status": { "type": "string", "enum": ["ok", "degraded", "down"] },
+        "value": { "type": ["number", "null"] },
+        "unit": { "type": "string" },
+        "since": { "$ref": "common.v1.schema.json#/$defs/ts" },
+        "message_key": { "$ref": "common.v1.schema.json#/$defs/message_key" },
+        "params": { "$ref": "common.v1.schema.json#/$defs/message_params" }
+      }
+    }
+  }
+}

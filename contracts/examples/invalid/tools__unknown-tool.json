@@ -1,0 +1,1 @@
+{ "agent": "model_ops", "tool": "apply_proposal", "params": { "proposal_id": "12" } }

@@ -1,0 +1,5 @@
+{
+  "agent": "supervisor",
+  "tool": "delegate",
+  "params": { "to": "herd_insights", "task": "explain_alert", "locale": "ar", "args": { "alert_id": "981" } }
+}

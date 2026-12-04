@@ -1,0 +1,5 @@
+{
+  "agent": "herd_insights",
+  "tool": "herd_stats",
+  "params": { "metric": "feeding_min", "sql": "SELECT * FROM cow" }
+}

@@ -1,0 +1,7 @@
+{
+  "schema": "system.health.v2",
+  "ts": "2026-12-04T10:00:00Z",
+  "site_id": "site-dev",
+  "component": "ingest",
+  "status": "ok"
+}

@@ -1,0 +1,11 @@
+{
+  "schema": "device.status.v1",
+  "ts": "2026-12-04T03:10:00Z",
+  "site_id": "site-dev",
+  "source": "real",
+  "device_id": "reader-gate-1",
+  "device_kind": "reader",
+  "status": "offline",
+  "last_will": true,
+  "reason_key": "device.offline.last_will"
+}

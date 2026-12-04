@@ -1,0 +1,12 @@
+{
+  "agent": "model_ops",
+  "tool": "create_proposal",
+  "run_id": "6f1c2a7e-2b9a-4c8e-9a7a-0d3c1b2e4f55",
+  "params": {
+    "action": "promote",
+    "model": { "name": "cow-behav", "version": "0.2.0" },
+    "signal": "posture",
+    "evidence": [{ "type": "comparison", "id": "cmp-20261204-01" }],
+    "rationale": { "key": "proposal.promote.agreement_high", "params": { "agreement": 0.94 } }
+  }
+}

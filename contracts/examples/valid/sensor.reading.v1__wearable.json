@@ -1,0 +1,13 @@
+{
+  "schema": "sensor.reading.v1",
+  "ts": "2026-12-04T10:15:00Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "device_id": "wear-0042",
+  "device_kind": "wearable",
+  "readings": [
+    { "metric": "body_temp_c", "value": 38.6, "unit": "degC" },
+    { "metric": "activity_index", "value": 112, "unit": "index", "window_s": 900 },
+    { "metric": "rumination_min", "value": 7, "unit": "min", "window_s": 900 }
+  ]
+}

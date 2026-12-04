@@ -1,0 +1,1493 @@
+openapi: 3.1.0
+info:
+  title: Barn Management API
+  version: 0.1.0
+  description: |
+    Draft v0.1 of the HTTP contract served by `modules/api` (FastAPI) and consumed by
+    `modules/web` and `modules/agents`. Not exhaustive, but every resource group is real.
+
+    Rules:
+    - User-facing text is never baked English: the API returns `LocalizedMessage`
+      (`key` + `params`); the web app renders it with ICU messages in English or Arabic.
+    - Times are UTC ISO 8601 (`Z`). The UI converts to the farm time zone.
+    - Errors use `application/problem+json` with a message key.
+    - Live alerts: `GET /alerts/stream` (Server-Sent Events), fed by Postgres `LISTEN alert_changed`.
+    - Simulated data is flagged (`source: sim`, `SystemStatus.simulated`).
+  license:
+    name: Proprietary (student project)
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local dev
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+  - name: herd
+  - name: cows
+  - name: records
+  - name: notes
+  - name: documents
+  - name: alerts
+  - name: timeseries
+  - name: clips
+  - name: system
+  - name: config
+  - name: orchestrator
+  - name: proposals
+  - name: agent-tools
+  - name: briefings
+
+paths:
+  # ---------------------------------------------------------------- auth
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Session created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      responses:
+        '204': { description: Logged out }
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: getMe
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [auth]
+      operationId: updateMe
+      description: Update own preferences (language is saved per user).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserPreferences' }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+
+  # ---------------------------------------------------------------- herd
+  /herd/overview:
+    get:
+      tags: [herd]
+      operationId: getHerdOverview
+      responses:
+        '200':
+          description: Herd counts, open alerts by severity, data health summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HerdOverview' }
+  /herd/attention:
+    get:
+      tags: [herd]
+      operationId: getAttentionList
+      description: The ranked attention list (home screen). Ranking is done by detection, never by an agent.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: Ranked cows needing attention
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/AttentionItem' }
+  /herd/series:
+    get:
+      tags: [timeseries]
+      operationId: getHerdSeries
+      parameters:
+        - $ref: '#/components/parameters/Metric'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Bucket'
+      responses:
+        '200':
+          description: Herd median and band for a metric
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Series' }
+
+  # ---------------------------------------------------------------- cows
+  /cows:
+    get:
+      tags: [cows]
+      operationId: listCows
+      parameters:
+        - { name: q, in: query, description: 'Farm number, name or tag ID', schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CowStatus' } }
+        - { name: group, in: query, schema: { type: string } }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Page of cows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/CowListItem' } }
+                  next_cursor: { type: [string, 'null'] }
+    post:
+      tags: [cows]
+      operationId: createCow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CowCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cow' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /cows/{cow_id}:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [cows]
+      operationId: getCow
+      responses:
+        '200':
+          description: Cow record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Cow' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /cows/{cow_id}/tags:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [cows]
+      operationId: listCowTags
+      responses:
+        '200':
+          description: Tag history with validity dates
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CowTag' } }
+    post:
+      tags: [cows]
+      operationId: addCowTag
+      description: Assign a tag. Closes the previous tag of the same type (valid_to = now).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CowTagCreate' }
+      responses:
+        '201':
+          description: Tag assigned
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CowTag' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /cows/{cow_id}/timeline:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [cows]
+      operationId: getCowTimeline
+      description: One timeline of record events, alerts, notes and documents.
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Timeline, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/TimelineEntry' } }
+  /cows/{cow_id}/events:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [records]
+      operationId: listCowEvents
+      parameters:
+        - { name: kind, in: query, schema: { $ref: '#/components/schemas/RecordEventKind' } }
+      responses:
+        '200':
+          description: Structured record events (append-only)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/RecordEvent' } }
+    post:
+      tags: [records]
+      operationId: createCowEvent
+      description: Append a record event. A correction is a new event with `corrects_event_id`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecordEventCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordEvent' }
+  /cows/{cow_id}/suppressions:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    post:
+      tags: [records]
+      operationId: createSuppression
+      description: Mute an alert type for a cow until an end date (structured; read by detection).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SuppressionCreate' }
+      responses:
+        '201': { description: Created }
+  /cows/{cow_id}/series:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [timeseries]
+      operationId: getCowSeries
+      description: A metric with the cow's personal baseline band and coverage. Gaps are absent points, never zeros.
+      parameters:
+        - $ref: '#/components/parameters/Metric'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Bucket'
+      responses:
+        '200':
+          description: Series
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Series' }
+  /imports/records:
+    post:
+      tags: [records]
+      operationId: importRecordsCsv
+      description: CSV import of cows, tags, inseminations, calvings and treatments. Dry-run by default.
+      parameters:
+        - { name: kind, in: query, required: true, schema: { type: string, enum: [cows, tags, repro, health] } }
+        - { name: dry_run, in: query, schema: { type: boolean, default: true } }
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string }
+      responses:
+        '200':
+          description: Import report
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ImportReport' }
+
+  # ---------------------------------------------------------------- notes
+  /cows/{cow_id}/notes:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [notes]
+      operationId: listCowNotes
+      responses:
+        '200':
+          description: Notes, pinned first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Note' } }
+    post:
+      tags: [notes]
+      operationId: createCowNote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteCreate' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Note' }
+  /notes/{note_id}:
+    parameters: [{ name: note_id, in: path, required: true, schema: { type: integer } }]
+    patch:
+      tags: [notes]
+      operationId: updateNote
+      description: Edit keeps a revision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteUpdate' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Note' }
+    delete:
+      tags: [notes]
+      operationId: deleteNote
+      description: Soft delete.
+      responses:
+        '204': { description: Deleted }
+  /notes/{note_id}/revisions:
+    parameters: [{ name: note_id, in: path, required: true, schema: { type: integer } }]
+    get:
+      tags: [notes]
+      operationId: listNoteRevisions
+      responses:
+        '200':
+          description: Revisions, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/NoteRevision' } }
+
+  # ---------------------------------------------------------------- documents
+  /cows/{cow_id}/documents:
+    parameters: [{ $ref: '#/components/parameters/CowId' }]
+    get:
+      tags: [documents]
+      operationId: listCowDocuments
+      responses:
+        '200':
+          description: Document metadata
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Document' } }
+    post:
+      tags: [documents]
+      operationId: uploadCowDocument
+      description: PDF, JPEG, PNG, WebP or plain text, up to 25 MB. Stored content-addressed (SHA-256).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/DocumentUpload' }
+      responses:
+        '201':
+          description: Uploaded; extraction_status is pending
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+  /documents/{document_id}:
+    parameters: [{ $ref: '#/components/parameters/DocumentId' }]
+    get:
+      tags: [documents]
+      operationId: getDocument
+      responses:
+        '200':
+          description: Metadata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [documents]
+      operationId: updateDocument
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentUpdate' }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+    delete:
+      tags: [documents]
+      operationId: deleteDocument
+      description: Soft delete.
+      responses:
+        '204': { description: Deleted }
+  /documents/{document_id}/content:
+    parameters: [{ $ref: '#/components/parameters/DocumentId' }]
+    get:
+      tags: [documents]
+      operationId: downloadDocument
+      description: Served only through the authenticated API.
+      responses:
+        '200':
+          description: File bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+  /documents/{document_id}/text:
+    parameters: [{ $ref: '#/components/parameters/DocumentId' }]
+    get:
+      tags: [documents]
+      operationId: getDocumentText
+      description: Extracted text chunks with OCR confidence, for review beside the original.
+      responses:
+        '200':
+          description: Chunks
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/DocChunk' } }
+
+  # ---------------------------------------------------------------- alerts
+  /alerts:
+    get:
+      tags: [alerts]
+      operationId: listAlerts
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AlertStatus' } }
+        - { name: cow_id, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/AlertType' } }
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Alert' } }
+                  next_cursor: { type: [string, 'null'] }
+  /alerts/stream:
+    get:
+      tags: [alerts]
+      operationId: streamAlerts
+      description: |
+        Server-Sent Events. Event name `alert` with `data` = `AlertEvent` JSON; `heartbeat` every 15 s.
+        Supports `Last-Event-ID` for resume.
+      responses:
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-sse-event-schema: { $ref: '#/components/schemas/AlertEvent' }
+  /alerts/{alert_id}:
+    parameters: [{ $ref: '#/components/parameters/AlertId' }]
+    get:
+      tags: [alerts]
+      operationId: getAlert
+      responses:
+        '200':
+          description: Alert with evidence, clips and linked notes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlertDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /alerts/{alert_id}/acknowledge:
+    parameters: [{ $ref: '#/components/parameters/AlertId' }]
+    post:
+      tags: [alerts]
+      operationId: acknowledgeAlert
+      responses:
+        '200':
+          description: Acknowledged
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Alert' }
+  /alerts/{alert_id}/feedback:
+    parameters: [{ $ref: '#/components/parameters/AlertId' }]
+    post:
+      tags: [alerts]
+      operationId: submitAlertFeedback
+      description: Confirmed, false alarm or vet called. Becomes a label.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AlertFeedbackCreate' }
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AlertFeedback' }
+  /alerts/{alert_id}/explanation:
+    parameters: [{ $ref: '#/components/parameters/AlertId' }]
+    get:
+      tags: [alerts]
+      operationId: getAlertExplanation
+      description: Agent-written explanation with citations, or a template fallback if the LLM is down.
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Explanation
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Explanation' }
+        '202': { description: Generation queued; retry later }
+
+  # ---------------------------------------------------------------- clips
+  /clips/{clip_id}:
+    parameters: [{ name: clip_id, in: path, required: true, schema: { type: integer } }]
+    get:
+      tags: [clips]
+      operationId: getClip
+      responses:
+        '200':
+          description: Clip metadata
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Clip' }
+  /clips/{clip_id}/content:
+    parameters: [{ name: clip_id, in: path, required: true, schema: { type: integer } }]
+    get:
+      tags: [clips]
+      operationId: downloadClip
+      responses:
+        '200':
+          description: MP4
+          content:
+            video/mp4:
+              schema: { type: string, format: binary }
+
+  # ---------------------------------------------------------------- system
+  /health:
+    get:
+      tags: [system]
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Liveness
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+  /system/status:
+    get:
+      tags: [system]
+      operationId: getSystemStatus
+      responses:
+        '200':
+          description: Components, devices, data gaps, disk, simulated flag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SystemStatus' }
+  /system/gaps:
+    get:
+      tags: [system]
+      operationId: listDataGaps
+      parameters:
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: Data gaps (shown as banners)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/DataGap' } }
+
+  # ---------------------------------------------------------------- config
+  /config/zones:
+    get:
+      tags: [config]
+      operationId: listZones
+      responses:
+        '200':
+          description: Zones with ROI polygons and reader links
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Zone' } }
+  /config/cameras:
+    get:
+      tags: [config]
+      operationId: listCameras
+      responses:
+        '200':
+          description: Cameras with live-view (go2rtc) stream names
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Camera' } }
+  /config/readers:
+    get:
+      tags: [config]
+      operationId: listReaders
+      responses:
+        '200':
+          description: Readers
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Reader' } }
+
+  # ---------------------------------------------------------------- orchestrator proxy
+  /orchestrator/models:
+    get:
+      tags: [orchestrator]
+      operationId: listModels
+      responses:
+        '200':
+          description: Registered models with state and bound signals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ModelInfo' } }
+  /orchestrator/models/{name}/{version}/health:
+    parameters:
+      - { name: name, in: path, required: true, schema: { type: string } }
+      - { name: version, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [orchestrator]
+      operationId: getModelHealth
+      responses:
+        '200':
+          description: Health and drift counters
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ModelHealth' }
+  /orchestrator/comparisons/{comparison_id}:
+    parameters: [{ name: comparison_id, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [orchestrator]
+      operationId: getComparison
+      responses:
+        '200':
+          description: Shadow comparison report
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /proposals:
+    get:
+      tags: [proposals]
+      operationId: listProposals
+      description: Approval queue (model actions and record drafts).
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ProposalStatus' } }
+      responses:
+        '200':
+          description: Proposals
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Proposal' } }
+  /proposals/{proposal_id}:
+    parameters: [{ $ref: '#/components/parameters/ProposalId' }]
+    get:
+      tags: [proposals]
+      operationId: getProposal
+      responses:
+        '200':
+          description: Proposal with evidence
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+  /proposals/{proposal_id}/approve:
+    parameters: [{ $ref: '#/components/parameters/ProposalId' }]
+    post:
+      tags: [proposals]
+      operationId: approveProposal
+      description: Only an authorised person. The orchestrator (or api for record drafts) applies it afterwards.
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposalDecision' }
+      responses:
+        '200':
+          description: Approved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /proposals/{proposal_id}/reject:
+    parameters: [{ $ref: '#/components/parameters/ProposalId' }]
+    post:
+      tags: [proposals]
+      operationId: rejectProposal
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposalDecision' }
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+
+  # ---------------------------------------------------------------- agent tools (read-only + drafts)
+  # Params and results follow contracts/agent-tools/tools.schema.json ($defs/<tool>_params / _result).
+  /agent-tools/attention_list:
+    get:
+      tags: [agent-tools]
+      operationId: toolAttentionList
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/cow_summary:
+    get:
+      tags: [agent-tools]
+      operationId: toolCowSummary
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: cow_id, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/alert_evidence:
+    get:
+      tags: [agent-tools]
+      operationId: toolAlertEvidence
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: alert_id, in: query, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/herd_stats:
+    get:
+      tags: [agent-tools]
+      operationId: toolHerdStats
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: metric, in: query, required: true, schema: { type: string } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 7 } }
+        - { name: below_baseline_days, in: query, schema: { type: integer, minimum: 1, maximum: 14 } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/cow_notes:
+    get:
+      tags: [agent-tools]
+      operationId: toolCowNotes
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: cow_id, in: query, required: true, schema: { type: string } }
+        - { name: days, in: query, schema: { type: integer, default: 30 } }
+        - { name: include_pinned, in: query, schema: { type: boolean, default: true } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/search_cow_documents:
+    get:
+      tags: [agent-tools]
+      operationId: toolSearchCowDocuments
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: cow_id, in: query, required: true, schema: { type: string } }
+        - { name: query, in: query, required: true, schema: { type: string, maxLength: 200 } }
+        - { name: limit, in: query, schema: { type: integer, default: 5 } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/find_cow:
+    get:
+      tags: [agent-tools]
+      operationId: toolFindCow
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: query, in: query, required: true, schema: { type: string, maxLength: 64 } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/read_document_text:
+    get:
+      tags: [agent-tools]
+      operationId: toolReadDocumentText
+      security: [{ agentToken: [] }]
+      parameters:
+        - { name: document_id, in: query, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { $ref: '#/components/responses/ToolResult' }
+  /agent-tools/create_draft_event:
+    post:
+      tags: [agent-tools]
+      operationId: toolCreateDraftEvent
+      description: Creates an agent_proposal of kind record_draft. Nothing is saved to the record until a person approves.
+      security: [{ agentToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, description: 'tools.schema.json#/$defs/create_draft_event_params' }
+      responses:
+        '201': { $ref: '#/components/responses/ToolResult' }
+
+  # ---------------------------------------------------------------- briefings
+  /briefings:
+    get:
+      tags: [briefings]
+      operationId: listBriefings
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Briefings, newest first
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Briefing' } }
+    post:
+      tags: [briefings]
+      operationId: requestBriefing
+      description: Ask the agent layer for a shift briefing now. Asynchronous.
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema: { type: object, required: [run_id], properties: { run_id: { type: string } } }
+  /briefings/latest:
+    get:
+      tags: [briefings]
+      operationId: getLatestBriefing
+      parameters:
+        - $ref: '#/components/parameters/Locale'
+      responses:
+        '200':
+          description: Latest briefing in the requested language
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Briefing' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Session token from /auth/login (also accepted as an HttpOnly cookie).
+    agentToken:
+      type: apiKey
+      in: header
+      name: X-Agent-Token
+      description: Per-agent token; the API maps it to the agent name and enforces the tool allowlist.
+
+  parameters:
+    CowId: { name: cow_id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,32}$' } }
+    AlertId: { name: alert_id, in: path, required: true, schema: { type: integer } }
+    DocumentId: { name: document_id, in: path, required: true, schema: { type: integer } }
+    ProposalId: { name: proposal_id, in: path, required: true, schema: { type: integer } }
+    From: { name: from, in: query, schema: { type: string, format: date-time } }
+    To: { name: to, in: query, schema: { type: string, format: date-time } }
+    Cursor: { name: cursor, in: query, schema: { type: string } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+    Locale: { name: locale, in: query, schema: { $ref: '#/components/schemas/Locale' } }
+    Metric:
+      name: metric
+      in: query
+      required: true
+      schema: { $ref: '#/components/schemas/Metric' }
+    Bucket:
+      name: bucket
+      in: query
+      schema: { type: string, enum: [1m, 1h, 1d], default: 1h }
+
+  responses:
+    Problem:
+      description: Error
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Not authenticated
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Not found
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflict
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ToolResult:
+      description: Tool result; shape is tools.schema.json#/$defs/<tool>_result. Every fact carries a source_ref.
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
+
+  schemas:
+    # ---------- shared
+    Locale: { type: string, enum: [en, ar] }
+    Source: { type: string, enum: [real, sim] }
+    LocalizedMessage:
+      type: object
+      description: An i18n key plus ICU parameters. Never English text.
+      required: [key]
+      properties:
+        key: { type: string, examples: [alert.heat.title] }
+        params:
+          type: object
+          additionalProperties: { type: [string, number, boolean, 'null'] }
+    Problem:
+      type: object
+      required: [type, status, key]
+      properties:
+        type: { type: string, format: uri-reference }
+        status: { type: integer }
+        key: { type: string, examples: [error.cow.not_found] }
+        params: { type: object, additionalProperties: true }
+        detail: { type: string, description: Developer detail, not shown to users }
+    SourceRef:
+      type: object
+      required: [type, id]
+      properties:
+        type: { type: string, enum: [event, note, document, alert, series, model, comparison] }
+        id: { type: string }
+        page: { type: integer }
+        chunk: { type: integer }
+    ModelRef:
+      type: object
+      required: [name, version]
+      properties:
+        name: { type: string }
+        version: { type: string }
+    Metric:
+      type: string
+      enum: [feeding_min, feed_visits, lying_min, activity_index, rumination_min, body_temp_c, steps, coverage]
+    IdMethod: { type: string, enum: [rfid_bound, reid, manual, unresolved] }
+
+    # ---------- auth
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+    Session:
+      type: object
+      required: [token, user, expires_at]
+      properties:
+        token: { type: string }
+        expires_at: { type: string, format: date-time }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      required: [id, username, locale, role]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        display_name: { type: string }
+        locale: { $ref: '#/components/schemas/Locale' }
+        role: { type: string, enum: [staff, admin] }
+    UserPreferences:
+      type: object
+      properties:
+        locale: { $ref: '#/components/schemas/Locale' }
+        display_name: { type: string }
+
+    # ---------- herd
+    HerdOverview:
+      type: object
+      required: [site_id, cows_total, open_alerts, data_health, simulated]
+      properties:
+        site_id: { type: string }
+        cows_total: { type: integer }
+        cows_by_status: { type: object, additionalProperties: { type: integer } }
+        open_alerts:
+          type: object
+          properties:
+            watch: { type: integer }
+            warn: { type: integer }
+            urgent: { type: integer }
+        data_health: { type: string, enum: [ok, degraded, down] }
+        simulated: { type: boolean }
+        active_gaps: { type: array, items: { $ref: '#/components/schemas/DataGap' } }
+    AttentionItem:
+      type: object
+      required: [rank, cow_id, alert_id, alert_type, severity, score, title]
+      properties:
+        rank: { type: integer }
+        cow_id: { type: string }
+        cow_name: { type: [string, 'null'] }
+        alert_id: { type: integer }
+        alert_type: { $ref: '#/components/schemas/AlertType' }
+        severity: { $ref: '#/components/schemas/Severity' }
+        score: { type: number }
+        title: { $ref: '#/components/schemas/LocalizedMessage' }
+        reasons: { type: array, items: { $ref: '#/components/schemas/LocalizedMessage' } }
+        opened_at: { type: string, format: date-time }
+        source: { $ref: '#/components/schemas/Source' }
+
+    # ---------- cows and records
+    CowStatus: { type: string, enum: [lactating, dry, heifer, sold, deceased] }
+    CowListItem:
+      type: object
+      required: [cow_id, farm_number, status]
+      properties:
+        cow_id: { type: string }
+        farm_number: { type: string }
+        name: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/CowStatus' }
+        group: { type: [string, 'null'] }
+        open_alerts: { type: integer }
+        active_tag: { type: [string, 'null'] }
+    CowCreate:
+      type: object
+      required: [farm_number, status]
+      properties:
+        farm_number: { type: string }
+        name: { type: string }
+        birth_date: { type: string, format: date }
+        breed: { type: string }
+        sex: { type: string, enum: [female, male] }
+        dam_farm_number: { type: string }
+        sire: { type: string }
+        acquired_date: { type: string, format: date }
+        acquired_source: { type: string }
+        status: { $ref: '#/components/schemas/CowStatus' }
+        group: { type: string }
+    Cow:
+      allOf:
+        - $ref: '#/components/schemas/CowCreate'
+        - type: object
+          required: [cow_id, site_id, created_at]
+          properties:
+            cow_id: { type: string }
+            site_id: { type: string }
+            photo_document_id: { type: [integer, 'null'] }
+            parity: { type: [integer, 'null'] }
+            days_in_milk: { type: [integer, 'null'] }
+            repro_status:
+              description: Derived from records (never predicted).
+              type: [string, 'null']
+              enum: [open, inseminated, pregnant, due_for_check, null]
+            expected_calving_date: { type: [string, 'null'], format: date }
+            capabilities:
+              description: Signals available for this cow, from bound models and devices. The UI shows only these.
+              type: array
+              items: { type: string }
+            created_at: { type: string, format: date-time }
+    CowTagCreate:
+      type: object
+      required: [tag_id, tag_type]
+      properties:
+        tag_id: { type: string }
+        tag_type: { type: string, enum: [uhf_epc, lf_fdx_b, lf_hdx, visual] }
+        valid_from: { type: string, format: date-time }
+    CowTag:
+      allOf:
+        - $ref: '#/components/schemas/CowTagCreate'
+        - type: object
+          required: [id, valid_from]
+          properties:
+            id: { type: integer }
+            valid_to: { type: [string, 'null'], format: date-time }
+    RecordEventKind:
+      type: string
+      enum: [heat_observed, insemination, pregnancy_check, calving, dry_off, treatment, diagnosis, lameness_score, bcs, hoof_trim, vaccination, status_change]
+    RecordEventCreate:
+      type: object
+      required: [kind, event_date]
+      properties:
+        kind: { $ref: '#/components/schemas/RecordEventKind' }
+        event_date: { type: string, format: date }
+        details: { type: object, additionalProperties: true }
+        alert_id: { type: [integer, 'null'] }
+        corrects_event_id: { type: [string, 'null'] }
+    RecordEvent:
+      allOf:
+        - $ref: '#/components/schemas/RecordEventCreate'
+        - type: object
+          required: [event_id, author_id, entry_source, created_at]
+          properties:
+            event_id: { type: string, description: '<table>:<id>' }
+            author_id: { type: integer }
+            entry_source: { type: string, enum: [manual, import, agent_confirmed] }
+            created_at: { type: string, format: date-time }
+    SuppressionCreate:
+      type: object
+      required: [alert_type, reason, ends_at]
+      properties:
+        alert_type: { $ref: '#/components/schemas/AlertType' }
+        reason: { type: string, enum: [under_treatment, known_lame, other] }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+    ImportReport:
+      type: object
+      required: [kind, dry_run, rows_total, rows_ok, errors]
+      properties:
+        kind: { type: string }
+        dry_run: { type: boolean }
+        rows_total: { type: integer }
+        rows_ok: { type: integer }
+        errors:
+          type: array
+          items:
+            type: object
+            required: [row, message]
+            properties:
+              row: { type: integer }
+              column: { type: string }
+              message: { $ref: '#/components/schemas/LocalizedMessage' }
+    TimelineEntry:
+      type: object
+      required: [ts, kind, ref]
+      properties:
+        ts: { type: string, format: date-time }
+        kind: { type: string, enum: [record_event, alert, note, document, clip] }
+        title: { $ref: '#/components/schemas/LocalizedMessage' }
+        ref: { $ref: '#/components/schemas/SourceRef' }
+
+    # ---------- notes and documents
+    NoteCategory: { type: string, enum: [health, reproduction, feeding, behaviour, management, other] }
+    NoteCreate:
+      type: object
+      required: [body, category]
+      properties:
+        body: { type: string, maxLength: 10000 }
+        language: { $ref: '#/components/schemas/Locale' }
+        category: { $ref: '#/components/schemas/NoteCategory' }
+        pinned: { type: boolean, default: false }
+        alert_id: { type: [integer, 'null'] }
+        agent_visible: { type: boolean, default: true }
+    NoteUpdate:
+      type: object
+      properties:
+        body: { type: string, maxLength: 10000 }
+        category: { $ref: '#/components/schemas/NoteCategory' }
+        pinned: { type: boolean }
+        agent_visible: { type: boolean }
+    Note:
+      allOf:
+        - $ref: '#/components/schemas/NoteCreate'
+        - type: object
+          required: [id, cow_id, author_id, created_at]
+          properties:
+            id: { type: integer }
+            cow_id: { type: string }
+            author_id: { type: integer }
+            created_at: { type: string, format: date-time }
+            updated_at: { type: [string, 'null'], format: date-time }
+    NoteRevision:
+      type: object
+      required: [id, note_id, previous_body, editor_id, edited_at]
+      properties:
+        id: { type: integer }
+        note_id: { type: integer }
+        previous_body: { type: string }
+        editor_id: { type: integer }
+        edited_at: { type: string, format: date-time }
+    DocumentCategory: { type: string, enum: [vet_report, lab_result, insemination_certificate, pedigree_certificate, treatment_record, photo, other] }
+    DocumentUpload:
+      type: object
+      required: [file, category]
+      properties:
+        file: { type: string, format: binary }
+        category: { $ref: '#/components/schemas/DocumentCategory' }
+        document_date: { type: string, format: date }
+        language: { type: string, enum: [en, ar, fr, mixed, unknown] }
+        alert_id: { type: integer }
+        agent_visible: { type: boolean, default: true }
+    DocumentUpdate:
+      type: object
+      properties:
+        category: { $ref: '#/components/schemas/DocumentCategory' }
+        document_date: { type: string, format: date }
+        language: { type: string }
+        agent_visible: { type: boolean }
+    Document:
+      type: object
+      required: [id, cow_id, filename, mime_type, size_bytes, sha256, category, uploaded_at, extraction_status, agent_visible]
+      properties:
+        id: { type: integer }
+        cow_id: { type: string }
+        uploader_id: { type: integer }
+        uploaded_at: { type: string, format: date-time }
+        filename: { type: string }
+        mime_type: { type: string, enum: [application/pdf, image/jpeg, image/png, image/webp, text/plain] }
+        size_bytes: { type: integer, maximum: 26214400 }
+        sha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        category: { $ref: '#/components/schemas/DocumentCategory' }
+        document_date: { type: [string, 'null'], format: date }
+        language: { type: string }
+        alert_id: { type: [integer, 'null'] }
+        agent_visible: { type: boolean }
+        extraction_status: { type: string, enum: [pending, processing, done, failed, skipped] }
+    DocChunk:
+      type: object
+      required: [chunk_index, text]
+      properties:
+        chunk_index: { type: integer }
+        page: { type: [integer, 'null'] }
+        text: { type: string }
+        ocr_confidence: { type: [number, 'null'] }
+        language: { type: string }
+
+    # ---------- alerts
+    AlertType: { type: string, enum: [possible_heat, possible_illness, possible_lameness, calving_watch, system] }
+    Severity: { type: string, enum: [watch, warn, urgent] }
+    AlertStatus: { type: string, enum: [open, acknowledged, resolved, false_alarm] }
+    Alert:
+      type: object
+      required: [id, site_id, type, severity, score, status, title, opened_at, rule_version, source]
+      properties:
+        id: { type: integer }
+        site_id: { type: string }
+        cow_id: { type: [string, 'null'], description: Null for system alerts }
+        type: { $ref: '#/components/schemas/AlertType' }
+        severity: { $ref: '#/components/schemas/Severity' }
+        score: { type: number }
+        status: { $ref: '#/components/schemas/AlertStatus' }
+        title: { $ref: '#/components/schemas/LocalizedMessage' }
+        opened_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        rule_version: { type: string }
+        model: { oneOf: [{ $ref: '#/components/schemas/ModelRef' }, { type: 'null' }] }
+        source: { $ref: '#/components/schemas/Source' }
+    EvidenceItem:
+      type: object
+      required: [signal, value, baseline_low, baseline_high]
+      properties:
+        signal: { $ref: '#/components/schemas/Metric' }
+        value: { type: number }
+        baseline_low: { type: number }
+        baseline_high: { type: number }
+        z: { type: number }
+        herd_correction: { type: number }
+        coverage: { type: number, minimum: 0, maximum: 1 }
+        window_from: { type: string, format: date-time }
+        window_to: { type: string, format: date-time }
+        label: { $ref: '#/components/schemas/LocalizedMessage' }
+    AlertDetail:
+      allOf:
+        - $ref: '#/components/schemas/Alert'
+        - type: object
+          required: [evidence]
+          properties:
+            evidence: { type: array, items: { $ref: '#/components/schemas/EvidenceItem' } }
+            record_context:
+              description: Record facts the rule used (e.g. days since insemination).
+              type: array
+              items:
+                type: object
+                properties:
+                  label: { $ref: '#/components/schemas/LocalizedMessage' }
+                  ref: { $ref: '#/components/schemas/SourceRef' }
+            clips: { type: array, items: { $ref: '#/components/schemas/Clip' } }
+            notes: { type: array, items: { $ref: '#/components/schemas/Note' } }
+            feedback: { type: array, items: { $ref: '#/components/schemas/AlertFeedback' } }
+    AlertEvent:
+      type: object
+      required: [event, alert]
+      properties:
+        event: { type: string, enum: [created, updated, closed] }
+        alert: { $ref: '#/components/schemas/Alert' }
+    AlertFeedbackCreate:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, enum: [confirmed, false_alarm, vet_called] }
+        comment: { type: string, maxLength: 2000 }
+    AlertFeedback:
+      allOf:
+        - $ref: '#/components/schemas/AlertFeedbackCreate'
+        - type: object
+          required: [id, alert_id, user_id, created_at]
+          properties:
+            id: { type: integer }
+            alert_id: { type: integer }
+            user_id: { type: integer }
+            created_at: { type: string, format: date-time }
+    Explanation:
+      type: object
+      required: [alert_id, locale, generated_by, paragraphs]
+      properties:
+        alert_id: { type: integer }
+        locale: { $ref: '#/components/schemas/Locale' }
+        generated_by: { type: string, enum: [agent, template] }
+        run_id: { type: [string, 'null'] }
+        paragraphs:
+          type: array
+          items:
+            type: object
+            required: [text, citations]
+            properties:
+              text: { type: string, description: Narrative in the user's language; numbers and cow IDs post-checked against tool output }
+              citations: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+
+    # ---------- time series
+    Series:
+      type: object
+      required: [metric, bucket, points]
+      properties:
+        metric: { $ref: '#/components/schemas/Metric' }
+        bucket: { type: string }
+        unit: { type: string }
+        points:
+          type: array
+          description: Missing buckets are absent, never zero.
+          items:
+            type: object
+            required: [ts, value]
+            properties:
+              ts: { type: string, format: date-time }
+              value: { type: number }
+              baseline_low: { type: [number, 'null'] }
+              baseline_high: { type: [number, 'null'] }
+              coverage: { type: [number, 'null'] }
+        source: { $ref: '#/components/schemas/Source' }
+
+    # ---------- clips
+    Clip:
+      type: object
+      required: [id, cam_id, start_ts, end_ts, sha256]
+      properties:
+        id: { type: integer }
+        cam_id: { type: string }
+        start_ts: { type: string, format: date-time }
+        end_ts: { type: string, format: date-time }
+        alert_id: { type: [integer, 'null'] }
+        sha256: { type: string }
+        retained: { type: boolean, description: Linked to a confirmed alert; exempt from cleanup }
+
+    # ---------- system
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status: { type: string, enum: [ok, degraded, down] }
+        version: { type: string }
+    ComponentStatus:
+      type: object
+      required: [component, status, last_seen]
+      properties:
+        component: { type: string }
+        kind: { type: string, enum: [service, camera, reader, wearable, env_sensor, model, disk] }
+        status: { type: string, enum: [ok, degraded, down, unknown] }
+        last_seen: { type: [string, 'null'], format: date-time }
+        message: { $ref: '#/components/schemas/LocalizedMessage' }
+        battery_pct: { type: [number, 'null'] }
+    SystemStatus:
+      type: object
+      required: [site_id, overall, simulated, components]
+      properties:
+        site_id: { type: string }
+        overall: { type: string, enum: [ok, degraded, down] }
+        simulated: { type: boolean, description: True if any sim data is present; UI shows the SIMULATED DATA banner }
+        offline_mode: { type: boolean }
+        disk_usage_pct: { type: number }
+        components: { type: array, items: { $ref: '#/components/schemas/ComponentStatus' } }
+        active_gaps: { type: array, items: { $ref: '#/components/schemas/DataGap' } }
+    DataGap:
+      type: object
+      required: [id, scope, from]
+      properties:
+        id: { type: integer }
+        scope: { type: string, description: 'component or device id, e.g. cam1, reader-feed-1, edge-host' }
+        from: { type: string, format: date-time }
+        to: { type: [string, 'null'], format: date-time }
+        reason: { $ref: '#/components/schemas/LocalizedMessage' }
+
+    # ---------- config
+    Zone:
+      type: object
+      required: [id, name, cam_id, roi]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        cam_id: { type: string }
+        roi:
+          description: Normalised polygon [[x, y], ...]
+          type: array
+          items: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        reader_id: { type: [string, 'null'] }
+    Camera:
+      type: object
+      required: [cam_id, name, live_stream]
+      properties:
+        cam_id: { type: string }
+        name: { type: string }
+        live_stream: { type: string, description: go2rtc stream name for WebRTC/MSE }
+        status: { type: string, enum: [ok, degraded, down, unknown] }
+    Reader:
+      type: object
+      required: [reader_id, kind]
+      properties:
+        reader_id: { type: string }
+        kind: { type: string, enum: [feed_fence, gate] }
+        tag_type: { type: string, enum: [uhf_epc, lf_fdx_b, lf_hdx] }
+        zone: { type: [string, 'null'] }
+        status: { type: string, enum: [ok, degraded, down, unknown] }
+
+    # ---------- orchestrator and proposals
+    ModelInfo:
+      type: object
+      required: [model, state, capabilities]
+      properties:
+        model: { $ref: '#/components/schemas/ModelRef' }
+        state: { type: string, enum: [registered, shadow, canary, live, disabled, retired] }
+        capabilities: { type: array, items: { type: string } }
+        bound_signals: { type: array, items: { type: string } }
+        licence: { type: string }
+    ModelHealth:
+      type: object
+      required: [model, counters]
+      properties:
+        model: { $ref: '#/components/schemas/ModelRef' }
+        counters: { type: object, additionalProperties: { type: number } }
+        watchdog: { type: string, enum: [ok, tripped] }
+    ProposalStatus: { type: string, enum: [proposed, approved, rejected, applied, failed] }
+    Proposal:
+      type: object
+      required: [id, kind, status, created_at, summary, evidence]
+      properties:
+        id: { type: integer }
+        kind: { type: string, enum: [model_action, record_draft] }
+        status: { $ref: '#/components/schemas/ProposalStatus' }
+        created_at: { type: string, format: date-time }
+        created_by_agent: { type: string, enum: [model_ops, records] }
+        run_id: { type: [string, 'null'] }
+        summary: { $ref: '#/components/schemas/LocalizedMessage' }
+        payload: { type: object, additionalProperties: true, description: 'tools.schema.json create_proposal_params or create_draft_event_params' }
+        evidence: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }
+        decided_by: { type: [integer, 'null'] }
+        decided_at: { type: [string, 'null'], format: date-time }
+        applied_at: { type: [string, 'null'], format: date-time }
+    ProposalDecision:
+      type: object
+      properties:
+        comment: { type: string, maxLength: 2000 }
+
+    # ---------- briefings
+    Briefing:
+      type: object
+      required: [id, created_at, locale, generated_by, sections]
+      properties:
+        id: { type: integer }
+        created_at: { type: string, format: date-time }
+        locale: { $ref: '#/components/schemas/Locale' }
+        generated_by: { type: string, enum: [agent, template] }
+        run_id: { type: [string, 'null'] }
+        sections:
+          type: array
+          items:
+            type: object
+            required: [heading, paragraphs]
+            properties:
+              heading: { $ref: '#/components/schemas/LocalizedMessage' }
+              paragraphs:
+                type: array
+                items:
+                  type: object
+                  required: [text, citations]
+                  properties:
+                    text: { type: string }
+                    citations: { type: array, items: { $ref: '#/components/schemas/SourceRef' } }

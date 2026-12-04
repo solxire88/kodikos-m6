@@ -1,0 +1,10 @@
+{
+  "schema": "cow.observation.v1",
+  "ts": "2026-12-04T11:15:03+01:00",
+  "site_id": "site-dev",
+  "source": "sim",
+  "cam_id": "cam1",
+  "frame_seq": 1,
+  "model": { "name": "cow-behav", "version": "0.0.0-mock" },
+  "tracks": []
+}

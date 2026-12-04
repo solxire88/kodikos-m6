@@ -1,0 +1,16 @@
+{
+  "schema": "sim.truth.v1",
+  "ts": "2026-12-04T10:15:03.250Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "scenario_id": "demo-48h",
+  "kind": "position",
+  "cow_id": "4127",
+  "position": {
+    "zone": "feed_alley",
+    "cam_id": "cam1",
+    "bbox": [0.41, 0.22, 0.58, 0.61],
+    "posture": "standing",
+    "behaviour": "eating"
+  }
+}

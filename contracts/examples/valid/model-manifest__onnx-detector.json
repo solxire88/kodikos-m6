@@ -1,0 +1,18 @@
+{
+  "manifest_version": 1,
+  "name": "coco-detector",
+  "version": "1.0.0",
+  "runtime": "onnx",
+  "execution_providers": ["OpenVINOExecutionProvider", "CPUExecutionProvider"],
+  "artifact": {
+    "path": "coco-detector/1.0.0/model.onnx",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "input": { "width": 640, "height": 640, "format": "rgb" },
+  "fps": { "max": 2 },
+  "cost": { "cpu_ms_per_frame": 180, "ram_mb": 600 },
+  "labels": ["cow"],
+  "capabilities": ["detection"],
+  "licence": "Apache-2.0",
+  "training_data": "COCO 2017 pretrained, cow class only"
+}

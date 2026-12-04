@@ -1,0 +1,13 @@
+{
+  "manifest_version": 1,
+  "name": "cow-behav",
+  "version": "0.0.0-mock",
+  "description": "Mock model: reads simulator truth and adds misses, flicker, ID switches and latency.",
+  "runtime": "mock",
+  "input": { "width": 640, "height": 360, "format": "rgb" },
+  "fps": { "min": 1, "max": 5 },
+  "cost": { "cpu_ms_per_frame": 1 },
+  "labels": ["cow"],
+  "capabilities": ["detection", "posture", "behaviour.eating", "behaviour.drinking", "behaviour.walking", "behaviour.mounting"],
+  "licence": "Apache-2.0"
+}

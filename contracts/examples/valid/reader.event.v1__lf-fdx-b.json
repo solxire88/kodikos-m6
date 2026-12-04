@@ -1,0 +1,11 @@
+{
+  "schema": "reader.event.v1",
+  "ts": "2026-12-04T06:02:11Z",
+  "site_id": "site-dev",
+  "source": "real",
+  "reader_id": "reader-gate-1",
+  "antenna": 1,
+  "tag_id": "012000123456789",
+  "tag_type": "lf_fdx_b",
+  "rssi": -40
+}

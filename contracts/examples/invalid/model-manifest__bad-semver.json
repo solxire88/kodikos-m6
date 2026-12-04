@@ -1,0 +1,11 @@
+{
+  "manifest_version": 1,
+  "name": "cow-behav",
+  "version": "v1",
+  "runtime": "mock",
+  "input": { "width": 640, "height": 360, "format": "rgb" },
+  "fps": { "max": 5 },
+  "labels": ["cow"],
+  "capabilities": ["posture"],
+  "licence": "Apache-2.0"
+}

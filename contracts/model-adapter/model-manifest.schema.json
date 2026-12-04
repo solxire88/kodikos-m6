@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/model-adapter/model-manifest.schema.json",
+  "$comment": "Manifest format v1. Every CowModel ships one. Stored in model_registry.manifest. Brief 3.1.",
+  "title": "ModelManifest",
+  "description": "Describes a vision model: identity, inputs, cost, the signals it emits and its licence. The orchestrator schedules and the UI shows only the capabilities listed here.",
+  "type": "object",
+  "required": ["manifest_version", "name", "version", "runtime", "input", "fps", "labels", "capabilities", "licence"],
+  "properties": {
+    "manifest_version": { "const": 1 },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{0,62}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+    },
+    "description": { "type": "string" },
+    "runtime": {
+      "description": "How the adapter runs the model. 'mock' reads simulator truth; 'onnx' uses ONNX Runtime.",
+      "type": "string",
+      "enum": ["mock", "onnx", "python"]
+    },
+    "execution_providers": {
+      "description": "ONNX Runtime providers in preference order, chosen by config at load time.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["CPUExecutionProvider", "OpenVINOExecutionProvider", "CUDAExecutionProvider"]
+      }
+    },
+    "artifact": {
+      "description": "Model file relative to the model store, with its checksum. Absent for runtime 'mock'.",
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["width", "height", "format"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "format": { "type": "string", "enum": ["rgb", "bgr", "gray"] }
+      }
+    },
+    "fps": {
+      "description": "Frame rate the model is designed for; the orchestrator may schedule lower.",
+      "type": "object",
+      "required": ["max"],
+      "properties": {
+        "min": { "type": "number", "exclusiveMinimum": 0 },
+        "max": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "cost": {
+      "description": "Measured cost per frame on the reference host, for scheduling within the compute budget.",
+      "type": "object",
+      "properties": {
+        "cpu_ms_per_frame": { "type": "number", "minimum": 0 },
+        "gpu_ms_per_frame": { "type": "number", "minimum": 0 },
+        "ram_mb": { "type": "number", "minimum": 0 }
+      }
+    },
+    "labels": {
+      "description": "Detection classes the model outputs.",
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "capabilities": {
+      "description": "Signals the model emits. Used by signal_binding and to decide which charts the UI shows.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "detection",
+          "tracking_hint",
+          "posture",
+          "behaviour.eating",
+          "behaviour.drinking",
+          "behaviour.walking",
+          "behaviour.mounting",
+          "keypoints",
+          "reid_embedding"
+        ]
+      }
+    },
+    "licence": {
+      "description": "SPDX identifier of the model weights and code licence, e.g. 'Apache-2.0', 'AGPL-3.0-only'.",
+      "type": "string",
+      "minLength": 1
+    },
+    "training_data": {
+      "description": "Short provenance note for the weights.",
+      "type": "string"
+    }
+  }
+}

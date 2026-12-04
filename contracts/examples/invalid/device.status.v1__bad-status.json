@@ -1,0 +1,9 @@
+{
+  "schema": "device.status.v1",
+  "ts": "2026-12-04T10:15:00Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "device_id": "reader-feed-1",
+  "device_kind": "reader",
+  "status": "alive"
+}

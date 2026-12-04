@@ -1,0 +1,12 @@
+{
+  "schema": "sensor.reading.v1",
+  "ts": "2026-12-04T13:00:00Z",
+  "site_id": "site-dev",
+  "source": "real",
+  "device_id": "env-barn-1",
+  "device_kind": "env_sensor",
+  "readings": [
+    { "metric": "ambient_temp_c", "value": 31.5, "unit": "degC" },
+    { "metric": "ambient_rh_pct", "value": 140, "unit": "pct", "quality": "suspect" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "sim.truth.v1",
+  "ts": "2026-12-04T08:00:00Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "scenario_id": "demo-48h",
+  "seed": 42,
+  "kind": "state_change",
+  "cow_id": "4127",
+  "state": "lame",
+  "onset_ts": "2026-12-03T06:00:00Z",
+  "expected_end_ts": "2026-12-10T06:00:00Z"
+}

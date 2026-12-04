@@ -1,0 +1,9 @@
+{
+  "schema": "sim.truth.v1",
+  "ts": "2026-12-04T14:02:00Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "scenario_id": "demo-48h",
+  "kind": "fault_injected",
+  "fault": { "type": "camera_dead", "target": "cam1" }
+}

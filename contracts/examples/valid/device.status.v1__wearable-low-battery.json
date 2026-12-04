@@ -1,0 +1,12 @@
+{
+  "schema": "device.status.v1",
+  "ts": "2026-12-04T10:00:00Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "device_id": "wear-0042",
+  "device_kind": "wearable",
+  "status": "degraded",
+  "battery_pct": 8,
+  "reason_key": "device.battery.low",
+  "reason_params": { "pct": 8 }
+}

@@ -1,0 +1,11 @@
+{
+  "agent": "records",
+  "tool": "create_draft_event",
+  "params": {
+    "cow_id": "4127",
+    "event_type": "treatment",
+    "fields": { "condition": "mastitis", "duration_days": 3 },
+    "event_date": "2026-12-03",
+    "evidence": [{ "type": "note", "id": "318" }]
+  }
+}

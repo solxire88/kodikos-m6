@@ -1,0 +1,9 @@
+{
+  "agent": "herd_insights",
+  "tool": "create_proposal",
+  "params": {
+    "action": "disable",
+    "model": { "name": "cow-behav", "version": "0.2.0" },
+    "evidence": [{ "type": "model", "id": "cow-behav@0.2.0" }]
+  }
+}

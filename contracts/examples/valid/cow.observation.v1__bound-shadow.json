@@ -1,0 +1,35 @@
+{
+  "schema": "cow.observation.v1",
+  "ts": "2026-12-04T10:15:03.650Z",
+  "site_id": "site-dev",
+  "source": "real",
+  "cam_id": "cam1",
+  "frame_seq": 182935,
+  "model": { "name": "cow-behav", "version": "0.2.0" },
+  "shadow": true,
+  "latency_ms": 180,
+  "tracks": [
+    {
+      "track_id": 17,
+      "class": "cow",
+      "bbox": [0.42, 0.22, 0.59, 0.61],
+      "det_p": 0.88,
+      "zone": "gate",
+      "posture": { "label": "standing", "p": 0.9 },
+      "behaviour": { "label": "walking", "p": 0.66 },
+      "cow_id": "4127",
+      "id_method": "rfid_bound",
+      "id_confidence": 0.97
+    },
+    {
+      "track_id": 18,
+      "bbox": [0.1, 0.5, 0.3, 0.9],
+      "zone": null,
+      "posture": { "label": "lying", "p": 0.81 },
+      "behaviour": { "label": "none", "p": 0.95 },
+      "cow_id": null,
+      "id_method": "unresolved",
+      "id_confidence": 0
+    }
+  ]
+}

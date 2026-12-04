@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/mqtt/device.status.v1.schema.json",
+  "title": "DeviceStatusV1",
+  "description": "Heartbeat and last-will for readers and other devices. Retained. The MQTT last-will payload is the same schema with status 'offline' and last_will true. Topics: barn/{site}/reader/{reader_id}/status/v1 and barn/{site}/device/{device_id}/status/v1. Brief 4.4.",
+  "type": "object",
+  "required": ["schema", "ts", "site_id", "source", "device_id", "device_kind", "status"],
+  "properties": {
+    "schema": { "const": "device.status.v1" },
+    "ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "site_id": { "$ref": "common.v1.schema.json#/$defs/site_id" },
+    "source": { "$ref": "common.v1.schema.json#/$defs/source" },
+    "device_id": {
+      "description": "Reader ID for readers, device ID otherwise. Must match the topic segment.",
+      "$ref": "common.v1.schema.json#/$defs/entity_id"
+    },
+    "device_kind": {
+      "type": "string",
+      "enum": ["reader", "wearable", "env_sensor", "camera"]
+    },
+    "status": { "type": "string", "enum": ["online", "degraded", "offline"] },
+    "last_will": {
+      "description": "True only in the broker-delivered last-will message.",
+      "type": "boolean",
+      "default": false
+    },
+    "reason_key": { "$ref": "common.v1.schema.json#/$defs/message_key" },
+    "reason_params": { "$ref": "common.v1.schema.json#/$defs/message_params" },
+    "heartbeat_interval_s": {
+      "description": "Expected seconds between heartbeats; ingest marks the device silent after 3 missed intervals.",
+      "type": "integer",
+      "minimum": 1,
+      "default": 30
+    },
+    "uptime_s": { "type": "integer", "minimum": 0 },
+    "battery_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+    "fw_version": { "type": "string" },
+    "clock_skew_ms": {
+      "description": "Device clock minus host clock at last sync, if known.",
+      "type": "integer"
+    }
+  }
+}

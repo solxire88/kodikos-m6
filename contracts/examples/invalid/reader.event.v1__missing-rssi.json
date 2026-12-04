@@ -1,0 +1,10 @@
+{
+  "schema": "reader.event.v1",
+  "ts": "2026-12-04T10:15:02.900Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "reader_id": "reader-feed-1",
+  "antenna": 2,
+  "tag_id": "E2801160600002084D7A1C3F",
+  "tag_type": "uhf_epc"
+}

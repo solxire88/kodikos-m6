@@ -1,0 +1,5 @@
+{
+  "agent": "records",
+  "tool": "create_draft_event",
+  "params": { "cow_id": "4127", "event_type": "insemination", "fields": {}, "evidence": [] }
+}

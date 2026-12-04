@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.barn.local/mqtt/reader.event.v1.schema.json",
+  "title": "ReaderEventV1",
+  "description": "One RFID tag read at a fixed reader. A read means 'tag T was at reader R at time ts'. Published on barn/{site}/reader/{reader_id}/read/v1. Brief 3.3.",
+  "type": "object",
+  "required": ["schema", "ts", "site_id", "source", "reader_id", "antenna", "tag_id", "tag_type", "rssi"],
+  "properties": {
+    "schema": { "const": "reader.event.v1" },
+    "ts": { "$ref": "common.v1.schema.json#/$defs/ts" },
+    "site_id": { "$ref": "common.v1.schema.json#/$defs/site_id" },
+    "source": { "$ref": "common.v1.schema.json#/$defs/source" },
+    "reader_id": { "$ref": "common.v1.schema.json#/$defs/entity_id" },
+    "antenna": {
+      "description": "Antenna port on the reader, starting at 1.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "tag_id": {
+      "description": "Tag identifier as read: UHF EPC as uppercase hex, or ISO 11784 FDX-B as 'CCC NNNNNNNNNNNN' digits without spaces (15 digits).",
+      "type": "string",
+      "pattern": "^([0-9A-F]{8,64}|[0-9]{15})$"
+    },
+    "tag_type": {
+      "type": "string",
+      "enum": ["uhf_epc", "lf_fdx_b", "lf_hdx"]
+    },
+    "rssi": {
+      "description": "Received signal strength in dBm.",
+      "type": "number",
+      "minimum": -120,
+      "maximum": 20
+    },
+    "read_count": {
+      "description": "Number of raw reads aggregated into this event by the reader adapter (default 1).",
+      "type": "integer",
+      "minimum": 1,
+      "default": 1
+    },
+    "seq": {
+      "description": "Optional monotonic sequence per reader, used to detect missed or duplicate messages.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

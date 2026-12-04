@@ -1,0 +1,9 @@
+{
+  "schema": "cow.observation.v1",
+  "ts": "2026-12-04T10:15:03.250Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "cam_id": "cam1",
+  "frame_seq": 1,
+  "tracks": []
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "cow.observation.v1",
+  "ts": "2026-12-04T10:15:03.250Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "cam_id": "cam1",
+  "frame_seq": 1,
+  "model": { "name": "cow-behav", "version": "0.0.0-mock" },
+  "tracks": [
+    {
+      "track_id": 17,
+      "bbox": [410, 220, 580, 610],
+      "posture": { "label": "standing", "p": 0.93 },
+      "behaviour": { "label": "eating", "p": 0.71 }
+    }
+  ]
+}

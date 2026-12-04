@@ -1,0 +1,21 @@
+{
+  "schema": "system.health.v1",
+  "ts": "2026-12-04T14:02:10Z",
+  "site_id": "site-dev",
+  "source": "real",
+  "component": "vision-cam1",
+  "version": "0.1.0",
+  "status": "down",
+  "checks": [
+    {
+      "name": "frames",
+      "status": "down",
+      "value": 0,
+      "unit": "fps",
+      "since": "2026-12-04T14:02:00Z",
+      "message_key": "health.camera.no_frames",
+      "params": { "cam_id": "cam1", "seconds": 10 }
+    },
+    { "name": "mqtt", "status": "ok" }
+  ]
+}

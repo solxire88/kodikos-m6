@@ -1,0 +1,9 @@
+{
+  "schema": "sensor.reading.v1",
+  "ts": "2026-12-04T10:15:00Z",
+  "site_id": "site-dev",
+  "source": "sim",
+  "device_id": "gw-1",
+  "device_kind": "gateway",
+  "readings": [{ "metric": "body_temp_c", "value": 38.6, "unit": "degC" }]
+}
