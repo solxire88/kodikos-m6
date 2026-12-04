@@ -1,0 +1,17 @@
+# Shared ruff config for every Python module and package.
+target-version = "py312"
+line-length = 100
+extend-exclude = [
+  "packages/contracts-py/src",  # generated
+  "**/node_modules",
+]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # Arabic text in strings and comments is intentional
+
+[lint.isort]
+known-first-party = ["barn_*", "barnsim"]
+
+[format]
+quote-style = "double"
