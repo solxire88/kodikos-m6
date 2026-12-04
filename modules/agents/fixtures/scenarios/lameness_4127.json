@@ -1,0 +1,142 @@
+{
+  "alert_id": "77",
+  "tools": {
+    "alert_evidence": {
+      "alert_id": "77",
+      "cow_id": "4127",
+      "alert_type": "possible_lameness",
+      "severity": "warn",
+      "rule_version": "lameness-v1",
+      "evidence": [
+        {
+          "signal": "lying_min",
+          "value": 612,
+          "baseline_low": 470,
+          "baseline_high": 560,
+          "z": 2.4,
+          "coverage": 0.96,
+          "source": {
+            "type": "series",
+            "id": "4127:lying_min:2026-12-03"
+          }
+        },
+        {
+          "signal": "activity_index",
+          "value": 41.5,
+          "baseline_low": 55,
+          "baseline_high": 75,
+          "z": -2.1,
+          "coverage": 0.93,
+          "source": {
+            "type": "series",
+            "id": "4127:activity_index:2026-12-03"
+          }
+        }
+      ]
+    },
+    "cow_summary": {
+      "cow_id": "4127",
+      "name": "Noura",
+      "status": "lactating",
+      "group": "Pen A",
+      "parity": 3,
+      "days_in_milk": 142,
+      "repro_status": "open",
+      "events": [
+        {
+          "ts": "2026-11-12T09:00:00Z",
+          "kind": "hoof_trim",
+          "details": {
+            "lameness_score": 2
+          },
+          "source": {
+            "type": "event",
+            "id": "31"
+          }
+        }
+      ]
+    },
+    "cow_notes": {
+      "notes": [
+        {
+          "note_id": "9",
+          "ts": "2026-11-12T10:00:00Z",
+          "category": "health",
+          "language": "en",
+          "pinned": false,
+          "body": "Hoof trimming done, mild sensitivity on rear left.",
+          "source": {
+            "type": "note",
+            "id": "9"
+          }
+        },
+        {
+          "note_id": "10",
+          "ts": "2026-11-20T08:30:00Z",
+          "category": "health",
+          "language": "ar",
+          "pinned": true,
+          "body": "زار الطبيب البيطري البقرة، خراج خفيف في الحافر.",
+          "source": {
+            "type": "note",
+            "id": "10"
+          }
+        }
+      ]
+    },
+    "search_cow_documents": {
+      "hits": [
+        {
+          "document_id": "5",
+          "category": "vet_report",
+          "document_date": "2026-11-12",
+          "excerpt": "Vet visit. Mild hoof abscess on rear left. Follow up next week.",
+          "ocr_confidence": null,
+          "rank": 0.9,
+          "source": {
+            "type": "document",
+            "id": "5",
+            "page": 1,
+            "chunk": 0
+          }
+        }
+      ]
+    },
+    "attention_list": {
+      "items": [
+        {
+          "rank": 1,
+          "cow_id": "4127",
+          "alert_id": "77",
+          "alert_type": "possible_lameness",
+          "severity": "warn",
+          "score": 7.5,
+          "reasons": [
+            {
+              "key": "reason.lying_up",
+              "params": {
+                "hours": 10
+              }
+            }
+          ],
+          "source": {
+            "type": "alert",
+            "id": "77"
+          }
+        },
+        {
+          "rank": 2,
+          "cow_id": "4102",
+          "alert_id": "78",
+          "alert_type": "possible_heat",
+          "severity": "watch",
+          "score": 4.1,
+          "source": {
+            "type": "alert",
+            "id": "78"
+          }
+        }
+      ]
+    }
+  }
+}

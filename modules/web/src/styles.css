@@ -44,3 +44,508 @@ body {
 .muted {
   color: #5b6660;
 }
+
+/* ---- Phase 1 pages. Logical properties only (inline/block), so RTL needs no overrides. */
+.page-narrow {
+  max-inline-size: 420px;
+}
+.topbar a.brand {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-inline-start: auto;
+}
+.lang-switch {
+  margin-inline-start: 0;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.primary {
+  background: #1f5f3f;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding-block: 0.4rem;
+  padding-inline: 1rem;
+}
+.ghost {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding-block: 0.2rem;
+  padding-inline: 0.6rem;
+}
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #1f5f3f;
+  text-decoration: underline;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.form label.check {
+  flex-direction: row;
+  align-items: center;
+}
+.form input:not([type="checkbox"]),
+.form select,
+.form textarea {
+  font: inherit;
+  padding: 0.4rem;
+  border: 1px solid #b9c2bc;
+  border-radius: 6px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.error {
+  color: #a4161a;
+  font-weight: 700;
+}
+.gap-banner {
+  background: #fff3cd;
+  color: #5c4400;
+  padding-block: 0.25rem;
+  padding-inline: 1rem;
+}
+.gap-banner ul {
+  margin: 0;
+  padding-inline-start: 1rem;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.75rem;
+  border-block-start: 4px solid #1f5f3f;
+}
+.stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.sev-watch {
+  border-color: #3a6ea5;
+}
+.sev-warn {
+  border-color: #c77d00;
+}
+.sev-urgent {
+  border-color: #a4161a;
+}
+.health-degraded {
+  border-color: #c77d00;
+}
+.health-down {
+  border-color: #a4161a;
+}
+.badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding-inline: 0.5rem;
+  background: #e6ebe8;
+}
+.attention,
+.timeline,
+.notes,
+.documents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.attention-item {
+  border-inline-start-style: solid;
+  border-inline-start-width: 4px;
+  padding-inline-start: 0.75rem;
+}
+.attention-item a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  color: inherit;
+  text-decoration: none;
+}
+.attention-item a:hover strong {
+  text-decoration: underline;
+}
+.reasons {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+.back {
+  display: inline-block;
+  margin-block-end: 0.5rem;
+  color: #1f5f3f;
+}
+.cow-name {
+  display: inline-block;
+  margin-inline-start: 0.75rem;
+  font-size: 1rem;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+.columns > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.record {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.record dt {
+  color: #5b6660;
+  font-size: 0.85rem;
+}
+.record dd {
+  margin: 0;
+  font-weight: 700;
+}
+.tag {
+  margin-inline-end: 0.5rem;
+  font-family: ui-monospace, monospace;
+}
+.timeline li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  border-block-end: 1px solid #e6ebe8;
+  padding-block-end: 0.4rem;
+}
+.notes li.pinned {
+  border-inline-start: 3px solid #c77d00;
+  padding-inline-start: 0.5rem;
+}
+.note-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.documents li {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Phase 2: navigation, alert evidence, status page. Logical properties only. */
+.nav {
+  display: flex;
+  gap: 1rem;
+  margin-inline-start: 1.5rem;
+}
+.nav a {
+  color: #dfeee5;
+  text-decoration: none;
+}
+.nav a[aria-current="page"] {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.health-banner {
+  padding-block: 0.25rem;
+  padding-inline: 1rem;
+  background: #fff3cd;
+  color: #5c4400;
+}
+.health-banner.health-down {
+  background: #a4161a;
+  color: #fff;
+}
+.health-banner a {
+  color: inherit;
+  font-weight: 700;
+}
+.attention-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.attention-row a {
+  color: #1f5f3f;
+}
+.cow-link {
+  font-weight: 700;
+}
+.alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin-block-end: 1rem;
+}
+.badge.sim {
+  background: #b7410e;
+  color: #fff;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.ghost.dark {
+  color: #1d2521;
+}
+.evidence {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.band {
+  position: relative;
+  block-size: 14px;
+  margin-block: 0.35rem;
+  background: #eef1ef;
+  border-radius: 7px;
+}
+.band-range {
+  position: absolute;
+  inset-block: 0;
+  background: #b9d8c6;
+  border-radius: 7px;
+}
+.band-value {
+  position: absolute;
+  inset-block: -3px;
+  inline-size: 4px;
+  margin-inline-start: -2px;
+  background: #1f5f3f;
+  border-radius: 2px;
+}
+.band-value.outside {
+  background: #a4161a;
+}
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  text-align: start;
+  padding-block: 0.4rem;
+  padding-inline: 0.5rem;
+  border-block-end: 1px solid #e6ebe8;
+}
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding-inline: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.st-ok {
+  background: #d9efe2;
+  color: #1f5f3f;
+}
+.st-degraded {
+  background: #fff3cd;
+  color: #5c4400;
+}
+.st-down {
+  background: #f8d7da;
+  color: #a4161a;
+}
+.st-unknown {
+  background: #e6ebe8;
+  color: #3d4842;
+}
+
+.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.live-layout {
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+}
+@media (max-width: 800px) {
+  .live-layout {
+    grid-template-columns: 1fr;
+  }
+}
+/* Video and zones are image space: the frame stays left to right in right-to-left pages, so
+   the zone polygons and their number badges use physical left/top on purpose. */
+.live-frame {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0b0f0d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.live-frame video,
+.live-frame img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.zone-overlay {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.zone-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+.zone-badge.static {
+  position: static;
+  transform: none;
+  vertical-align: middle;
+}
+.live-offline {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  color: #fff;
+}
+.live-state {
+  margin-block: 0.5rem 0;
+  color: #3d4842;
+}
+.live-state-live {
+  color: #1f5f3f;
+  font-weight: 700;
+}
+
+.proposal h3 {
+  margin-block-end: 0.25rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0;
+}
+
+.facts dt {
+  color: var(--muted, #5b6b62);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* ---- PWA, tablet and touch */
+.offline-banner {
+  background: #5b6660;
+  color: #fff;
+  text-align: center;
+  padding-block: 0.4rem;
+  padding-inline: 1rem;
+}
+.topbar-actions button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.2);
+}
+/* Tablets (about 768 to 1100 px): use the width, wrap the nav instead of squeezing it. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .page {
+    max-inline-size: none;
+    padding: 1.25rem;
+  }
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+  .nav {
+    flex-wrap: wrap;
+  }
+}
+/* Touch screens: every control is at least 44 px tall, with room between links. */
+@media (pointer: coarse) {
+  button,
+  select,
+  input,
+  textarea,
+  .nav a {
+    min-block-size: 44px;
+  }
+  .nav {
+    gap: 0.5rem;
+  }
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0.5rem;
+  }
+}

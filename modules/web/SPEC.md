@@ -36,17 +36,17 @@ React PWA for staff: overview and attention list, cow page (record, notes, docum
 
 Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **Cut** (drop first under time pressure, in the brief's cut order).
 
-- [ ] (Must) App shell, routing, i18n (FormatJS/ICU) with `en` + `ar`, language switch saved per user, RTL
-- [ ] (Must) Bundled Arabic + Latin font (Noto Sans / Noto Sans Arabic via `@fontsource`)
-- [ ] (Must) API client typed from `@barn/contracts`; mock server from `openapi.yaml`
-- [ ] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
-- [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips
-- [ ] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called
-- [ ] (Must) Live view (go2rtc WebRTC) with zone overlay and detections; identity bound/unresolved
-- [ ] (Must) System status page
-- [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips
+- [x] (Must) App shell, routing, i18n (FormatJS/ICU) with `en` + `ar`, language switch saved per user, RTL
+- [x] (Must) Bundled Arabic + Latin font (Noto Sans / Noto Sans Arabic via `@fontsource`)
+- [x] (Must) API client typed from `@barn/contracts`; mock server from `openapi.yaml`
+- [x] (Must) Login; overview with ranked attention list; SIMULATED banner; data-gap banners
+- [ ] (Must) Cow page: record summary, timeline, notes (add from alert), documents upload, 7-day signals with baseline band, alert history, clips. Done: record summary, active tags, timeline, notes (add), documents (upload, download). Not yet: add note from an alert, signals, alert history, clips
+- [x] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called. Done: evidence against the cow's baseline band, record context, acknowledge, feedback (confirmed / false alarm / vet called), linked notes with add-from-alert, clip list. Not yet: clip playback (vision module)
+- [ ] (Must) Live view (go2rtc) with zone overlay and detections; identity bound/unresolved. Done: camera list and status, live video (MSE over WebSocket, snapshot fallback), zone polygons with numbered legend, show/hide zones, right-to-left safe. Not yet: detections overlay and identity bound/unresolved (no HTTP endpoint or contract for them; needs a contract change proposal)
+- [x] (Must) System status page (services, devices, battery, disk, open data gaps; stale shown as unknown; refreshes every 30 s and on live alerts)
+- [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips. Done: approval queue (`#/approvals`: filter by status, action/model/evidence, approve or reject with a comment, 403/409 shown). Not yet: briefing view, citation chips
 - [ ] (Should) Feeding, lying/activity and wearable charts (ECharts) shown only for available capabilities
-- [ ] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts
+- [x] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts. Done: manifest with icons, install button, service worker (offline shell only, never `/api/` or `/live/`), offline banner, tablet and touch-size CSS, alarm toggle with a beep for new urgent alerts
 - [ ] (Cut) Trajectory and heat-map visualisations
 - [ ] (Cut) Push / WhatsApp / SMS notifications
 
@@ -72,4 +72,20 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 
 ### Known gaps
 
-- Skeleton only: no business logic yet.
+- Hardening and PWA done: error boundary, request timeout (20 s, uploads 120 s), 401 signs the user out, service worker, alarm, translation tests (key parity, ICU placeholders, Arabic plurals, no English left in Arabic). Not verified in a real browser: service worker offline behaviour, install prompt, alarm sound, tablet layout. The Arabic text is not reviewed by a native speaker.
+- The alarm needs one click to enable (browser autoplay rules) and only sounds while the app is open: there are no push notifications.
+- Phase 1 done: login, overview (counts, attention list), cow page (record, tags, timeline, notes, documents), SIMULATED and data-gap banners.
+- Phase 2 done: alert page with evidence and actions, system status page, data-health banner, live updates from `GET /alerts/stream` (attention list, open alert and status refresh on change). Not yet: live view, signals charts, approval queue, PWA offline shell, clip playback.
+- Phase 3 (live view) done: `#/live` and `#/live/<cam_id>`. Not yet: detections and identity on the video (needs a contract: no endpoint serves detections), signals charts, approval queue, PWA offline shell, clip playback.
+- Live video uses MSE over the go2rtc WebSocket (`/live/api/ws`), not WebRTC: WebRTC needs UDP 8555 published and ICE candidates configured, which compose does not do (infra gap). Where MSE is missing or fails, the page shows `/live/api/frame.jpeg` refreshed every second and retries the stream with backoff (2 s to 30 s). Verified in a real browser against a real go2rtc with a synthetic H.264 stream.
+- go2rtc refuses a WebSocket whose `Origin` differs from its `Host`. Behind Caddy both are the same site; the Vite dev proxy rewrites `Origin` to the target (see `vite.config.ts`, env `GO2RTC_PROXY`).
+- Infra gaps found: Caddy's `/live/*` has no authentication, so anyone who can reach the edge can watch the cameras. The API on main has no `/config/cameras` or `/config/zones` routes yet (the Prism mock serves them), so the live page shows an error against the real API until they exist.
+- Camera status on the live page is read once; it does not refresh on its own.
+- Phase 3 (approval queue) done. The page lists `GET /proposals?status=` and decides with `POST /proposals/{id}/approve|reject`. The API on main has no `/proposals` routes yet (Prism serves them), and the buttons are shown to every signed-in user: the API must answer 403 for those not allowed, and the page shows that. Record drafts show summary and evidence only, because their payload shape is not in the contract.
+- Live alerts are read with `fetch` (not `EventSource`) so the Bearer header goes along; reconnects with backoff (2 s to 60 s) and resumes with `Last-Event-ID`. Against the Prism mock the stream has no real events.
+- Overview and status need the api phase-2 routes (`/herd/*`, `/alerts/*`, `/system/*`) when pointed at the real API.
+- Routing is hash based (`#/`, `#/cows/<id>`): no router dependency and no server rewrite rules.
+- The session token is kept in `sessionStorage` and sent as a Bearer header, because the Prism mock does not use the API's HttpOnly cookie. Once the UI only talks to the real API, the cookie alone is safer (an XSS cannot read it).
+- Message keys the UI does not know yet (new alert types) fall back to a generic label per kind, never to raw English.
+- No screenshot tests yet; behaviour tests in `src/App.test.tsx` use a fake `fetch` with simulated data.
+- On a drive without symlink support (some Windows setups), `pnpm install` cannot link `@barn/contracts`; install with `--config.node-linker=hoisted` and copy `packages/contracts-ts` to `modules/web/node_modules/@barn/contracts`.

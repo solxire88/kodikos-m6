@@ -1,0 +1,52 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 238 >>
+stream
+BT /F1 12 Tf 72 720 Td 16 TL
+(SIMULATED VET REPORT \(source: sim\)) Tj T*
+(Cow 0412, visit on 2026-11-28.) Tj T*
+(Rumen fill low, temperature 39.6 C. Suspected mild ketosis.) Tj T*
+(Treatment: propylene glycol 300 ml for 3 days.) Tj T*
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 150 >>
+stream
+BT /F1 12 Tf 72 720 Td 16 TL
+(Follow-up on 2026-12-01.) Tj T*
+(Appetite back to normal. Milk yield recovering.) Tj T*
+(Next check in 7 days.) Tj T*
+ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000191 00000 n 
+0000000317 00000 n 
+0000000606 00000 n 
+0000000732 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+933
+%%EOF

@@ -6,25 +6,25 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | --- | --- | --- | --- | --- | --- | --- |
 | contracts | 0 | not started | @TODO-owner | chore/scaffold | 2026-12-04 | v1 drafted by scaffold (schemas, OpenAPI 0.1, tools, DB); needs team review |
 | infra | 0 | not started | @TODO-owner | | 2026-12-04 | compose + Mosquitto auth scaffolded |
-| db | 0 | not started | @TODO-owner | | 2026-12-04 | 3 migrations scaffolded and tested up/down/up |
-| simulator | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| ingest | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| detection | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| api | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| web | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
+| db | 0 | ready for integration | @solxire88 | mod/db/seed-and-roles | 2026-12-04 | seed (40 cows, mock model, admin), role/NOTIFY/time-series tests; grant fix migration |
+| simulator | 1 | ready for integration | @solxire88 | mod/simulator/v0 | 2026-12-04 | backfill/live/demo, faults, truth, records CSV, fixtures; 30-day backfill 133 s |
+| ingest | 1 | ready for integration | @solxire88 | mod/ingest/v0 | 2026-12-04 | validation, idempotent batch writes, tag/wearable mapping, gate binding rule, gaps, plausibility, own health; 30-day backfill replay 128 s; backfill must use `--replay` (broker drops at full MQTT speed) |
+| detection | 1 | ready for integration | @solxire88 | mod/detection/v0 | 2026-12-04 | features, baselines, herd correction, heat/illness/lameness/calving rules (versioned YAML), lifecycle (dedup, hysteresis, cool-down, budget, mutes), system alerts for outages; demo month: scripted heat, fever and lameness found |
+| api | 1 | in progress | @TODO-owner | mod/api/phase-2 | 2026-12-04 | phases 1-2: auth, cows, notes, documents, CSV import, herd, alerts, SSE, system status |
+| web | 1 | in progress | @TODO-owner | mod/web/pwa-hardening | 2026-12-04 | phases 1-4: login, overview, cow page, alert evidence and actions, status page, live alerts, banners, live view (go2rtc MSE, zone overlay), approval queue, PWA offline shell, urgent-alert alarm, error boundary, timeouts, translation tests; detections need a contract |
+| vision | 1 | in progress | @TODO-owner | mod/vision/phase-1 | 2026-12-04 | phase 1: mock CowModel, tracker, zone assignment, observation + health publishing with watchdog (library + demo, no MQTT, video or clips yet) |
 | orchestrator | 1 | in progress | @TODO-owner | mod/orchestrator/phase-2 | 2026-12-04 | phases 1-2: registry, bindings, schedule budget, shadow comparison, health and watchdog, Model Ops tool API on :8100, proposals in agent_proposal applied on approval; registry still in memory, no MQTT yet, phase-2 SQL not run on a real DB |
-| docs-worker | 1 | not started | @TODO-owner | | 2026-12-04 | |
-| agents | 2 | not started | @TODO-owner | | 2026-12-04 | starts on fake LLM + stubbed tools |
-| edge-devices | 2 | not started | @TODO-owner | | 2026-12-04 | pilot |
+| docs-worker | 1 | in progress | @TODO-owner | mod/docs-worker/phase-1 | 2026-12-04 | phase 1: SKIP LOCKED queue, text PDF and plain text extraction, note chunking |
+| agents | 2 | in progress | @TODO-owner | mod/agents/langgraph | 2026-12-04 | phase 2: LangGraph Supervisor (routes by caller task, LLM label or EN/AR keywords; logs its own run; `barn-agents ask`). Phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals; Model Ops comparison and proposal (rule-based, stub tools) |
+| edge-devices | 2 | in progress | @TODO-owner | mod/edge-devices/phase-1 | 2026-12-04 | phase 1: reader adapters (UHF EPC, FDX-B) on a generic line protocol, dedup, heartbeat and last-will, buffer and replay, TCP reader simulator, wearable stub; no real reader or MQTT client yet |
 
 ## Integration milestone (end to end through the simulator)
 
 | Check | Modules | Status |
 | --- | --- | --- |
 | `make up` + migrations + seed, all health checks green | infra, db | not started |
-| Simulator backfill → ingest → 40 cows of data in hypertables | simulator, ingest, db | not started |
-| Five scripted events appear as ranked alerts with evidence | simulator, ingest, detection, api, web | not started |
+| Simulator backfill → ingest → 40 cows of data in hypertables | simulator, ingest, db | done (via `barn-ingest --replay`) |
+| Five scripted events appear as ranked alerts with evidence | simulator, ingest, detection, api, web | done through API and web (30-day backfill: illness 4124 urgent, lameness 4109 warn, heat 4112 with evidence in the attention list); web shows "other signal" for reason keys until it has en/ar strings for `alert.reason.*` |
 | Live view with detections and zone overlay; identity bound/unresolved shown | vision, ingest, web | not started |
-| Kill camera / reader ⇒ status banner, no false alerts | simulator, ingest, detection, web | not started |
+| Kill camera / reader ⇒ status banner, no false alerts | simulator, ingest, detection, web | done (live demo: camera and reader outages each give one system alert and a banner, no cow alerts); banner says "reason unknown" until web has strings for the new `gap.reason.*` keys |
 | Agent explanation cites notes and documents; Model Ops proposal approved in UI | agents, api, orchestrator, docs-worker, web | not started |

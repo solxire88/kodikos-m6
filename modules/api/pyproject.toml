@@ -6,6 +6,8 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
   "barn-contracts",
   "fastapi>=0.115",
+  "psycopg[binary]>=3.2",
+  "python-multipart>=0.0.18",
   "uvicorn>=0.32",
 ]
 
