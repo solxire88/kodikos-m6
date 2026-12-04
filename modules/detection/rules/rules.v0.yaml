@@ -1,0 +1,133 @@
+# Detection rules, version 0 (brief 3.4). Heuristics to tune with the farm vet, NOT clinical
+# truth: thresholds here were set on simulator data and prove the pipeline, not accuracy.
+# Changing a number changes behaviour: bump `version`, it is stored on every alert.
+version: v0.1
+
+# Features are aggregated into windows aligned to site-local midnight. One window of the day
+# is one baseline bucket (3 h windows: 8 buckets per day).
+window_h: 3
+timezone: Africa/Algiers
+
+# A signal must also be sustained: at least `fraction` of the windows in the horizon lean the
+# same way by `z` (so one huge window cannot carry a two-day rule). A rule may override it.
+sustain: { z: 0.5, fraction: 0.6 }
+
+baseline:
+  days: 14 # history per bucket: the same window on each of the previous days
+  min_days: 5 # fewer valid days: no baseline, no z, no alert
+  z_clip: 8 # robust z is clipped to +-8
+herd:
+  min_cows: 10 # herd median needs this many cows with a valid z in the window
+  blackout_zero_fraction:
+    0.9 # this share of cows with zero feeding while it is normally
+    # high means the reader is dead: infrastructure, not illness
+
+# kind: sum = minutes (or counts) per window, rescaled by coverage; mean = average of readings.
+# sigma floor = max(abs, rel * |median|): keeps a very regular cow from getting huge z values.
+signals:
+  feeding_min: { kind: sum, sigma_abs: 3.0, sigma_rel: 0.20 }
+  feed_visits: { kind: sum, sigma_abs: 0.7, sigma_rel: 0.25 }
+  lying_min: { kind: sum, sigma_abs: 8.0, sigma_rel: 0.20 }
+  rumination_min: { kind: sum, sigma_abs: 5.0, sigma_rel: 0.20 }
+  activity_index: { kind: mean, sigma_abs: 1.0, sigma_rel: 0.10 }
+  body_temp_c: { kind: mean, sigma_abs: 0.15, sigma_rel: 0.0, cadence_min: 15 }
+
+# Alert types. `must` signals all hold; at least `any_of.min` of `any_of.signals` hold.
+# A signal "holds" when its herd-corrected period z passes `z` in direction `dir` and the
+# raw change is at least `min_delta` (natural units, per day for sums, per window for means).
+# The rule must hold now and `persist_h` hours earlier. It clears (hysteresis) only when it
+# fails at `clear_ratio` of every threshold for `clear_h` hours.
+rules:
+  possible_heat:
+    title_key: alert.heat.title
+    horizon_h: 9
+    min_windows: 2
+    persist_h: 3
+    must:
+      - { signal: activity_index, dir: up, z: 5.0, min_delta: 4.0 }
+    any_of:
+      min: 1
+      signals:
+        - { signal: feeding_min, dir: down, z: 1.0 }
+        - { signal: lying_min, dir: down, z: 1.5 }
+    mounting: { min_frames: 3, min_confidence: 0.6, hours: 12 } # counts as one more support
+    severity: # first matching tier wins
+      - { level: warn, min_signals: 3 }
+      - { level: watch, min_signals: 1 }
+    cooldown_h: 12
+    clear_ratio: 0.5
+    clear_h: 6
+    records: { cycle_days: 21, cycle_tolerance_days: 3, vwp_days: 45, max_cycles: 4 }
+
+  possible_illness:
+    title_key: alert.illness.title
+    horizon_h: 12
+    min_windows: 3
+    persist_h: 6
+    any_of:
+      min: 2
+      require_one_of: [body_temp_c, rumination_min] # feeding + activity alone is also lameness
+      signals:
+        - { signal: feeding_min, dir: down, z: 1.5 }
+        - { signal: rumination_min, dir: down, z: 1.5 }
+        - { signal: activity_index, dir: down, z: 1.5 }
+        - { signal: body_temp_c, dir: up, z: 2.0, min_delta: 0.4 }
+    severity:
+      - { level: urgent, min_signals: 3, requires: [body_temp_c] }
+      - { level: warn, min_signals: 3 }
+      - { level: watch, min_signals: 2 }
+    cooldown_h: 24
+    clear_ratio: 0.5
+    clear_h: 12
+
+  possible_lameness:
+    title_key: alert.lameness.title
+    horizon_h: 48
+    min_windows: 8
+    persist_h: 12
+    sustain: { z: 0.5, fraction: 0.5 } # a slow change: half the windows leaning is enough
+    must:
+      - { signal: lying_min, dir: up, z: 3.5 }
+    any_of:
+      min: 1
+      signals:
+        - { signal: feed_visits, dir: down, z: 2.0 }
+        - { signal: activity_index, dir: down, z: 3.0 }
+    yields_to: [possible_illness] # fever explains the same signals better
+    severity:
+      - { level: warn, min_signals: 3 }
+      - { level: watch, min_signals: 2 }
+    cooldown_h: 48
+    clear_ratio: 0.5
+    clear_h: 24
+
+  calving_watch:
+    title_key: alert.calving.title
+    horizon_h: 6
+    min_windows: 2
+    persist_h: 0
+    window_days: { before: 7, after: 3 } # around the expected date
+    gestation_days: 283
+    any_of:
+      min: 1
+      signals:
+        - { signal: activity_index, dir: up, z: 1.5 }
+        - { signal: body_temp_c, dir: down, z: 1.5, min_delta: 0.3 }
+    severity:
+      - { level: warn, min_signals: 2 }
+      - { level: watch, min_signals: 1 }
+    cooldown_h: 24
+    clear_ratio: 0.5
+    clear_h: 12
+
+lifecycle:
+  daily_budget: 5 # new cow alerts per site-local day (env ALERT_DAILY_BUDGET)
+  urgent_bypasses_budget: false # true lets urgent alerts exceed the budget
+  false_alarm_cooldown_factor: 2 # a false-alarm label doubles the cool-down
+  min_herd_signal_fraction: 0.5 # below this share of cows with a signal, it is not used
+  rebuild_h: 6 # feature minutes recomputed each run (catches late data)
+
+system:
+  # components and devices whose open data_gap becomes a system alert (not per wearable)
+  device_kinds: [camera, reader, env_sensor]
+  wearable_outage_fraction: 0.3 # one alert when this share of wearables is out
