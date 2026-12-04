@@ -34,6 +34,16 @@ class Settings:
     cookie_secure: bool = False
     # token -> agent name, from AGENT_TOKENS="herd_insights=<token>,records=<token>"
     agent_tokens: Mapping[str, str] = field(default_factory=dict)
+    # Orchestrator tool API (the /orchestrator/* routes proxy to it). The token must be one the
+    # orchestrator maps to the `model_ops` agent (its AGENT_TOKEN_MODEL_OPS).
+    orchestrator_url: str = ""
+    orchestrator_token: str = ""
+    # Where vision stored clips: a folder, or an S3 bucket when clip_s3_endpoint is set.
+    clip_store: Path = Path("./storage/clips")
+    clip_s3_endpoint: str = ""
+    clip_s3_bucket: str = "barn-clips"
+    clip_s3_access_key: str = ""
+    clip_s3_secret_key: str = ""
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -50,4 +60,11 @@ class Settings:
             session_ttl_hours=int(os.environ.get("SESSION_TTL_HOURS", "12")),
             cookie_secure=os.environ.get("COOKIE_SECURE", "false").lower() == "true",
             agent_tokens=parse_agent_tokens(os.environ.get("AGENT_TOKENS", "")),
+            orchestrator_url=os.environ.get("ORCHESTRATOR_URL", "").rstrip("/"),
+            orchestrator_token=os.environ.get("ORCHESTRATOR_TOKEN", ""),
+            clip_store=Path(os.environ.get("CLIP_STORE", "./storage/clips")),
+            clip_s3_endpoint=os.environ.get("CLIP_S3_ENDPOINT", ""),
+            clip_s3_bucket=os.environ.get("CLIP_S3_BUCKET", "barn-clips"),
+            clip_s3_access_key=os.environ.get("CLIP_S3_ACCESS_KEY", ""),
+            clip_s3_secret_key=os.environ.get("CLIP_S3_SECRET_KEY", ""),
         )

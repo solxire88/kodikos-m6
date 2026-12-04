@@ -5,6 +5,7 @@ description = "api module"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "barn-contracts",
+  "boto3>=1.35",
   "fastapi>=0.115",
   "psycopg[binary]>=3.2",
   "python-multipart>=0.0.18",
