@@ -1,6 +1,9 @@
 # Build from the repo root: docker build -f modules/vision/Dockerfile .
 FROM python:3.12-slim
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
+# ffmpeg: frame grabber and clip recorder (stream copy)
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
 ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY packages/contracts-py /app/packages/contracts-py
@@ -11,4 +14,4 @@ RUN uv sync --frozen --no-dev
 ENV PATH="/app/modules/vision/.venv/bin:$PATH"
 RUN useradd --system --uid 10001 app
 USER app
-CMD ["barn-vision"]
+CMD ["barn-vision", "run"]
