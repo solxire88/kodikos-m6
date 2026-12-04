@@ -1,0 +1,16 @@
+[project]
+name = "barn-repo-tools"
+version = "0.1.0"
+description = "Repo tooling: contract checks, codegen, module scaffolding, board."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "jsonschema[format]>=4.23",
+  "referencing>=0.35",
+  "pyyaml>=6.0",
+  "openapi-spec-validator>=0.7",
+  "datamodel-code-generator[http]>=0.26",
+  "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
