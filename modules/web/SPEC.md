@@ -44,7 +44,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Must) Alert detail: evidence, clip, acknowledge / false alarm / vet called. Done: evidence against the cow's baseline band, record context, acknowledge, feedback (confirmed / false alarm / vet called), linked notes with add-from-alert, clip list. Not yet: clip playback (vision module)
 - [ ] (Must) Live view (go2rtc) with zone overlay and detections; identity bound/unresolved. Done: camera list and status, live video (MSE over WebSocket, snapshot fallback), zone polygons with numbered legend, show/hide zones, right-to-left safe. Not yet: detections overlay and identity bound/unresolved (no HTTP endpoint or contract for them; needs a contract change proposal)
 - [x] (Must) System status page (services, devices, battery, disk, open data gaps; stale shown as unknown; refreshes every 30 s and on live alerts)
-- [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips
+- [ ] (Should) Approval queue (proposals), briefing view, alert explanation with citation chips. Done: approval queue (`#/approvals`: filter by status, action/model/evidence, approve or reject with a comment, 403/409 shown). Not yet: briefing view, citation chips
 - [ ] (Should) Feeding, lying/activity and wearable charts (ECharts) shown only for available capabilities
 - [ ] (Should) PWA install + offline shell; tablet layout; audible alarm for urgent alerts
 - [ ] (Cut) Trajectory and heat-map visualisations
@@ -79,6 +79,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - go2rtc refuses a WebSocket whose `Origin` differs from its `Host`. Behind Caddy both are the same site; the Vite dev proxy rewrites `Origin` to the target (see `vite.config.ts`, env `GO2RTC_PROXY`).
 - Infra gaps found: Caddy's `/live/*` has no authentication, so anyone who can reach the edge can watch the cameras. The API on main has no `/config/cameras` or `/config/zones` routes yet (the Prism mock serves them), so the live page shows an error against the real API until they exist.
 - Camera status on the live page is read once; it does not refresh on its own.
+- Phase 3 (approval queue) done. The page lists `GET /proposals?status=` and decides with `POST /proposals/{id}/approve|reject`. The API on main has no `/proposals` routes yet (Prism serves them), and the buttons are shown to every signed-in user: the API must answer 403 for those not allowed, and the page shows that. Record drafts show summary and evidence only, because their payload shape is not in the contract.
 - Live alerts are read with `fetch` (not `EventSource`) so the Bearer header goes along; reconnects with backoff (2 s to 60 s) and resumes with `Last-Event-ID`. Against the Prism mock the stream has no real events.
 - Overview and status need the api phase-2 routes (`/herd/*`, `/alerts/*`, `/system/*`) when pointed at the real API.
 - Routing is hash based (`#/`, `#/cows/<id>`): no router dependency and no server rewrite rules.

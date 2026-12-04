@@ -148,6 +148,13 @@ export const api = {
   systemStatus: () => json<Schemas["SystemStatus"]>("/system/status"),
   cameras: () => json<Schemas["Camera"][]>("/config/cameras"),
   zones: () => json<Schemas["Zone"][]>("/config/zones"),
+  proposals: (status?: Schemas["ProposalStatus"]) =>
+    json<Schemas["Proposal"][]>(`/proposals${status ? `?status=${status}` : ""}`),
+  decideProposal: (id: number, decision: "approve" | "reject", comment?: string) =>
+    json<Schemas["Proposal"]>(`/proposals/${id}/${decision}`, {
+      method: "POST",
+      json: comment ? { comment } : {},
+    }),
 
   async downloadDocument(documentId: number): Promise<Blob> {
     const res = await send(`/documents/${documentId}/content`, { accept: "*/*" });

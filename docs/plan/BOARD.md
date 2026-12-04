@@ -11,7 +11,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | ingest | 1 | ready for integration | @solxire88 | mod/ingest/v0 | 2026-12-04 | validation, idempotent batch writes, tag/wearable mapping, gate binding rule, gaps, plausibility, own health; 30-day backfill replay 128 s; backfill must use `--replay` (broker drops at full MQTT speed) |
 | detection | 1 | ready for integration | @solxire88 | mod/detection/v0 | 2026-12-04 | features, baselines, herd correction, heat/illness/lameness/calving rules (versioned YAML), lifecycle (dedup, hysteresis, cool-down, budget, mutes), system alerts for outages; demo month: scripted heat, fever and lameness found |
 | api | 1 | in progress | @TODO-owner | mod/api/phase-2 | 2026-12-04 | phases 1-2: auth, cows, notes, documents, CSV import, herd, alerts, SSE, system status |
-| web | 1 | in progress | @TODO-owner | mod/web/live-view | 2026-12-04 | phases 1-3: login, overview, cow page, alert evidence and actions, status page, live alerts, banners, live view (go2rtc MSE, zone overlay); detections need a contract |
+| web | 1 | in progress | @TODO-owner | mod/web/approval-queue | 2026-12-04 | phases 1-3: login, overview, cow page, alert evidence and actions, status page, live alerts, banners, live view (go2rtc MSE, zone overlay), approval queue; detections need a contract |
 | vision | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | orchestrator | 1 | not started | @TODO-owner | | 2026-12-04 | |
 | docs-worker | 1 | in progress | @TODO-owner | mod/docs-worker/phase-1 | 2026-12-04 | phase 1: SKIP LOCKED queue, text PDF and plain text extraction, note chunking |

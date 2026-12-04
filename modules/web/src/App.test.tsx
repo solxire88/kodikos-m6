@@ -55,6 +55,20 @@ let pushAlert: ((event: Schemas["AlertEvent"]) => void) | null;
 let cameras: Schemas["Camera"][];
 let camerasDown: boolean;
 let zonesDown: boolean;
+let proposals: Schemas["Proposal"][];
+let decideConflict: boolean;
+
+const proposal = (over: Partial<Schemas["Proposal"]>): Schemas["Proposal"] => ({
+  id: 7,
+  kind: "model_action",
+  status: "proposed",
+  created_at: "2026-12-04T08:00:00Z",
+  created_by_agent: "model_ops",
+  summary: { key: "proposal.model.promote" },
+  payload: { action: "promote", model: { name: "heat-rule", version: "1.1.0" } },
+  evidence: [{ type: "comparison", id: "cmp-heat-1" }],
+  ...over,
+});
 
 const feedCamera: Schemas["Camera"] = {
   cam_id: "cam1",
@@ -233,6 +247,20 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
       return camerasDown ? problem(503, "error.service_unavailable") : reply(200, cameras);
     case "GET /config/zones":
       return zonesDown ? problem(503, "error.service_unavailable") : reply(200, zones);
+    case "GET /proposals": {
+      const status = url.searchParams.get("status");
+      return reply(
+        200,
+        proposals.filter((p) => !status || p.status === status),
+      );
+    }
+    case "POST /proposals/7/approve":
+    case "POST /proposals/7/reject": {
+      if (decideConflict) return problem(409, "error.http.409");
+      const status = method === "POST" && path.endsWith("approve") ? "approved" : "rejected";
+      proposals = proposals.map((p) => ({ ...p, status, decided_at: "2026-12-04T09:30:00Z" }));
+      return reply(200, proposals[0]);
+    }
     case "GET /cows/9999":
       return problem(404, "error.cow.not_found");
     default:
@@ -250,6 +278,8 @@ beforeEach(() => {
   cameras = [feedCamera];
   camerasDown = false;
   zonesDown = false;
+  proposals = [proposal({})];
+  decideConflict = false;
   setToken(null);
   window.location.hash = "";
   vi.stubGlobal("fetch", vi.fn(fakeFetch));
@@ -512,6 +542,61 @@ describe("phase 3: live view", () => {
   });
 });
 
+describe("phase 3: approval queue", () => {
+  it("lists what is waiting, with the action, model and evidence", async () => {
+    await signIn();
+    go("#/approvals");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("قائمة الموافقات");
+    expect(await screen.findByText("ترقية إلى التشغيل الفعلي")).toBeInTheDocument();
+    expect(screen.getByText("heat-rule 1.1.0")).toBeInTheDocument();
+    expect(screen.getByText("cmp-heat-1")).toBeInTheDocument();
+    expect(screen.getByText("وكيل عمليات النماذج", { exact: false })).toBeInTheDocument();
+    expect(calls.some((c) => c.path === "/proposals" && c.method === "GET")).toBe(true);
+    expect(screen.getByRole("link", { name: "الموافقات" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("approves with a comment and the item leaves the waiting list", async () => {
+    await signIn();
+    go("#/approvals");
+    fireEvent.change(await screen.findByLabelText("تعليق (اختياري)"), {
+      target: { value: "looks fine" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "موافقة" }));
+    expect(await screen.findByText("لا شيء في هذه القائمة.")).toBeInTheDocument();
+    const post = calls.find((c) => c.method === "POST" && c.path === "/proposals/7/approve");
+    expect(post?.body).toEqual({ comment: "looks fine" });
+  });
+
+  it("rejects without a comment", async () => {
+    await signIn();
+    go("#/approvals");
+    fireEvent.click(await screen.findByRole("button", { name: "رفض" }));
+    await screen.findByText("لا شيء في هذه القائمة.");
+    const post = calls.find((c) => c.path === "/proposals/7/reject");
+    expect(post?.body).toEqual({});
+  });
+
+  it("shows decided items without buttons", async () => {
+    proposals = [proposal({ status: "applied", decided_at: "2026-12-04T09:30:00Z" })];
+    await signIn();
+    go("#/approvals");
+    await screen.findByText("لا شيء في هذه القائمة.");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "applied" } });
+    expect(await screen.findByText("ترقية إلى التشغيل الفعلي")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "موافقة" })).not.toBeInTheDocument();
+    expect(screen.getByText(/تم القرار/)).toBeInTheDocument();
+  });
+
+  it("says so when someone else already decided", async () => {
+    decideConflict = true;
+    await signIn();
+    go("#/approvals");
+    fireEvent.click(await screen.findByRole("button", { name: "موافقة" }));
+    expect(await screen.findByText("تم اتخاذ قرار بشأن هذا مسبقًا.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "موافقة" })).toBeEnabled();
+  });
+});
+
 describe("parseSse", () => {
   it("splits complete messages and keeps the rest", () => {
     const { messages, rest } = parseSse(
@@ -530,6 +615,8 @@ describe("parseSse", () => {
 describe("parseHash", () => {
   it.each([
     ["#/status", { name: "status" }],
+    ["#/approvals", { name: "approvals" }],
+    ["#/approvals/", { name: "approvals" }],
     ["#/live", { name: "live" }],
     ["#/live/", { name: "live" }],
     ["#/live/cam1", { name: "live", camId: "cam1" }],
