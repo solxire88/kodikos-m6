@@ -8,7 +8,7 @@ ok()   { echo "  ok   $*"; }
 bad()  { echo "  FAIL $*"; fail=1; }
 
 echo "compose"
-for profile in "" simulator ingest detection api web vision orchestrator agents docs-worker edge-devices video ollama edge demo; do
+for profile in "" simulator ingest detection api web vision orchestrator agents docs-worker edge-devices video ollama s3 edge demo; do
   args=(--env-file "$root/.env.example" -f "$root/docker-compose.yml")
   [[ -n "$profile" ]] && args+=(--profile "$profile")
   if docker compose "${args[@]}" config -q 2>/dev/null; then ok "config ${profile:-default}"; else bad "config ${profile:-default}"; fi
