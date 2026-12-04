@@ -1,0 +1,16 @@
+# Simulated farm used to train and test the LightGBM detector (all data is source: sim).
+# Same herd as the dev seed (herd_seed 42), 60 days, and illness / lameness raised far above
+# the demo rates so that a month holds enough episodes to learn from. Heat cycles are natural.
+# Run with --seed 11 for the training farm and --seed 12 for the test farm.
+scenario_id: ml-train
+seed: 11
+backfill_days: 60
+herd_size: 40
+herd_seed: 42
+
+background:
+  heat_cycles: true
+  illness_per_cow_month: 0.7
+  lameness_per_cow_month: 0.6
+  faults: false # outages are a different problem (gap gating); keep the labels clean
+  heat_stress_days: 3

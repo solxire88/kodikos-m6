@@ -39,7 +39,7 @@ Tiers follow brief §5: **Must** (MVP), **Should** (after Musts are stable), **C
 - [x] (Should) Calving watch from expected date + restlessness
 - [ ] (Should) Pregnancy as a derived status and due-for-check task (no detection): not started; calving watch derives pregnancy from records internally
 - [x] (Should) Publish `system.health.v1` (`detection`) with rule run timings
-- [ ] (Cut) LightGBM v1 models (pilot P4, shadow only)
+- [x] (Cut) LightGBM v1 models (pilot P4, shadow only): `src/barn_detection/ml.py`, `ml/` (labels, dataset builder, training, notebook, model). Trained on simulated data only; predicts `healthy | heat | illness | lameness`, never opens an alert
 - [ ] (Cut) In-app threshold editing (config file instead)
 
 ## Standalone dev mode
@@ -63,6 +63,10 @@ Pure functions for baselines and rules tested with in-memory feature frames buil
 - [x] Known gaps listed below
 
 ### Known gaps
+
+- **LightGBM is shadow only and trained on simulated data.** The model (`ml/model`, notebook in `ml/notebooks/lightgbm_detector.ipynb`, labels in `ml/LABELS.md`) learned the simulator's rhythms; its test numbers (separate simulated farm, same herd) prove the pipeline, not accuracy on a farm. It beats the v0 rules on episodes found and lead time for heat and lameness, ties on illness, but raises **more false lameness alerts** (about 7 per 100 cows per day against under 1) because it is tuned for F1 on rows and has no dedup, cool-down or budget around it. Promotion needs the brief's test on real labelled alerts at the same alert budget.
+- **ML output is not visible in the app.** Alert `evidence` items are contract-defined (signal readings), and predictions have no table. Shadow output goes to the run report, `system.health.v1` (`ml_scored`, `ml_flagged`), `ML_SHADOW_LOG` and `barn-detection predict`. Showing it needs a contract change.
+- **Training/serving differences.** The live engine leaves alert-flagged days out of baselines; the offline dataset has no alerts, so serving can differ slightly. Rules were compared without record gating or camera evidence. No cow metadata (days in milk, parity) is a feature yet.
 
 - Thresholds are calibrated on one simulated demo month. On the last 10 days of the backfill about 80 % of alerts match simulator truth; the misses are lameness watches on healthy cows and one unexplained heat. Real herds need recalibration through `alert_feedback` (false alarms), which v0 does not yet read to adapt thresholds.
 - Heat alerts are `watch` only unless three signals agree (mounting from the camera counts as one); a cow inseminated within two weeks is gated by records, so a true return heat can be missed (sim cow 4117).

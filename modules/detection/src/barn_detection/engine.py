@@ -17,6 +17,7 @@ from typing import Any
 from barn_detection import __version__
 from barn_detection import records as rec
 from barn_detection.config import Settings
+from barn_detection.ml import MlScorer, Prediction
 from barn_detection.repository import AlertRow, Repository
 from barn_detection.rules import (
     RuleResult,
@@ -38,6 +39,11 @@ CAUSE_TITLES = {
     "env_sensor": "alert.system.sensor_offline",
 }
 UPDATE_EVERY = timedelta(minutes=60)
+RULE_LABEL = {
+    "possible_heat": "heat",
+    "possible_illness": "illness",
+    "possible_lameness": "lameness",
+}
 
 
 @dataclass
@@ -65,17 +71,23 @@ class RunReport:
     budget_dropped: int = 0
     candidates: int = 0
     cows: int = 0
+    ml_scored: int = 0  # cows the model scored (shadow)
+    ml_flagged: dict[str, int] = field(default_factory=dict)  # sick label -> cows
+    ml_agree: int = 0  # flagged cows where a rule also has a candidate for the same label
+    ml_error: bool = False
     timings_ms: dict[str, float] = field(default_factory=dict)
 
 
 class Engine:
     def __init__(
-        self, settings: Settings, rules: dict[str, Any], repo: Repository, publish=None
+        self, settings: Settings, rules: dict[str, Any], repo: Repository, publish=None,
+        scorer: MlScorer | None = None,
     ) -> None:  # fmt: skip
         self.s = settings
         self.rules = rules
         self.repo = repo
         self.publish = publish
+        self.scorer = scorer
         self.sig = Signals(rules, settings.coverage_min)
         self.version = str(rules["version"])
         self.lc = rules["lifecycle"]
@@ -85,6 +97,7 @@ class Engine:
         self.last: RunReport | None = None
         self.db_ok = True
         self.budget_dropped_today = 0
+        self.last_predictions: list[Prediction] = []
 
     # ------------------------------------------------------------------ one run
     def run(self, as_of: datetime) -> RunReport:
@@ -197,6 +210,7 @@ class Engine:
                 }
                 candidates[(cow_id, name)] = Candidate(cow_id, name, result, sev, result.score, ev)
         rep.candidates = len(candidates)
+        rule_hits = {(cow, RULE_LABEL[name]) for cow, name in candidates if name in RULE_LABEL}
 
         # a rule that yields to another does not fire next to it (fever beats lameness)
         for cow_id, name in list(candidates):
@@ -245,7 +259,40 @@ class Engine:
             rep.opened += 1
         self.budget_dropped_today = rep.budget_dropped
 
+        self._shadow_predict(as_of, list(cows), rule_hits, rep)
         self._system_alerts(as_of, t1, blackout, by_key, rep)
+
+    # ------------------------------------------------------------------ ML (shadow)
+    def _shadow_predict(
+        self, as_of: datetime, cows: list[str], rule_hits: set[tuple[str, str]], rep: RunReport
+    ) -> None:
+        """Predict labels with the model, log them, count them. Never changes an alert, and a
+        failure here never stops the rules."""
+        if self.scorer is None:
+            return
+        try:
+            preds = self.scorer.predict(self.sig, as_of, cows)
+            rep.ml_scored = len(preds)
+            for p in preds:
+                if p.label != "healthy":
+                    rep.ml_flagged[p.label] = rep.ml_flagged.get(p.label, 0) + 1
+                    rep.ml_agree += (p.cow_id, p.label) in rule_hits
+            self.scorer.log_shadow(preds)
+            self.last_predictions = preds
+        except Exception:
+            rep.ml_error = True
+            log.exception("ML scoring failed; rules are unaffected")
+
+    def predict_labels(self, as_of: datetime) -> list[Prediction]:
+        """Features and windows as of `as_of`, then the model's labels. Opens no alert."""
+        if self.scorer is None:
+            raise RuntimeError("no model loaded (ML_MODE=off or no model in ml/model)")
+        as_of = as_of.astimezone(UTC)
+        t1 = as_of.replace(second=0, microsecond=0)
+        self._features(t1)
+        self._windows(t1)
+        self.repo.commit()
+        return self.scorer.predict(self.sig, as_of, [c.cow_id for c in self.repo.cows()])
 
     def _open(self, cand: Candidate, as_of: datetime) -> None:
         rule = self.rules["rules"][cand.rule]
@@ -403,6 +450,11 @@ class Engine:
             checks.append({"name": "budget", "unit": "count", "value": rep.budget_dropped,
                            "status": "degraded" if rep.budget_dropped else "ok"})  # fmt: skip
             checks.append({"name": "cows", "status": "ok", "value": rep.cows, "unit": "count"})
+            if self.scorer is not None:
+                checks.append({"name": "ml_scored", "status": "degraded" if rep.ml_error else "ok",
+                               "value": rep.ml_scored, "unit": "count"})  # fmt: skip
+                checks.append({"name": "ml_flagged", "status": "ok",
+                               "value": sum(rep.ml_flagged.values()), "unit": "count"})  # fmt: skip
         status = (
             "down"
             if not self.db_ok
