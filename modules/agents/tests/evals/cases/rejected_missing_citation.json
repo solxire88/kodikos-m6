@@ -5,9 +5,6 @@
   "expect": {
     "generated_by": "template",
     "status": "postcheck_rejected",
-    "violations": [
-      "citation.none:",
-      "citation.missing:Cow 4127 spent 612 minutes lying down."
-    ]
+    "violations": ["citation.none:", "citation.missing:Cow 4127 spent 612 minutes lying down."]
   }
 }

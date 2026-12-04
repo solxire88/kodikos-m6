@@ -5,8 +5,6 @@
   "expect": {
     "generated_by": "template",
     "status": "postcheck_rejected",
-    "violations": [
-      "citation.unknown:S9"
-    ]
+    "violations": ["citation.unknown:S9"]
   }
 }
