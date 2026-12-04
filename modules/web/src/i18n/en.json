@@ -264,5 +264,14 @@
   "approvals.reject": "Reject",
   "approvals.decided": "Decided {when}",
   "error.http.403": "You are not allowed to do this.",
-  "error.http.409": "This was already decided."
+  "error.http.409": "This was already decided.",
+  "offline.banner": "You are offline. Showing the data loaded last; it may be out of date.",
+  "alarm.enable": "Turn on alarm sound",
+  "alarm.mute": "Mute alarm sound",
+  "alarm.hint": "Plays a sound when a new urgent alert arrives",
+  "install.button": "Install app",
+  "error.boundary.title": "This page crashed",
+  "error.boundary.body": "Something unexpected happened. Your data is safe. Reload the page to continue.",
+  "error.boundary.reload": "Reload",
+  "error.timeout": "The server took too long to answer."
 }
