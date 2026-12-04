@@ -5,6 +5,8 @@ description = "edge-devices module"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "barn-contracts",
+  "paho-mqtt>=2.2.0",
+  "pyserial>=3.5",
 ]
 
 [project.scripts]

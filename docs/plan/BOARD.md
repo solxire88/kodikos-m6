@@ -16,7 +16,7 @@ Update your row when you claim, pause, or finish a module (`make board` prints i
 | orchestrator | 1 | in progress | @TODO-owner | mod/orchestrator/phase-1 | 2026-12-04 | phase 1: model registry and state machine, signal bindings, schedule budget, shadow comparison, health and watchdog, Model Ops tool API, approve-then-apply (all in memory, no DB or broker yet) |
 | docs-worker | 1 | in progress | @TODO-owner | mod/docs-worker/phase-1 | 2026-12-04 | phase 1: SKIP LOCKED queue, text PDF and plain text extraction, note chunking |
 | agents | 2 | in progress | @TODO-owner | mod/agents/langgraph | 2026-12-04 | phase 2: LangGraph Supervisor (routes by caller task, LLM label or EN/AR keywords; logs its own run; `barn-agents ask`). Phase 1: LLM and tool clients, post-check, Herd Insights alert explanation, template fallbacks, EN + AR evals; Model Ops comparison and proposal (rule-based, stub tools) |
-| edge-devices | 2 | in progress | @TODO-owner | mod/edge-devices/phase-1 | 2026-12-04 | phase 1: reader adapters (UHF EPC, FDX-B) on a generic line protocol, dedup, heartbeat and last-will, buffer and replay, TCP reader simulator, wearable stub; no real reader or MQTT client yet |
+| edge-devices | 2 | ready for integration | @solxire88 | mod/edge-devices/runner | 2026-12-04 | `run` service: MQTT link with last-will, TCP and serial sources with reconnect, buffer and replay, heartbeat; checked against a real Mosquitto; no real reader or vendor protocol tested |
 
 ## Integration milestone (end to end through the simulator)
 

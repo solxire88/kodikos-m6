@@ -11,4 +11,4 @@ RUN uv sync --frozen --no-dev
 ENV PATH="/app/modules/edge-devices/.venv/bin:$PATH"
 RUN useradd --system --uid 10001 app
 USER app
-CMD ["barn-edge-devices"]
+CMD ["barn-edge-devices", "run"]
