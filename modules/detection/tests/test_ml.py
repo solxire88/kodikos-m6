@@ -139,6 +139,31 @@ def test_the_toy_model_predicts_each_label_on_an_unseen_herd(model_dir):
     assert sum(label != "healthy" for label in got.values()) <= 6  # mostly quiet on healthy cows
 
 
+def test_persistence_holds_back_a_label_until_it_has_lasted(model_dir, tmp_path):
+    picks = {"illness": COWS[25]}
+    sig = signals(herd(42, picks))
+    cow = COWS[25]
+    quick = MlScorer(MlModel.load(model_dir))  # persistence 1: every point stands alone
+    meta = json.loads((model_dir / "meta.json").read_text())
+    slow_dir = tmp_path / "slow"
+    slow_dir.mkdir()
+    (slow_dir / "model.txt").write_bytes((model_dir / "model.txt").read_bytes())
+    (slow_dir / "meta.json").write_text(json.dumps({**meta, "persist": {"illness": 5}}))
+    slow = MlScorer(MlModel.load(slow_dir))
+    assert slow.model.max_persist == 5 and quick.model.max_persist == 1
+
+    def label(scorer, at):
+        return {p.cow_id: p.label for p in scorer.predict(sig, at, [cow])}[cow]
+
+    early = [START + timedelta(hours=h) for h in (3, 6, 9, 12)]  # the episode has just begun
+    # somewhere early the single-point model already says illness; five points in a row cannot
+    # have held yet, so the persistent scorer keeps quiet there
+    flagged_early = [at for at in early if label(quick, at) == "illness"]
+    assert flagged_early, "the toy model should notice the fever early"
+    assert all(label(slow, at) == "healthy" for at in flagged_early[:1])
+    assert label(slow, NOW) == label(quick, NOW) == "illness"  # a day in: it has held
+
+
 def test_a_cow_with_no_usable_window_gets_no_prediction(model_dir):
     rows = [r for r in windows() if r.cow_id != COWS[0]]
     scorer = MlScorer(MlModel.load(model_dir))

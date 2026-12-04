@@ -36,10 +36,16 @@
     "valid_share_16w"
   ],
   "thresholds": {
-    "heat": 0.34,
-    "illness": 0.52,
-    "lameness": 0.38
+    "heat": 0.6,
+    "illness": 0.45,
+    "lameness": 0.7
   },
+  "persist": {
+    "heat": 1,
+    "illness": 1,
+    "lameness": 2
+  },
+  "budget_false_alerts_per_100_cows_day": 1.0,
   "calibration": {
     "healthy": {
       "x": [
@@ -141,22 +147,22 @@
   "metrics": {
     "test_lightgbm": {
       "precision": {
-        "healthy": 0.925,
-        "heat": 0.837,
-        "illness": 0.986,
-        "lameness": 0.785
+        "healthy": 0.887,
+        "heat": 0.887,
+        "illness": 0.985,
+        "lameness": 0.955
       },
       "recall": {
-        "healthy": 0.959,
-        "heat": 0.664,
-        "illness": 0.965,
-        "lameness": 0.675
+        "healthy": 0.994,
+        "heat": 0.613,
+        "illness": 0.967,
+        "lameness": 0.45
       },
       "f1": {
-        "healthy": 0.942,
-        "heat": 0.74,
+        "healthy": 0.937,
+        "heat": 0.725,
         "illness": 0.976,
-        "lameness": 0.725
+        "lameness": 0.611
       },
       "support": {
         "healthy": 12243,
@@ -193,6 +199,33 @@
       "lameness": 0.804
     },
     "episodes_lightgbm": {
+      "episodes": {
+        "heat": 58,
+        "illness": 53,
+        "lameness": 47
+      },
+      "found": {
+        "heat": 45,
+        "illness": 53,
+        "lameness": 39
+      },
+      "found_%": {
+        "heat": 77.6,
+        "illness": 100.0,
+        "lameness": 83.0
+      },
+      "median_lead_h": {
+        "heat": 6.2,
+        "illness": 4.5,
+        "lameness": 26.5
+      },
+      "false_alerts_per_100_cows_day": {
+        "heat": 0.05,
+        "illness": 0.0,
+        "lameness": 0.96
+      }
+    },
+    "episodes_lightgbm_f1_only": {
       "episodes": {
         "heat": 58,
         "illness": 53,

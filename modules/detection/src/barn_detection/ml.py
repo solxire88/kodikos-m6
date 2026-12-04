@@ -118,10 +118,16 @@ class MlModel:
         if tuple(meta["labels"]) != LABELS or tuple(meta["features"]) != FEATURE_NAMES:
             raise ValueError("model was trained with other labels or features than this code")
         self.thresholds: dict[str, float] = meta["thresholds"]
+        # A sick label stands only after this many points in a row predicted it (default 1).
+        self.persist: dict[str, int] = {k: int(v) for k, v in meta.get("persist", {}).items()}
         self.calibration: dict[str, tuple[np.ndarray, np.ndarray]] = {
             k: (np.asarray(v["x"], dtype=float), np.asarray(v["y"], dtype=float))
             for k, v in meta["calibration"].items()
         }
+
+    @property
+    def max_persist(self) -> int:
+        return max([1, *self.persist.values()])
 
     @property
     def version(self) -> str:
@@ -171,23 +177,45 @@ class MlScorer:
         self.model = model
         self.shadow_log = shadow_log
 
+    def _points(self, sig: Signals, as_of: datetime, cow: str) -> list[list[float] | None]:
+        """Feature vectors for the newest point and the ones before it, `None` when empty."""
+        out: list[list[float] | None] = []
+        for k in range(self.model.max_persist):
+            vec = feature_vector(sig, cow, as_of - k * sig.window)
+            empty = all(math.isnan(v) for v in vec[:-1])  # no usable window at all
+            out.append(None if empty else vec)
+        return out
+
     def predict(self, sig: Signals, as_of: datetime, cows: list[str]) -> list[Prediction]:
-        rows, ids = [], []
-        for cow in cows:
-            vec = feature_vector(sig, cow, as_of)
-            if all(math.isnan(v) for v in vec[:-1]):  # no usable window at all: say nothing
-                continue
-            rows.append(vec)
-            ids.append(cow)
-        if not rows:
+        """One prediction per cow with data now. The label is the model's decision at `as_of`,
+        kept only when the same sick label also held at the previous points the policy asks for
+        (`persist`); otherwise the cow is `healthy`. The probabilities are those of `as_of`."""
+        history = {cow: self._points(sig, as_of, cow) for cow in cows}
+        cows = [c for c in cows if history[c][0] is not None]
+        if not cows:
             return []
-        probs = self.model.probabilities(np.asarray(rows, dtype=float))
+        n = self.model.max_persist
+        flat = [v for c in cows for v in history[c] if v is not None]
+        probs = iter(self.model.probabilities(np.asarray(flat, dtype=float)))
         out = []
-        for cow, p in zip(ids, probs, strict=True):
-            label, prob = self.model.decide(p)
+        for cow in cows:
+            decided: list[tuple[str, float, np.ndarray] | None] = []
+            for vec in history[cow][:n]:
+                if vec is None:
+                    decided.append(None)
+                    continue
+                p = next(probs)
+                decided.append((*self.model.decide(p), p))
+            assert decided[0] is not None
+            label, prob, p0 = decided[0]
+            need = self.model.persist.get(label, 1)
+            if label != "healthy" and not all(
+                d is not None and d[0] == label for d in decided[:need]
+            ):
+                label, prob = "healthy", float(p0[LABELS.index("healthy")])
             out.append(
                 Prediction(
-                    cow, as_of, label, prob, {lab: float(p[j]) for j, lab in enumerate(LABELS)}
+                    cow, as_of, label, prob, {lab: float(p0[j]) for j, lab in enumerate(LABELS)}
                 )
             )
         return out

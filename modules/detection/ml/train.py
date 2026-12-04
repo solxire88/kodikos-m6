@@ -12,6 +12,7 @@ import json
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 
 import lightgbm as lgb
 import numpy as np
@@ -176,6 +177,69 @@ def decide(probs: np.ndarray, thresholds: dict[str, float]) -> np.ndarray:
     return pred
 
 
+# Alert policy. A row-level F1 threshold flags a cow on every single point, which is far noisier
+# than an alert people can act on. The policy adds what the rules already have: a sick label must
+# hold for several points in a row (persistence), and its threshold and persistence are chosen on
+# validation data to find as many episodes as possible within a false-alert budget.
+BUDGET_FA = 1.0  # false alerts per 100 cows per day (the rules make about 0.6 on the test farm)
+THRESHOLD_GRID = tuple(round(float(t), 2) for t in np.arange(0.30, 0.96, 0.05))
+PERSIST_GRID = (1, 2, 3, 4)
+
+
+def persisted(df: pd.DataFrame, pred: np.ndarray, persist: dict[str, int]) -> np.ndarray:
+    """A sick label stands at a point only if it was predicted at that point and the
+    `persist[label] - 1` points before it for the same cow; otherwise the point is healthy.
+    Same rule as `MlScorer.predict`."""
+    healthy = LABELS.index("healthy")
+    out = np.full(len(pred), healthy)
+    cows = df["cow_id"].astype(str).to_numpy()
+    order = np.lexsort((df["as_of"].to_numpy(), cows))
+    run, prev_cow, prev_label = 0, None, healthy
+    for i in order:
+        label = int(pred[i])
+        run = run + 1 if (cows[i] == prev_cow and label == prev_label) else 1
+        prev_cow, prev_label = cows[i], label
+        if label != healthy and run >= persist.get(LABELS[label], 1):
+            out[i] = label
+    return out
+
+
+def decide_rows(
+    df: pd.DataFrame, probs: np.ndarray, thresholds: dict[str, float], persist: dict[str, int]
+) -> np.ndarray:
+    """Predicted label index per row with the full policy (threshold, then persistence)."""
+    return persisted(df, decide(probs, thresholds), persist)
+
+
+def pick_policy(
+    df: pd.DataFrame,
+    probs: np.ndarray,
+    episodes: pd.DataFrame,
+    budget: float = BUDGET_FA,
+) -> tuple[dict[str, float], dict[str, int]]:
+    """Per sick label the (threshold, persistence) that finds the most episodes on `df` with at
+    most `budget` false alerts per 100 cows per day. If none fits, the fewest false alerts."""
+    healthy = LABELS.index("healthy")
+    thresholds: dict[str, float] = {}
+    persist: dict[str, int] = {}
+    for label in SICK:
+        j = LABELS.index(label)
+        best: tuple[Any, ...] | None = None
+        for t in THRESHOLD_GRID:
+            raw = np.where(probs[:, j] >= t, j, healthy)
+            for n in PERSIST_GRID:
+                flag = persisted(df, raw, {label: n}) == j
+                rep = episode_report(df, episodes, {label: flag}).loc[label]
+                fa, found = float(rep["false_alerts_per_100_cows_day"]), float(rep["found_%"])
+                found = 0.0 if np.isnan(found) else found
+                score = (fa <= budget, found if fa <= budget else -fa, -fa, -n)
+                if best is None or score > best[0]:
+                    best = (score, t, n)
+        assert best is not None
+        thresholds[label], persist[label] = best[1], best[2]
+    return thresholds, persist
+
+
 def class_report(y: np.ndarray, pred: np.ndarray) -> pd.DataFrame:
     p, r, f, s = precision_recall_fscore_support(
         y, pred, labels=list(range(len(LABELS))), zero_division=0
@@ -281,6 +345,7 @@ def save_model(
     thresholds: dict[str, float],
     metrics: dict,
     model_dir: Path = MODEL_DIR,
+    persist: dict[str, int] | None = None,
 ) -> None:
     model_dir.mkdir(parents=True, exist_ok=True)
     booster.save_model(str(model_dir / "model.txt"), num_iteration=booster.best_iteration)
@@ -290,6 +355,8 @@ def save_model(
         "labels": list(LABELS),
         "features": list(FEATURE_NAMES),
         "thresholds": thresholds,
+        "persist": persist or {},
+        "budget_false_alerts_per_100_cows_day": BUDGET_FA,
         "calibration": calibration,
         "best_iteration": int(booster.best_iteration),
         "params": PARAMS,
@@ -304,10 +371,10 @@ def main() -> int:
     booster = fit(s.train, s.val)
     raw_val = raw_probs(booster, s.val)
     cal = fit_calibration(raw_val, s.val["y"].to_numpy())
-    thr = pick_thresholds(apply_calibration(raw_val, cal), s.val["y"].to_numpy())
+    thr, persist = pick_policy(s.val, apply_calibration(raw_val, cal), load_episodes("farm11"))
     probs = apply_calibration(raw_probs(booster, s.test), cal)
-    report = class_report(s.test["y"].to_numpy(), decide(probs, thr))
-    save_model(booster, cal, thr, {"test": report.to_dict()})
+    report = class_report(s.test["y"].to_numpy(), decide_rows(s.test, probs, thr, persist))
+    save_model(booster, cal, thr, {"test": report.to_dict()}, persist=persist)
     print(report)
     return 0
 
