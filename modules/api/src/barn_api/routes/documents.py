@@ -18,7 +18,13 @@ from barn_api.db import audit
 from barn_api.doc_store import MAX_DOCUMENT_BYTES, resolve, safe_filename, sniff_mime, store
 from barn_api.errors import ApiError
 from barn_api.routes.cows import CowId, require_cow
-from barn_contracts.http_models import Document, DocumentCategory, DocumentUpdate, Language
+from barn_contracts.http_models import (
+    Document,
+    DocumentCategory,
+    DocumentUpdate,
+    Language,
+    ReferenceDocument,
+)
 
 router = APIRouter(tags=["documents"])
 
@@ -26,14 +32,26 @@ DOC_COLUMNS = (
     "id, cow_id, uploader_id, uploaded_at, filename, mime_type, size_bytes, sha256, category,"
     " document_date, language, alert_id, agent_visible, extraction_status"
 )
+REFERENCE_COLUMNS = (
+    "id, uploader_id, uploaded_at, filename, mime_type, size_bytes, sha256, language,"
+    " agent_visible, extraction_status"
+)
 _READ_CHUNK = 1024 * 1024
 
 
-def _require_doc(conn: psycopg.Connection[Any], site_id: str, document_id: int) -> dict[str, Any]:
+def _require_doc(
+    conn: psycopg.Connection[Any], site_id: str, document_id: int, *, reference: bool | None = False
+) -> dict[str, Any]:
+    """A live document of the site. `reference` False: cow documents only; None: either kind.
+
+    Reference-library documents (category 'reference', no cow) have their own endpoints, so the
+    cow-document ones answer 404 for them.
+    """
     row = conn.execute(
         f"SELECT {DOC_COLUMNS}, storage_path FROM cow_document"
-        " WHERE id = %s AND site_id = %s AND deleted_at IS NULL",
-        (document_id, site_id),
+        " WHERE id = %s AND site_id = %s AND deleted_at IS NULL"
+        + ("" if reference is None else " AND (category = 'reference') = %s"),
+        (document_id, site_id) if reference is None else (document_id, site_id, reference),
     ).fetchone()
     if row is None:
         raise ApiError(404, "error.document.not_found", {"document_id": document_id})
@@ -171,7 +189,9 @@ def update_document(
 
 @router.delete("/documents/{document_id}", operation_id="deleteDocument", status_code=204)
 def delete_document(document_id: int, user: User, conn: Conn) -> Response:
-    _require_doc(conn, user.site_id, document_id)
+    doc = _require_doc(conn, user.site_id, document_id, reference=None)
+    if doc["category"] == "reference" and user.role != "admin":
+        raise ApiError(403, "error.reference.forbidden")
     conn.execute("UPDATE cow_document SET deleted_at = now() WHERE id = %s", (document_id,))
     audit(
         conn,
@@ -192,7 +212,7 @@ def delete_document(document_id: int, user: User, conn: Conn) -> Response:
     responses={200: {"content": {"application/octet-stream": {}}}},
 )
 def download_document(document_id: int, request: Request, user: User, conn: Conn) -> FileResponse:
-    doc = _require_doc(conn, user.site_id, document_id)
+    doc = _require_doc(conn, user.site_id, document_id, reference=None)
     path = resolve(request.app.state.settings.document_store, doc["storage_path"])
     if path is None:
         raise ApiError(404, "error.document.file_missing", {"document_id": document_id})
@@ -203,3 +223,69 @@ def download_document(document_id: int, request: Request, user: User, conn: Conn
         content_disposition_type="attachment",
         headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"},
     )
+
+
+@router.get(
+    "/reference-documents",
+    operation_id="listReferenceDocuments",
+    response_model=list[ReferenceDocument],
+)
+def list_reference_documents(user: User, conn: Conn) -> list[dict[str, Any]]:
+    return conn.execute(
+        f"SELECT {REFERENCE_COLUMNS} FROM cow_document WHERE site_id = %s"
+        " AND category = 'reference' AND deleted_at IS NULL ORDER BY filename, id",
+        (user.site_id,),
+    ).fetchall()
+
+
+@router.post(
+    "/reference-documents",
+    operation_id="uploadReferenceDocument",
+    status_code=201,
+    response_model=ReferenceDocument,
+)
+def upload_reference_document(
+    request: Request,
+    user: User,
+    conn: Conn,
+    file: Annotated[UploadFile, File()],
+    language: Annotated[Language | None, Form()] = None,
+) -> dict[str, Any]:
+    """The library is shared by the whole farm and read by the agents: admin only."""
+    if user.role != "admin":
+        raise ApiError(403, "error.reference.forbidden")
+    data = _read_limited(file)
+    if not data:
+        raise ApiError(422, "error.document.empty")
+    mime = sniff_mime(data)
+    if mime is None:
+        raise ApiError(415, "error.document.type_not_allowed")
+
+    sha, rel = store(request.app.state.settings.document_store, data)
+    row = conn.execute(
+        "INSERT INTO cow_document (site_id, cow_id, uploader_id, filename, mime_type, size_bytes,"
+        " sha256, storage_path, category, language)"
+        " VALUES (%s, NULL, %s, %s, %s, %s, %s, %s, 'reference', %s)"
+        f" RETURNING {REFERENCE_COLUMNS}",
+        (
+            user.site_id,
+            user.id,
+            safe_filename(file.filename),
+            mime,
+            len(data),
+            sha,
+            rel,
+            language.value if language else None,
+        ),
+    ).fetchone()
+    audit(
+        conn,
+        site_id=user.site_id,
+        user_id=user.id,
+        action="reference_document.upload",
+        entity_type="document",
+        entity_id=row["id"],
+        details={"sha256": sha, "size_bytes": len(data)},
+    )
+    conn.commit()
+    return row
