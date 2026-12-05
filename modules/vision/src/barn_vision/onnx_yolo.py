@@ -41,7 +41,7 @@ from barn_contracts.model_adapter import (
 from barn_vision.onnx_detector import nms, sha256_file
 
 NAME = "yolo11n-cow-behaviour"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DET_FILE = "cow_detector_yolo11n.onnx"
 CLS_FILE = "cow_behaviour_yolo11n-cls.onnx"
 CLASSES = ("drinking", "eating", "lying", "mounting", "standing", "walking")  # training order
@@ -61,7 +61,7 @@ def make_manifest(
         "description": (
             "YOLO11n cow detector plus YOLO11n-cls behaviour classifier (drinking, eating, "
             "lying, mounting, standing, walking). Research weights: the detector reached "
-            "mAP50 0.49 on its own validation set, the classifier top-1 accuracy 0.875."
+            "mAP50 0.61 on its own validation set, the classifier top-1 accuracy 0.875."
         ),
         "runtime": "onnx",
         "execution_providers": providers or ["CPUExecutionProvider"],
@@ -80,7 +80,7 @@ def make_manifest(
         ],
         "licence": "AGPL-3.0-only",
         "training_data": (
-            "Detector: Roboflow 'Cow-Detection-1'. Classifier: 'behaviour_cls' (6 classes). "
+            "Detector: 'cattle-cow-dataset' (150 epochs). Classifier: 'behaviour_cls' (6 classes). "
             "Trained with Ultralytics 8.4.227; dataset licences not verified."
         ),
     }
