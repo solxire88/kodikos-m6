@@ -9,4 +9,5 @@ RUN pnpm install --frozen-lockfile --filter web... && pnpm --filter web build
 
 FROM caddy:2
 COPY --from=build /app/modules/web/dist /srv
-CMD ["caddy", "file-server", "--root", "/srv", "--listen", ":80"]
+COPY modules/web/Caddyfile /etc/caddy/Caddyfile
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
