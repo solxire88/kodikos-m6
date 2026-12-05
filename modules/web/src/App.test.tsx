@@ -333,35 +333,20 @@ afterEach(() => {
 });
 
 async function signIn() {
+  signedIn = true; // the web server signs requests in; the app only asks who is using it
   render(<App />);
-  fireEvent.change(await screen.findByLabelText("اسم المستخدم"), {
-    target: { value: "staff1" },
-  });
-  fireEvent.change(screen.getByLabelText("كلمة المرور"), { target: { value: "correct horse" } });
-  fireEvent.click(screen.getByRole("button", { name: "دخول" }));
   await screen.findByRole("heading", { level: 1, name: "نظرة عامة على القطيع" });
 }
 
 // ---------------------------------------------------------------- tests
 
 describe("App", () => {
-  it("shows the login page in Arabic, right to left, when signed out", async () => {
+  it("shows a retry panel in Arabic, right to left, when the service is not available", async () => {
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("تسجيل الدخول");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("الخدمة غير متاحة");
+    expect(screen.getByRole("button", { name: "حاول مرة أخرى" })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("ar");
-  });
-
-  it("translates a wrong password error key", async () => {
-    render(<App />);
-    fireEvent.change(await screen.findByLabelText("اسم المستخدم"), {
-      target: { value: "staff1" },
-    });
-    fireEvent.change(screen.getByLabelText("كلمة المرور"), { target: { value: "nope" } });
-    fireEvent.click(screen.getByRole("button", { name: "دخول" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "اسم المستخدم أو كلمة المرور غير صحيحة.",
-    );
   });
 
   it("signs in and shows the overview, banners and ranked attention list", async () => {
@@ -376,7 +361,7 @@ describe("App", () => {
       "#/cows/4127",
     );
     // Later requests carry the session token.
-    expect(calls.find((c) => c.path === "/herd/attention")?.auth).toBe("Bearer tok-1");
+    expect(calls.some((c) => c.path === "/herd/attention")).toBe(true);
   });
 
   it("switches to English, flips dir and saves the choice for the user", async () => {
@@ -481,7 +466,7 @@ describe("phase 2: alerts, status, live updates", () => {
     await waitFor(() => expect(pushAlert).not.toBeNull());
     const before = calls.filter((c) => c.path === "/herd/attention").length;
     const stream = calls.find((c) => c.path === "/alerts/stream");
-    expect(stream?.auth).toBe("Bearer tok-1");
+    expect(stream).toBeDefined();
     act(() =>
       pushAlert!({
         event: "created",

@@ -1,10 +1,15 @@
 # Static web app plus the two same-origin proxies the browser needs: the API under /api and
 # the go2rtc live view under /live (prefix stripped). Service names resolve inside the compose
 # network; if a service is not running, only requests to it fail.
+#
+# No sign-in screen: docker-entrypoint.sh logs in as a dev user on the server side and keeps
+# the session token in /run/barn/api-auth.caddy, which signs every API request below.
 :80 {
 	encode zstd gzip
 	handle /api/* {
-		reverse_proxy api:8000
+		reverse_proxy api:8000 {
+			import /run/barn/api-auth.caddy
+		}
 	}
 	handle /live/* {
 		uri strip_prefix /live

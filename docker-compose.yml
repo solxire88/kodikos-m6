@@ -269,6 +269,10 @@ services:
     profiles: [web, demo, edge]
     build: { context: ., dockerfile: modules/web/Dockerfile }
     restart: unless-stopped
+    environment:
+      # No sign-in screen: the web container signs API requests in as this user (local use only).
+      WEB_DEV_USER: ${SEED_ADMIN_USERNAME:-admin}
+      WEB_DEV_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:80"
 

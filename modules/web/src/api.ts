@@ -158,18 +158,6 @@ async function orDemo<T>(
 }
 
 export const api = {
-  async login(body: Schemas["LoginRequest"]): Promise<Schemas["Session"]> {
-    const session = await json<Schemas["Session"]>("/auth/login", { method: "POST", json: body });
-    setToken(session.token);
-    return session;
-  },
-  async logout(): Promise<void> {
-    try {
-      await send("/auth/logout", { method: "POST" });
-    } finally {
-      setToken(null);
-    }
-  },
   me: () => json<Schemas["User"]>("/auth/me"),
   updateMe: (prefs: Schemas["UserPreferences"]) =>
     json<Schemas["User"]>("/auth/me", { method: "PATCH", json: prefs }),
