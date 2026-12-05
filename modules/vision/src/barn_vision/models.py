@@ -9,6 +9,8 @@ from pathlib import Path
 from barn_contracts.model_adapter import CowModel
 from barn_vision.mock_model import MockCowModel
 from barn_vision.onnx_detector import OnnxCowDetector
+from barn_vision.onnx_yolo import CLS_FILE, DET_FILE, OnnxYoloCowModel
+from barn_vision.onnx_yolo import NAME as YOLO11
 
 log = logging.getLogger("barn_vision")
 
@@ -45,6 +47,12 @@ def create_model(name: str, version: str, *, store: Path | None = None, seed: in
         if not path.is_file():
             raise ModelUnavailable(f"{name}: {path} not found")
         model = OnnxCowDetector(path)
+    elif name == YOLO11:
+        det, cls = store / DET_FILE, store / CLS_FILE
+        for path in (det, cls):
+            if not path.is_file():
+                raise ModelUnavailable(f"{name}: {path} not found")
+        model = OnnxYoloCowModel(det, cls)
     else:
         raise ModelUnavailable(f"{name}: no adapter")
     if model.manifest["version"] != version:
