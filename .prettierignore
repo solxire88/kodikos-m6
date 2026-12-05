@@ -7,3 +7,4 @@ packages/contracts-py/
 docs/brief/00-brief.md
 contracts/http/openapi.yaml
 *.md
+docs/technical-document/
