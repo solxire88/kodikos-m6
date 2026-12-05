@@ -522,15 +522,70 @@ describe("phase 3: live view", () => {
     );
   });
 
-  it("shows only the video: no cow boxes, no detection switch, no detection stream", async () => {
+  it("outlines the cows the model finds, labelled, and drops them when frames stop", async () => {
     await signIn();
     go("#/live");
-    await screen.findByText("Feed fence");
+    await waitFor(() => expect(pushDetections).not.toBeNull());
+    const track = (id: number, bbox: number[], behaviour: string, posture = "standing") => ({
+      track_id: id,
+      bbox,
+      det_p: 0.9,
+      posture: { label: posture, p: 0.8 },
+      behaviour: { label: behaviour, p: 0.7 },
+    });
+    act(() =>
+      pushDetections!({
+        cam_id: "cam1",
+        frame_seq: 1,
+        ts: "2026-12-05T10:00:00Z",
+        model: { name: "yolo11n-cow-behaviour", version: "0.2.0" },
+        tracks: [
+          track(1, [0.1, 0.2, 0.4, 0.8], "eating") as Schemas["DetectionTrack"],
+          track(2, [0.5, 0.5, 0.9, 0.9], "none", "lying") as Schemas["DetectionTrack"],
+          track(3, [0.6, 0.1, 0.5, 0.2], "none") as Schemas["DetectionTrack"], // not a box
+        ],
+      }),
+    );
+    const boxes = await waitFor(() => {
+      const found = document.querySelectorAll<HTMLElement>(".cow-box");
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    expect(boxes[0].style.left).toBe("10%");
+    expect(boxes[0].style.width).toBe("30%");
+    expect(boxes[0]).toHaveTextContent("تأكل");
+    expect(boxes[1]).toHaveTextContent("مستلقية");
+    expect(screen.getByText("بقرتان في الكادر")).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelectorAll(".cow-box")).toHaveLength(0), {
+      timeout: 4000,
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }));
+    expect(screen.queryByText(/في الكادر/)).not.toBeInTheDocument();
+  });
+
+  it("ignores detection frames from any other model", async () => {
+    await signIn();
+    go("#/live");
+    await waitFor(() => expect(pushDetections).not.toBeNull());
+    act(() =>
+      pushDetections!({
+        cam_id: "cam1",
+        frame_seq: 1,
+        ts: "2026-12-05T10:00:00Z",
+        model: { name: "yolo11n-cow-behaviour", version: "0.1.0" },
+        tracks: [
+          {
+            track_id: 1,
+            bbox: [0.1, 0.2, 0.4, 0.8],
+            det_p: 0.9,
+            posture: { label: "standing", p: 0.8 },
+            behaviour: { label: "eating", p: 0.7 },
+          } as Schemas["DetectionTrack"],
+        ],
+      }),
+    );
+    await new Promise((r) => setTimeout(r, 200));
     expect(document.querySelectorAll(".cow-box")).toHaveLength(0);
-    expect(
-      screen.queryByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }),
-    ).not.toBeInTheDocument();
-    expect(pushDetections).toBeNull();
   });
 
   it("does not draw zones on the video and has no switch for them", async () => {
