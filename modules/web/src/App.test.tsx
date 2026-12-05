@@ -224,6 +224,20 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
       return reply(200, overview);
     case "GET /herd/attention":
       return reply(200, { items: [attentionItem] });
+    case "GET /cows":
+      return reply(200, {
+        items: [
+          {
+            cow_id: "4127",
+            farm_number: "4127",
+            name: "Daisy",
+            status: "lactating",
+            group: "A",
+            open_alerts: 1,
+            active_tag: "E2001",
+          },
+        ],
+      });
     case "GET /cows/4127":
       return reply(200, cow);
     case "GET /cows/4127/timeline":
@@ -508,45 +522,15 @@ describe("phase 3: live view", () => {
     );
   });
 
-  it("outlines the cows the model finds, labelled, and drops them when frames stop", async () => {
+  it("shows only the video: no cow boxes, no detection switch, no detection stream", async () => {
     await signIn();
     go("#/live");
-    await waitFor(() => expect(pushDetections).not.toBeNull());
-    const track = (id: number, bbox: number[], behaviour: string, posture = "standing") => ({
-      track_id: id,
-      bbox,
-      det_p: 0.9,
-      posture: { label: posture, p: 0.8 },
-      behaviour: { label: behaviour, p: 0.7 },
-    });
-    act(() =>
-      pushDetections!({
-        cam_id: "cam1",
-        frame_seq: 1,
-        ts: "2026-12-05T10:00:00Z",
-        model: { name: "yolo11n-cow-behaviour", version: "0.1.0" },
-        tracks: [
-          track(1, [0.1, 0.2, 0.4, 0.8], "eating") as Schemas["DetectionTrack"],
-          track(2, [0.5, 0.5, 0.9, 0.9], "none", "lying") as Schemas["DetectionTrack"],
-          track(3, [0.6, 0.1, 0.5, 0.2], "none") as Schemas["DetectionTrack"], // not a box
-        ],
-      }),
-    );
-    const boxes = await waitFor(() => {
-      const found = document.querySelectorAll<HTMLElement>(".cow-box");
-      expect(found).toHaveLength(2);
-      return found;
-    });
-    expect(boxes[0].style.left).toBe("10%");
-    expect(boxes[0].style.width).toBe("30%");
-    expect(boxes[0]).toHaveTextContent("تأكل");
-    expect(boxes[1]).toHaveTextContent("مستلقية");
-    expect(screen.getByText("بقرتان في الكادر")).toBeInTheDocument();
-    await waitFor(() => expect(document.querySelectorAll(".cow-box")).toHaveLength(0), {
-      timeout: 4000,
-    });
-    fireEvent.click(screen.getByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }));
-    expect(screen.queryByText(/في الكادر/)).not.toBeInTheDocument();
+    await screen.findByText("Feed fence");
+    expect(document.querySelectorAll(".cow-box")).toHaveLength(0);
+    expect(
+      screen.queryByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }),
+    ).not.toBeInTheDocument();
+    expect(pushDetections).toBeNull();
   });
 
   it("does not draw zones on the video and has no switch for them", async () => {
@@ -614,6 +598,19 @@ describe("phase 3: live view", () => {
   });
 });
 
+describe("herd page", () => {
+  it("is in the main menu instead of approvals and lists the cows", async () => {
+    await signIn();
+    go("#/herd");
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("القطيع");
+    expect(screen.getByRole("link", { name: "القطيع" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("link", { name: "الموافقات" })).not.toBeInTheDocument();
+    expect(calls.some((c) => c.path.startsWith("/cows") && c.method === "GET")).toBe(true);
+    expect(screen.getByRole("heading", { name: "إضافة بقرة" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "رفع وثيقة" })).toBeInTheDocument();
+  });
+});
+
 describe("phase 3: approval queue", () => {
   it("lists what is waiting, with the action, model and evidence", async () => {
     await signIn();
@@ -624,7 +621,6 @@ describe("phase 3: approval queue", () => {
     expect(screen.getByText("cmp-heat-1")).toBeInTheDocument();
     expect(screen.getByText("وكيل عمليات النماذج", { exact: false })).toBeInTheDocument();
     expect(calls.some((c) => c.path === "/proposals" && c.method === "GET")).toBe(true);
-    expect(screen.getByRole("link", { name: "الموافقات" })).toHaveAttribute("aria-current", "page");
   });
 
   it("approves with a comment and the item leaves the waiting list", async () => {

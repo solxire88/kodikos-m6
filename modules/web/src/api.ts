@@ -20,6 +20,7 @@ import {
   demoStatus,
   demoTimeline,
   demoZones,
+  withDemoAlerts,
 } from "./demo";
 
 export const API_BASE = "/api/v1";
@@ -162,12 +163,14 @@ export const api = {
   updateMe: (prefs: Schemas["UserPreferences"]) =>
     json<Schemas["User"]>("/auth/me", { method: "PATCH", json: prefs }),
 
-  herdOverview: () =>
-    orDemo(
+  herdOverview: async () => {
+    const overview = await orDemo(
       () => json<Schemas["HerdOverview"]>("/herd/overview"),
       demoOverview,
-      (overview) => overview.cows_total === 0,
-    ),
+      (o) => o.cows_total === 0,
+    );
+    return DEMO ? withDemoAlerts(overview) : overview;
+  },
   attention: async (limit = 20) =>
     orDemo(
       async () =>
@@ -192,6 +195,14 @@ export const api = {
       () => json<Schemas["Note"][]>(`${cowPath(cowId)}/notes`),
       () => demoNotes(cowId),
     ),
+  cows: async (query: { q?: string; status?: string } = {}) => {
+    const params = new URLSearchParams({ limit: "200" });
+    if (query.q) params.set("q", query.q);
+    if (query.status) params.set("status", query.status);
+    return (await json<{ items: Schemas["CowListItem"][] }>(`/cows?${params}`)).items;
+  },
+  createCow: (cow: Schemas["CowCreate"]) =>
+    json<Schemas["Cow"]>("/cows", { method: "POST", json: cow }),
   createNote: (cowId: string, note: Schemas["NoteCreate"]) =>
     json<Schemas["Note"]>(`${cowPath(cowId)}/notes`, { method: "POST", json: note }),
   documents: (cowId: string) =>

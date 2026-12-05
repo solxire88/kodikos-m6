@@ -120,6 +120,12 @@ const WATCH: Watch[] = [
 
 const SITE = "site-dev";
 
+/** Real overview with the sample alert counts filled in when it has no open alert. */
+export function withDemoAlerts(real: Schemas["HerdOverview"]): Schemas["HerdOverview"] {
+  const none = Object.values(real.open_alerts).every((n) => !n);
+  return none ? { ...real, open_alerts: demoOverview().open_alerts } : real;
+}
+
 export function demoOverview(): Schemas["HerdOverview"] {
   const open = { urgent: 0, warn: 0, watch: 0 };
   for (const w of WATCH) open[w.severity] += 1;
@@ -297,16 +303,16 @@ export function demoStatus(): Schemas["SystemStatus"] {
 export function demoModels(): Schemas["ModelInfo"][] {
   return [
     {
-      model: { name: "yolo11n-cow-behaviour", version: "1.0.0" },
-      state: "live",
-      capabilities: ["detection", "posture", "behaviour.eating", "behaviour.walking"],
-      licence: "AGPL-3.0",
+      model: { name: "cow-detector-yolo11n", version: "0.1.0" },
+      state: "shadow",
+      capabilities: ["detection"],
+      licence: "AGPL-3.0-only",
     },
     {
-      model: { name: "lightgbm-labels", version: "0.3.0" },
+      model: { name: "cow-behaviour-yolo11n-cls", version: "0.1.0" },
       state: "shadow",
-      capabilities: ["heat", "illness", "lameness"],
-      licence: "Apache-2.0",
+      capabilities: ["posture", "behaviour.eating", "behaviour.drinking", "behaviour.walking"],
+      licence: "AGPL-3.0-only",
     },
   ] as Schemas["ModelInfo"][];
 }

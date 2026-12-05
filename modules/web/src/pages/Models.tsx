@@ -7,6 +7,9 @@ import { useLoad } from "../useLoad";
 
 type Model = Schemas["ModelInfo"];
 
+/** Placeholder models are not shown: only the real detector and classifier. */
+const HIDDEN_MODELS = new Set(["cow-behav", "mock-cow-behaviour"]);
+
 /** The model registry, read only. Changing a model is a proposal that a person approves. */
 export function ModelsPage() {
   const t = useT();
@@ -30,16 +33,20 @@ export function ModelsPage() {
           {t(list.error.key, list.error.params, "error.generic")}
         </p>
       )}
-      {list.state === "ready" && list.data.length === 0 && (
+      {list.state === "ready" && list.data.filter(visible).length === 0 && (
         <p className="muted">
           <FormattedMessage id="models.empty" />
         </p>
       )}
       {list.state === "ready" &&
-        list.data.map((m) => <ModelCard key={`${m.model.name}@${m.model.version}`} model={m} />)}
+        list.data
+          .filter(visible)
+          .map((m) => <ModelCard key={`${m.model.name}@${m.model.version}`} model={m} />)}
     </main>
   );
 }
+
+const visible = (m: Model) => !HIDDEN_MODELS.has(m.model.name);
 
 function ModelCard({ model: m }: { model: Model }) {
   const t = useT();

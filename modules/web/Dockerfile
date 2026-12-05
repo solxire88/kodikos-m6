@@ -5,6 +5,9 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/contracts-ts packages/contracts-ts
 COPY modules/web modules/web
+# Sample data on empty screens (local demo). Pass --build-arg VITE_DEMO_DATA=false to turn it off.
+ARG VITE_DEMO_DATA=true
+ENV VITE_DEMO_DATA=$VITE_DEMO_DATA
 RUN pnpm install --frozen-lockfile --filter web... && pnpm --filter web build
 
 FROM caddy:2

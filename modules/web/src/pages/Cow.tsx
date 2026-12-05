@@ -16,7 +16,7 @@ const NOTE_CATEGORIES: Schemas["NoteCategory"][] = [
   "management",
   "other",
 ];
-const DOCUMENT_CATEGORIES: Schemas["DocumentCategory"][] = [
+export const DOCUMENT_CATEGORIES: Schemas["DocumentCategory"][] = [
   "vet_report",
   "lab_result",
   "insemination_certificate",
@@ -25,7 +25,7 @@ const DOCUMENT_CATEGORIES: Schemas["DocumentCategory"][] = [
   "photo",
   "other",
 ];
-const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,text/plain";
+export const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp,text/plain";
 
 function useDates() {
   const intl = useIntl();

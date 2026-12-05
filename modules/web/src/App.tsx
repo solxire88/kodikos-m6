@@ -21,13 +21,22 @@ import {
 } from "./i18n";
 import { AlertPage } from "./pages/Alert";
 import { ApprovalsPage } from "./pages/Approvals";
+import { HerdPage } from "./pages/Herd";
 import { CowPage } from "./pages/Cow";
 import { LivePage } from "./pages/Live";
 import { Overview } from "./pages/Overview";
 import { ModelsPage } from "./pages/Models";
 import { StatusPage } from "./pages/Status";
 import { useOnline } from "./pwa";
-import { approvalsHref, liveHref, modelsHref, overviewHref, statusHref, useRoute } from "./route";
+import {
+  approvalsHref,
+  herdHref,
+  liveHref,
+  modelsHref,
+  overviewHref,
+  statusHref,
+  useRoute,
+} from "./route";
 
 type Props = { initialLocale?: Locale };
 
@@ -132,9 +141,9 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
               <Icon name="camera-view" />
               <FormattedMessage id="nav.live" />
             </a>
-            <a href={approvalsHref} aria-current={route.name === "approvals" ? "page" : undefined}>
-              <Icon name="approval" />
-              <FormattedMessage id="nav.approvals" />
+            <a href={herdHref} aria-current={route.name === "herd" ? "page" : undefined}>
+              <Icon name="cow" />
+              <FormattedMessage id="nav.herd" />
             </a>
             <a href={modelsHref} aria-current={route.name === "models" ? "page" : undefined}>
               <Icon name="report" />
@@ -184,6 +193,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
           <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />
         )}
         {user && route.name === "live" && <LivePage camId={route.camId} />}
+        {user && route.name === "herd" && <HerdPage />}
         {user && route.name === "approvals" && <ApprovalsPage />}
         {user && route.name === "models" && <ModelsPage />}
         {user && route.name === "status" && <StatusPage refreshKey={liveTick} />}
