@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MooVision: technical document</title>
+<style>
+  :root {
+    --green: #2f6b3f;
+    --green-deep: #1d3f29;
+    --green-soft: #e6f0e4;
+    --cream: #faf7f0;
+    --ink: #1f2622;
+    --muted: #55605a;
+    --line: #cfd8cf;
+    --amber: #a8620a;
+    --amber-soft: #fbefd9;
+  }
+  @page { size: A4; margin: 20mm 18mm 22mm 18mm;
+    @bottom-center { content: counter(page); font: 9pt "Noto Sans", sans-serif; color: #55605a; }
+    @bottom-left { content: "MooVision · technical document"; font: 9pt "Noto Sans", sans-serif; color: #55605a; } }
+  @page :first { margin: 0; @bottom-center { content: none; } @bottom-left { content: none; } }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; background: #fff; color: var(--ink);
+    font: 11pt/1.55 "Noto Sans", "Segoe UI", Arial, sans-serif; }
+  .page { max-width: 190mm; margin: 0 auto; padding: 0 6mm; }
+  h1, h2, h3 { line-height: 1.2; color: var(--green-deep); margin: 0; }
+  h2 { break-after: avoid; font-size: 20pt; margin: 0 0 4mm; padding-top: 2mm; border-top: 3px solid var(--green); }
+  h2 .n { color: var(--green); margin-right: 3mm; }
+  h3 { font-size: 12.5pt; margin: 6mm 0 2mm; break-after: avoid; }
+  p { margin: 0 0 3.2mm; }
+  ul { margin: 0 0 3.2mm; padding-left: 5mm; }
+  li { margin-bottom: 1.3mm; }
+  section { margin: 0 0 9mm; }
+  section > h2 { margin-top: 4mm; }
+  .break { break-before: page; }
+  .cover { min-height: 297mm; padding: 28mm 22mm 20mm; background: var(--green-deep); color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .cover .brand { font-size: 13pt; letter-spacing: .18em; text-transform: uppercase; color: #bfdcc3; }
+  .cover h1 { color: #fff; font-size: 38pt; margin: 10mm 0 6mm; }
+  .cover p.lead { font-size: 15pt; color: #e6f0e4; max-width: 140mm; }
+  .cover .meta { font-size: 10pt; color: #bfdcc3; border-top: 1px solid #4b6b55; padding-top: 5mm; }
+  .toc { break-after: page; padding-top: 10mm; }
+  .toc ol { list-style: none; margin: 4mm 0 0; padding: 0; counter-reset: t; }
+  .toc li { counter-increment: t; display: flex; gap: 4mm; padding: 2.4mm 0; border-bottom: 1px solid var(--line); font-size: 12pt; }
+  .toc li::before { content: counter(t); color: var(--green); font-weight: 700; min-width: 7mm; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc .d { color: var(--muted); font-size: 10pt; margin-left: auto; }
+  .short { background: var(--green-soft); border-left: 4px solid var(--green); padding: 3mm 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .short b { color: var(--green-deep); }
+  .note { background: var(--amber-soft); border-left: 4px solid var(--amber); padding: 3mm 4mm; margin: 0 0 4mm; break-inside: avoid; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 3mm; padding: 3.5mm 4mm; break-inside: avoid; }
+  .card h3 { margin: 0 0 1.5mm; font-size: 11.5pt; }
+  .card p { margin: 0 0 1.5mm; font-size: 10pt; }
+  .card .where { font-size: 9pt; color: var(--muted); margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 4mm; font-size: 10pt; background: #fff; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+  th, td { border: 1px solid var(--line); padding: 2mm 2.6mm; text-align: left; vertical-align: top; }
+  th { background: var(--green); color: #fff; font-weight: 600; }
+  tr:nth-child(even) td { background: #f5f8f4; }
+  figure { margin: 0 0 5mm; padding: 4mm; background: #fff; border: 1px solid var(--line); border-radius: 3mm; break-inside: avoid; }
+  figure svg { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 9.5pt; color: var(--muted); margin-top: 2.5mm; }
+  /* diagram parts */
+  svg text { font-family: "Noto Sans", "Segoe UI", Arial, sans-serif; fill: #1f2622; }
+  .bx { fill: #fff; stroke: #2f6b3f; stroke-width: 1.6; }
+  .bx-a { fill: #e6f0e4; stroke: #2f6b3f; stroke-width: 1.6; }
+  .bx-p { fill: #2f6b3f; stroke: #1d3f29; stroke-width: 1.6; }
+  .bx-d { fill: #fff; stroke: #55605a; stroke-width: 1.4; stroke-dasharray: 5 4; }
+  .bx-w { fill: #fbefd9; stroke: #a8620a; stroke-width: 1.4; }
+  .t1 { font-size: 14px; font-weight: 700; }
+  .t2 { font-size: 12px; fill: #404a44; }
+  .tw { fill: #fff !important; }
+  .tw2 { fill: #e6f0e4 !important; font-size: 12px; }
+  .ln { stroke: #1d3f29; stroke-width: 1.6; fill: none; }
+  .ln-d { stroke: #55605a; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+  .lb { font-size: 11.5px; fill: #55605a; font-style: italic; }
+  .band { fill: #f5f8f4; stroke: #cfd8cf; stroke-width: 1; }
+  .bandt { font-size: 10.5px; font-weight: 700; fill: #55605a; letter-spacing: .08em; }
+  .foot { font-size: 9pt; color: var(--muted); }
+  @media screen and (max-width: 640px) { .grid { grid-template-columns: 1fr; } .cover { min-height: auto; padding: 14mm 8mm; } h2 { font-size: 17pt; } }
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div>
+    <div class="brand">MooVision</div>
+    <h1>Technical document</h1>
+    <p class="lead">AI that helps dairy companies look after their cows: it watches the barn, notices early when a cow needs attention, and explains why in plain words.</p>
+  </div>
+  <div class="meta">Architecture · technologies · main features · how it works · the AI models<br>December 2026</div>
+</header>
+
+<main class="page">
+
+<nav class="toc" aria-label="Contents">
+  <h2 style="border:0;padding:0">Contents</h2>
+  <ol>
+    <li><a href="#s1">The idea</a><span class="d">What MooVision is for</span></li>
+    <li><a href="#s2">Architecture</a><span class="d">The parts and how they connect</span></li>
+    <li><a href="#s3">How it works</a><span class="d">From a signal to an alert</span></li>
+    <li><a href="#s4">Main features</a><span class="d">What people use every day</span></li>
+    <li><a href="#s5">The AI models</a><span class="d">What each model does</span></li>
+    <li><a href="#s6">Safety by design</a><span class="d">People stay in control</span></li>
+    <li><a href="#s7">Technologies</a><span class="d">What it is built with</span></li>
+    <li><a href="#s8">Running it</a><span class="d">Deployment and operations</span></li>
+    <li><a href="#s9">Limits and next steps</a><span class="d">What is still to prove</span></li>
+  </ol>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>The idea</h2>
+  <div class="short"><b>In short.</b> MooVision gives a dairy barn an extra pair of eyes that never gets tired. It tells the team early which cow needs a look, and why.</div>
+  <p>A dairy company makes money from healthy cows. A cow that is starting to get ill, is in heat, or has hurt a leg usually shows small changes first: she eats a little less, lies down longer, or moves differently. In a large herd, people cannot watch every cow all day.</p>
+  <p>MooVision reads what the barn already produces: camera pictures, tag reads at the feed fence, and the cow records. It compares each cow with her own normal behaviour and raises a short, ranked list of cows that need attention. Each alert comes with the evidence and a plain-language explanation.</p>
+  <p>It is built for the people who run the barn. Staff use it on a phone during the shift. Managers and owners use it on a tablet or computer to see the herd and make decisions. It works in English and Arabic, including right-to-left layout.</p>
+  <div class="note"><b>What MooVision is not.</b> It is not a veterinary service. It never gives a diagnosis, a treatment, a dose or a withdrawal period. When health is at stake it says clearly: call a vet.</div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>Architecture</h2>
+  <div class="short"><b>In short.</b> Everything core runs on one machine in the barn. Devices send messages to one broker, one service stores them, and separate services read the data to find problems and serve the app.</div>
+  <p>The system is split into small modules. Each one has one job and talks to the others only through agreed messages, web routes and database tables. No module reads another module's code. This lets several people build and replace parts in parallel, for example swapping one AI model for a better one without touching anything else.</p>
+
+  <figure>
+    <svg viewBox="0 0 800 400" role="img" aria-labelledby="d1t d1d">
+      <title id="d1t">System map</title>
+      <desc id="d1d">Cameras feed a video relay and the vision service. Vision and RFID readers publish to the message broker. Ingest writes to the database. Detection, orchestrator, API, agents and the document worker share the database. The web app talks to the API.</desc>
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1d3f29"/></marker>
+      </defs>
+      <!-- row 1 -->
+      <rect class="bx" x="10" y="20" width="126" height="60" rx="8"/>
+      <text class="t1" x="73" y="46" text-anchor="middle">Cameras</text><text class="t2" x="73" y="64" text-anchor="middle">barn video</text>
+      <rect class="bx" x="172" y="20" width="126" height="60" rx="8"/>
+      <text class="t1" x="235" y="46" text-anchor="middle">Video relay</text><text class="t2" x="235" y="64" text-anchor="middle">go2rtc</text>
+      <rect class="bx-a" x="334" y="20" width="126" height="60" rx="8"/>
+      <text class="t1" x="397" y="46" text-anchor="middle">Vision service</text><text class="t2" x="397" y="64" text-anchor="middle">finds cows</text>
+      <rect class="bx-a" x="496" y="20" width="126" height="60" rx="8"/>
+      <text class="t1" x="559" y="46" text-anchor="middle">Broker</text><text class="t2" x="559" y="64" text-anchor="middle">MQTT messages</text>
+      <rect class="bx-a" x="658" y="20" width="126" height="60" rx="8"/>
+      <text class="t1" x="721" y="46" text-anchor="middle">Ingest</text><text class="t2" x="721" y="64" text-anchor="middle">links tags to cows</text>
+      <path class="ln" d="M136 50 H170" marker-end="url(#a1)"/>
+      <path class="ln" d="M298 50 H332" marker-end="url(#a1)"/>
+      <path class="ln" d="M460 50 H494" marker-end="url(#a1)"/>
+      <path class="ln" d="M622 50 H656" marker-end="url(#a1)"/>
+      <!-- row 2 -->
+      <rect class="bx" x="334" y="120" width="126" height="60" rx="8"/>
+      <text class="t1" x="397" y="146" text-anchor="middle">Clip store</text><text class="t2" x="397" y="164" text-anchor="middle">alert videos</text>
+      <path class="ln" d="M397 80 V118" marker-end="url(#a1)"/>
+      <rect class="bx" x="496" y="120" width="126" height="60" rx="8"/>
+      <text class="t1" x="559" y="146" text-anchor="middle">RFID readers</text><text class="t2" x="559" y="164" text-anchor="middle">tag reads</text>
+      <path class="ln" d="M559 120 V82" marker-end="url(#a1)"/>
+      <rect class="bx-p" x="658" y="120" width="126" height="60" rx="8"/>
+      <text class="t1 tw" x="721" y="146" text-anchor="middle">Database</text><text class="tw2" x="721" y="164" text-anchor="middle">PostgreSQL</text>
+      <path class="ln" d="M721 80 V118" marker-end="url(#a1)"/>
+      <!-- bus -->
+      <path class="ln" d="M721 180 V205 M73 205 H721"/>
+      <path class="ln" d="M73 205 V230 M235 205 V230 M397 205 V230 M559 205 V230 M721 205 V230" marker-end="url(#a1)"/>
+      <text class="lb" x="392" y="198">every service below reads and writes the same database</text>
+      <!-- row 3 -->
+      <rect class="bx" x="10" y="232" width="126" height="60" rx="8"/>
+      <text class="t1" x="73" y="258" text-anchor="middle">Documents</text><text class="t2" x="73" y="276" text-anchor="middle">reads PDFs</text>
+      <rect class="bx" x="172" y="232" width="126" height="60" rx="8"/>
+      <text class="t1" x="235" y="258" text-anchor="middle">Orchestrator</text><text class="t2" x="235" y="276" text-anchor="middle">manages models</text>
+      <rect class="bx-a" x="334" y="232" width="126" height="60" rx="8"/>
+      <text class="t1" x="397" y="258" text-anchor="middle">Detection</text><text class="t2" x="397" y="276" text-anchor="middle">rules and alerts</text>
+      <rect class="bx-a" x="496" y="232" width="126" height="60" rx="8"/>
+      <text class="t1" x="559" y="258" text-anchor="middle">API</text><text class="t2" x="559" y="276" text-anchor="middle">REST, live</text>
+      <rect class="bx" x="658" y="232" width="126" height="60" rx="8"/>
+      <text class="t1" x="721" y="258" text-anchor="middle">Agents</text><text class="t2" x="721" y="276" text-anchor="middle">explain, propose</text>
+      <!-- row 4 -->
+      <rect class="bx-p" x="496" y="332" width="126" height="56" rx="8"/>
+      <text class="t1 tw" x="559" y="357" text-anchor="middle">Web app</text><text class="tw2" x="559" y="374" text-anchor="middle">any screen</text>
+      <path class="ln" d="M559 292 V330" marker-start="url(#a1)" marker-end="url(#a1)"/>
+      <rect class="bx-d" x="658" y="332" width="126" height="56" rx="8"/>
+      <text class="t1" x="721" y="357" text-anchor="middle" style="font-size:12.5px">Language model</text><text class="t2" x="721" y="374" text-anchor="middle">runs locally</text>
+      <path class="ln-d" d="M721 292 V330" marker-start="url(#a1)" marker-end="url(#a1)"/>
+    </svg>
+    <figcaption><b>Figure 1.</b> The system map. Light green boxes are the parts that decide what is happening in the barn. The language model only writes explanations; it is never part of the alert path.</figcaption>
+  </figure>
+
+  <h3>The modules</h3>
+  <table>
+    <thead><tr><th style="width:27%">Module</th><th>Job</th></tr></thead>
+    <tr><td><b>Vision</b></td><td>Grabs frames from the cameras, finds each cow, says what she is doing, tracks her between frames and cuts a short video clip for every alert.</td></tr>
+    <tr><td><b>Ingest</b></td><td>Receives every message, checks it, removes duplicates, links a tag read to the right cow, and records gaps when a device goes quiet.</td></tr>
+    <tr><td><b>Detection</b></td><td>Learns each cow's normal pattern, compares today against it, applies the rules for heat, illness, lameness and calving, and manages the alerts.</td></tr>
+    <tr><td><b>Orchestrator</b></td><td>Keeps the list of AI models and their versions, decides which run, compares a new model with the current one, and switches a failing one off.</td></tr>
+    <tr><td><b>API</b></td><td>The single door to the data: sign-in, cows, alerts, notes, documents, clips, charts and the live alert stream.</td></tr>
+    <tr><td><b>Agents</b></td><td>Write plain-language explanations and proposals from the data. They can read, but they cannot change anything.</td></tr>
+    <tr><td><b>Document worker</b></td><td>Turns PDFs and scanned pages (Arabic and English) into searchable text, including the library of care guides.</td></tr>
+    <tr><td><b>Web app</b></td><td>The screens people use, in English and Arabic, installable on a phone.</td></tr>
+    <tr><td><b>Edge devices</b></td><td>Adapters that connect RFID readers (and later wearables) to the message broker.</td></tr>
+  </table>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>How it works</h2>
+  <div class="short"><b>In short.</b> The barn produces signals. MooVision stores them, compares each cow with her own normal, raises an alert when several signs agree, and learns from the answer staff give.</div>
+
+  <figure>
+    <svg viewBox="0 0 800 260" role="img" aria-labelledby="d2t d2d">
+      <title id="d2t">From signal to alert</title>
+      <desc id="d2d">Six steps: sense, store, compare, alert, tell, learn. Missing data pauses alerts instead of raising them.</desc>
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1d3f29"/></marker>
+      </defs>
+      <g>
+<rect class="bx" x="10" y="20" width="108" height="104" rx="8"/><circle cx="30" cy="42" r="11" fill="#2f6b3f"/><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff">1</text><text class="t1" x="47" y="47">Sense</text><text class="t2" x="20" y="74">cameras, tags,</text><text class="t2" x="20" y="90">cow records</text>
+<rect class="bx" x="146" y="20" width="108" height="104" rx="8"/><circle cx="166" cy="42" r="11" fill="#2f6b3f"/><text x="166" y="46" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff">2</text><text class="t1" x="183" y="47">Store</text><text class="t2" x="156" y="74">ingest checks,</text><text class="t2" x="156" y="90">then saves</text>
+<rect class="bx" x="282" y="20" width="108" height="104" rx="8"/><circle cx="302" cy="42" r="11" fill="#2f6b3f"/><text x="302" y="46" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff">3</text><text class="t1" x="319" y="47">Compare</text><text class="t2" x="292" y="74">cow vs her own</text><text class="t2" x="292" y="90">normal and herd</text>
+<rect class="bx-a" x="418" y="20" width="108" height="104" rx="8"/><circle cx="438" cy="42" r="11" fill="#2f6b3f"/><text x="438" y="46" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff">4</text><text class="t1" x="455" y="47">Alert</text><text class="t2" x="428" y="74">rules decide;</text><text class="t2" x="428" y="90">model gives a</text><text class="t2" x="428" y="106">second opinion</text>
+<rect class="bx" x="554" y="20" width="108" height="104" rx="8"/><circle cx="574" cy="42" r="11" fill="#2f6b3f"/><text x="574" y="46" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff">5</text><text class="t1" x="591" y="47">Tell</text><text class="t2" x="564" y="74">ranked list,</text><text class="t2" x="564" y="90">phone alarm</text>
+<rect class="bx" x="690" y="20" width="108" height="104" rx="8"/><circle cx="710" cy="42" r="11" fill="#2f6b3f"/><text x="710" y="46" text-anchor="middle" font-size="12" font-weight="700" style="fill:#fff">6</text><text class="t1" x="727" y="47">Learn</text><text class="t2" x="700" y="74">staff mark it:</text><text class="t2" x="700" y="90">real, false or</text><text class="t2" x="700" y="106">vet called</text>
+</g>
+      <path class="ln" d="M118 72 H144" marker-end="url(#a2)"/>
+      <path class="ln" d="M254 72 H280" marker-end="url(#a2)"/>
+      <path class="ln" d="M390 72 H416" marker-end="url(#a2)"/>
+      <path class="ln" d="M526 72 H552" marker-end="url(#a2)"/>
+      <path class="ln" d="M662 72 H688" marker-end="url(#a2)"/>
+      <path class="ln-d" d="M744 124 V160 H64 V126" marker-end="url(#a2)"/>
+      <text class="lb" x="400" y="154" text-anchor="middle">staff answers become labels that make later models better</text>
+      <rect class="bx-w" x="10" y="180" width="788" height="66" rx="8"/>
+      <text class="t1" x="404" y="205" text-anchor="middle">Missing data is never read as zero</text>
+      <text class="t2" x="404" y="224" text-anchor="middle">If a camera, reader or power supply stops, the gap is marked and alerts that need it pause.</text>
+      <text class="t2" x="404" y="240" text-anchor="middle">An outage never looks like a sick cow.</text>
+    </svg>
+    <figcaption><b>Figure 2.</b> From a signal in the barn to an alert on a phone, and back to learning.</figcaption>
+  </figure>
+
+  <h3>Step by step</h3>
+  <ul>
+    <li><b>Sense.</b> Cameras show where cows are and what they do. RFID readers at the feed fence say which tagged cow is eating. Records hold age, calving, insemination and treatments. Wearables can add temperature later.</li>
+    <li><b>Store.</b> Every message goes to one broker and then through one ingest path into the database. Writes are safe to repeat, so a resent message never counts twice.</li>
+    <li><b>Compare.</b> For each cow and each signal (feeding, feed visits, lying, rumination, activity, temperature) the system keeps a personal baseline for each time of day. It measures how far today is from that baseline. It then subtracts what the whole herd did that day, so a hot afternoon does not flag every cow.</li>
+    <li><b>Alert.</b> Rules check for signs that agree and last long enough: heat, illness, lameness and calving watch. Alerts have a level (watch, warn, urgent), the evidence, and protection against noise: no duplicates, a cool-down, and a daily limit. The home screen is a ranked list, not a feed.</li>
+    <li><b>Tell.</b> The alert reaches the open web app through a live stream. A short explanation in plain words, with quotes from the care-guide library and a reminder to call a vet, is attached.</li>
+    <li><b>Learn.</b> Staff mark each alert confirmed, false alarm or vet called. These answers are the labels future models train on.</li>
+  </ul>
+
+  <h3>Knowing which cow</h3>
+  <p>A tag read only says that some cow was near a reader. MooVision links it to a cow seen by the camera only if exactly one animal is in the reader's area at that moment. If several are, the cow is shown as <i>unresolved</i> rather than guessed. A wrong guess would send an alert about the wrong cow.</p>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>Main features</h2>
+  <div class="short"><b>In short.</b> Staff see what needs attention now. Anyone can open a cow, an alert or a camera in two taps.</div>
+  <div class="grid">
+    <div class="card"><h3>Ranked attention list</h3><p>The home screen lists cows that need a look, most urgent first, with the reason in one line. It updates live.</p><p class="where">Screen: Today</p></div>
+    <div class="card"><h3>Alert page</h3><p>Level, evidence against the cow's own normal range, a video clip of the moment, and buttons to acknowledge and give feedback.</p><p class="where">Screen: Alert</p></div>
+    <div class="card"><h3>One page per cow</h3><p>Record, timeline, charts for the last seven days, notes and documents together in one place.</p><p class="where">Screen: Cow</p></div>
+    <div class="card"><h3>Live view and clips</h3><p>Watch cameras live, see the zones, and replay the clip stored with each alert.</p><p class="where">Screen: Live</p></div>
+    <div class="card"><h3>Plain-word explanations</h3><p>A short text says why an alert fired. It can quote general care guides word for word with the file name, and always points to a vet.</p><p class="where">Screen: Alert</p></div>
+    <div class="card"><h3>Notes and documents</h3><p>Staff add notes and upload PDFs or photos for a cow. A reference library of general guides is searchable in both languages.</p><p class="where">Screens: Cow, Library</p></div>
+    <div class="card"><h3>Approvals</h3><p>When an agent proposes a change, such as promoting a model, a person reviews the evidence and approves or rejects it.</p><p class="where">Screen: Approvals</p></div>
+    <div class="card"><h3>Model overview</h3><p>The list of AI models, their versions and state, their health counters and comparisons between versions.</p><p class="where">Screen: Models</p></div>
+    <div class="card"><h3>System status</h3><p>Health of every component, last-seen times for cameras and readers, battery levels and the data gaps that are active.</p><p class="where">Screen: Status</p></div>
+    <div class="card"><h3>English and Arabic</h3><p>Every text exists in both languages and the layout mirrors for right-to-left reading. Cow numbers and times stay left to right.</p><p class="where">All screens</p></div>
+    <div class="card"><h3>Installs on a phone</h3><p>The app is a progressive web app: it installs from the browser, keeps what it loaded when the signal drops, and can play an alarm sound.</p><p class="where">All screens</p></div>
+    <div class="card"><h3>Works offline</h3><p>Ingest, identity, detection, alerts and the app run with no internet connection.</p><p class="where">Whole system</p></div>
+  </div>
+</section>
+
+<section id="s5" class="break">
+  <h2><span class="n">5</span>The AI models</h2>
+  <div class="short"><b>In short.</b> Two vision models see what the cows do. Simple rules, plus a health model that so far only gives a second opinion, decide what is wrong. A language model only writes the explanation.</div>
+
+  <figure>
+    <svg viewBox="0 0 800 340" role="img" aria-labelledby="d3t d3d">
+      <title id="d3t">The model pipeline</title>
+      <desc id="d3d">A video frame goes to the cow detector, then each cow is cut out and sent to the behaviour classifier, then tracked and published as observations. Signals per cow go to the rules, which raise alerts, and to the health model, which is compared in shadow.</desc>
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1d3f29"/></marker>
+      </defs>
+      <text class="bandt" x="10" y="14">VISION SERVICE</text>
+      <rect class="bx" x="10" y="22" width="108" height="76" rx="8"/><text class="t1" x="64" y="52" text-anchor="middle">Video frame</text><text class="t2" x="64" y="70" text-anchor="middle">a few per second</text>
+      <rect class="bx-a" x="146" y="22" width="108" height="76" rx="8"/><text class="t1" x="200" y="52" text-anchor="middle" style="font-size:13px">Cow detector</text><text class="t2" x="200" y="70" text-anchor="middle">YOLO11n</text>
+      <rect class="bx" x="282" y="22" width="108" height="76" rx="8"/><text class="t1" x="336" y="48" text-anchor="middle">Cut out</text><text class="t1" x="336" y="64" text-anchor="middle">each cow</text><text class="t2" x="336" y="86" text-anchor="middle">one per cow</text>
+      <rect class="bx-a" x="418" y="22" width="108" height="76" rx="8"/><text class="t1" x="472" y="48" text-anchor="middle">Behaviour</text><text class="t1" x="472" y="64" text-anchor="middle">classifier</text><text class="t2" x="472" y="84" text-anchor="middle">YOLO11n-cls</text>
+      <rect class="bx" x="554" y="22" width="108" height="76" rx="8"/><text class="t1" x="608" y="52" text-anchor="middle">Tracker</text><text class="t2" x="608" y="70" text-anchor="middle">follows each cow</text>
+      <rect class="bx" x="690" y="22" width="108" height="76" rx="8"/><text class="t1" x="744" y="52" text-anchor="middle" style="font-size:13px">Observations</text><text class="t2" x="744" y="70" text-anchor="middle">to the broker</text>
+      <path class="ln" d="M118 60 H144" marker-end="url(#a3)"/>
+      <path class="ln" d="M254 60 H280" marker-end="url(#a3)"/>
+      <path class="ln" d="M390 60 H416" marker-end="url(#a3)"/>
+      <path class="ln" d="M526 60 H552" marker-end="url(#a3)"/>
+      <path class="ln" d="M662 60 H688" marker-end="url(#a3)"/>
+      <text class="lb" x="400" y="120" text-anchor="middle">labels: drinking · eating · lying · mounting · standing · walking</text>
+      <path class="ln" d="M744 98 V150 H85 V182" marker-end="url(#a3)"/>
+      <text class="bandt" x="180" y="172">DETECTION SERVICE</text>
+      <rect class="bx" x="10" y="184" width="150" height="62" rx="8"/><text class="t1" x="85" y="210" text-anchor="middle">Signals per cow</text><text class="t2" x="85" y="228" text-anchor="middle">feeding, lying…</text>
+      <rect class="bx-a" x="230" y="184" width="150" height="62" rx="8"/><text class="t1" x="305" y="210" text-anchor="middle">Rules</text><text class="t2" x="305" y="228" text-anchor="middle">decide what is wrong</text>
+      <rect class="bx-p" x="470" y="184" width="150" height="62" rx="8"/><text class="t1 tw" x="545" y="210" text-anchor="middle">Alert</text><text class="tw2" x="545" y="228" text-anchor="middle">to staff</text>
+      <rect class="bx-d" x="230" y="268" width="150" height="62" rx="8"/><text class="t1" x="305" y="294" text-anchor="middle">Health model</text><text class="t2" x="305" y="312" text-anchor="middle">LightGBM</text>
+      <rect class="bx-d" x="470" y="268" width="150" height="62" rx="8"/><text class="t1" x="545" y="294" text-anchor="middle">Shadow log</text><text class="t2" x="545" y="312" text-anchor="middle">never alerts</text>
+      <path class="ln" d="M160 215 H228" marker-end="url(#a3)"/>
+      <path class="ln" d="M380 215 H468" marker-end="url(#a3)"/>
+      <path class="ln-d" d="M85 246 V299 H228" marker-end="url(#a3)"/>
+      <path class="ln-d" d="M380 299 H468" marker-end="url(#a3)"/>
+    </svg>
+    <figcaption><b>Figure 3.</b> Two stages in vision, then rules for alerts. The health model runs beside the rules in shadow mode.</figcaption>
+  </figure>
+
+  <table>
+    <tr><th style="width:21%">Model</th><th style="width:27%">Job</th><th>Input and output</th><th style="width:17%">Status</th></tr>
+    <tr><td><b>Cow detector</b><br>YOLO11n</td><td>Finds each cow in a frame.</td><td>A video frame in, a box and a confidence for each cow out.</td><td>In shadow until tested on barn footage</td></tr>
+    <tr><td><b>Behaviour classifier</b><br>YOLO11n-cls</td><td>Says what one cow is doing.</td><td>The cut-out picture of one cow in, one of six labels out: drinking, eating, lying, mounting, standing, walking.</td><td>In shadow until tested on barn footage</td></tr>
+    <tr><td><b>Health model</b><br>LightGBM</td><td>Gives a second opinion on heat, illness and lameness.</td><td>Deviation from the cow's own normal over several time windows in, a calibrated probability for each state out.</td><td>Shadow mode: compared with the rules, never raises alerts</td></tr>
+    <tr><td><b>Rules</b></td><td>Decide what is wrong and when to alert.</td><td>The same deviation signals in, alerts with evidence out.</td><td>Active: the alert path</td></tr>
+    <tr><td><b>Language model</b><br>local</td><td>Writes explanations and proposals.</td><td>Facts from read-only tools in, short text out. A check rejects any number or cow that is not in the tool results.</td><td>Active, outside the alert path</td></tr>
+  </table>
+
+  <h3>How the two vision models work together</h3>
+  <p>The detector finds cows. The classifier then looks at the cut-out picture of each cow and names the behaviour. <i>Lying</i> and <i>standing</i> become the cow's posture. <i>Eating, drinking, walking</i> and <i>mounting</i> become her behaviour, with posture set to standing. If the classifier is not confident enough, the result is <i>unknown</i> and nothing is claimed.</p>
+  <p>Both models run in the same adapter, with an agreed format that every model must follow. The adapter checks the file of each model against a stored checksum when it starts, so a changed file is refused. Models are exported to the ONNX format and run on the machine's CPU, so no graphics card is needed.</p>
+  <p>On their own validation sets the detector reached a mean average precision (mAP50) of 0.49 and the classifier a top-1 accuracy of 0.875. We read these as a starting point, not as proof. Each new model first runs in shadow mode next to the current one. The orchestrator compares them, and a person decides in Approvals whether to promote it.</p>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>Safety by design</h2>
+  <div class="short"><b>In short.</b> Agents propose, services execute, people approve. No language model sits in the alert path.</div>
+
+  <figure>
+    <svg viewBox="0 0 820 215" role="img" aria-labelledby="d4t d4d">
+      <title id="d4t">Propose, check, approve, execute</title>
+      <desc id="d4d">An agent proposes, a check verifies its facts, a person approves or rejects, and a service executes and records the change.</desc>
+      <defs>
+        <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1d3f29"/></marker>
+      </defs>
+      <rect class="bx-a" x="10" y="14" width="150" height="100" rx="8"/><text class="t1" x="85" y="40" text-anchor="middle">1 Agent proposes</text><text class="t2" x="85" y="64" text-anchor="middle">reads data with</text><text class="t2" x="85" y="80" text-anchor="middle">read-only tools</text>
+      <rect class="bx" x="225" y="14" width="150" height="100" rx="8"/><text class="t1" x="300" y="40" text-anchor="middle">2 Check</text><text class="t2" x="300" y="64" text-anchor="middle">numbers and cows</text><text class="t2" x="300" y="80" text-anchor="middle">must match the data</text>
+      <rect class="bx-p" x="440" y="14" width="150" height="100" rx="8"/><text class="t1 tw" x="515" y="40" text-anchor="middle">3 Person approves</text><text class="tw2" x="515" y="64" text-anchor="middle">or rejects, and</text><text class="tw2" x="515" y="80" text-anchor="middle">adds a comment</text>
+      <rect class="bx" x="655" y="14" width="150" height="100" rx="8"/><text class="t1" x="730" y="40" text-anchor="middle">4 Service executes</text><text class="t2" x="730" y="64" text-anchor="middle">applies the change</text><text class="t2" x="730" y="80" text-anchor="middle">and logs who did it</text>
+      <path class="ln" d="M160 64 H223" marker-end="url(#a4)"/>
+      <path class="ln" d="M375 64 H438" marker-end="url(#a4)"/>
+      <path class="ln" d="M590 64 H653" marker-end="url(#a4)"/>
+      <rect class="bx-w" x="10" y="140" width="795" height="60" rx="8"/>
+      <text class="t1" x="407" y="164" text-anchor="middle">Never in this path: alerts</text>
+      <text class="t2" x="407" y="184" text-anchor="middle">Alerts come from rules on measured data. A language model never opens, changes or closes an alert.</text>
+    </svg>
+    <figcaption><b>Figure 4.</b> How a change, such as promoting a model, goes from proposal to action.</figcaption>
+  </figure>
+
+  <ul>
+    <li><b>Notes and documents are untrusted text.</b> They can inform an explanation, but they can never change an alert or give an instruction to the system.</li>
+    <li><b>Quotes are quoted, not rewritten.</b> Care-guide passages appear word for word with the file name. No language model sees or edits them.</li>
+    <li><b>No treatment advice.</b> The product never recommends a treatment, a dose or a withdrawal period. For urgent alerts it adds: call a veterinarian now.</li>
+    <li><b>Every action is logged.</b> Approvals, feedback and changes record who did what and when.</li>
+    <li><b>Wrong or silent models are stopped.</b> The orchestrator watches each model. A model that fails or gives impossible output is switched off and the system falls back to the rules.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>Technologies</h2>
+  <div class="short"><b>In short.</b> Open, well-known tools, chosen so the system can run on one machine without the cloud.</div>
+  <table>
+    <tr><th style="width:24%">Layer</th><th style="width:30%">Choice</th><th>Why</th></tr>
+    <tr><td>Services</td><td>Python 3.12, uv, pytest, ruff</td><td>One language for ingest, detection, vision, agents and the API.</td></tr>
+    <tr><td>API</td><td>FastAPI: REST and server-sent events</td><td>Typed routes, and live alerts pushed to open screens.</td></tr>
+    <tr><td>Messages</td><td>Mosquitto (MQTT)</td><td>The standard way for devices to send small messages, with buffering when a link drops.</td></tr>
+    <tr><td>Database</td><td>PostgreSQL 16 with TimescaleDB, dbmate migrations</td><td>One database for records and time series. Live alerts use its LISTEN and NOTIFY.</td></tr>
+    <tr><td>Vision models</td><td>YOLO11n and YOLO11n-cls, run with ONNX Runtime</td><td>Small and fast on a CPU. Models are versioned files with a manifest and a checksum.</td></tr>
+    <tr><td>Health model</td><td>LightGBM with calibrated probabilities</td><td>Strong on tabular signals and easy to explain.</td></tr>
+    <tr><td>Agents</td><td>LangGraph supervisor over a local OpenAI-compatible model (Ollama)</td><td>Runs in the barn with no cloud. Templated, bilingual text.</td></tr>
+    <tr><td>Video</td><td>go2rtc, ffmpeg, SeaweedFS (S3 clip store)</td><td>Live view in the browser and a store for alert clips.</td></tr>
+    <tr><td>Documents</td><td>pdftotext and Tesseract (Arabic and English), full-text search</td><td>Makes PDFs and scans searchable.</td></tr>
+    <tr><td>Web app</td><td>React, Vite, TypeScript, FormatJS, progressive web app</td><td>One code base for phone, tablet and computer, with English and Arabic.</td></tr>
+    <tr><td>Contracts</td><td>JSON Schema 2020-12 and OpenAPI 3.1, generated Python and TypeScript packages</td><td>Every message, route and table is written down once, and checked by tests.</td></tr>
+    <tr><td>Packaging</td><td>Docker Compose on Linux</td><td>The whole system starts with one command on the barn machine.</td></tr>
+  </table>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>Running it</h2>
+  <div class="short"><b>In short.</b> One machine in the barn, a battery backup, no internet needed, and clear signs when something stops.</div>
+  <ul>
+    <li><b>One edge machine.</b> All services run as containers on it. Cameras and readers connect over the local network.</li>
+    <li><b>Safe on power cuts.</b> The machine shuts down cleanly on battery, starts again by itself, and devices keep their messages until it is back.</li>
+    <li><b>Visible health.</b> A status page and a small health dot show every component. A silent camera or reader raises a system alert.</li>
+    <li><b>Models are managed, not hard-wired.</b> A new model version is registered with a manifest, runs in shadow, is compared, and is promoted only after approval. It can be switched off by configuration at any time.</li>
+    <li><b>Backups.</b> Nightly database dumps and checksum checks of stored documents.</li>
+    <li><b>Disk care.</b> Old clips are cleaned up when space runs low, with a warning at 80 percent use.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>Limits and next steps</h2>
+  <div class="short"><b>In short.</b> The foundation is in place. The next job is to prove accuracy on real barns and to finish the licence checks.</div>
+  <h3>What is still to prove</h3>
+  <ul>
+    <li><b>Accuracy in a real barn.</b> The two vision models have been checked on their own validation sets and on test pictures, not yet on a full barn over time. The detector can wrongly label a person as a cow, and dark cows in night footage are easy to miss. We run them in shadow first and tune thresholds on each barn.</li>
+    <li><b>Label quality.</b> Better health models need good labels. Staff feedback on alerts, vet treatments and calving dates will provide them over time.</li>
+    <li><b>Identity.</b> One camera cannot follow every cow across the barn. MooVision shows <i>unresolved</i> when it is not sure, and relies on tag reads, records and later wearables.</li>
+    <li><b>Licences.</b> The model weights come from Ultralytics under AGPL-3.0, and the licences of the training datasets still need checking. This must be settled before commercial use.</li>
+    <li><b>Language.</b> The Arabic care guides and system notices should be reviewed by a native speaker.</li>
+  </ul>
+  <h3>Next steps</h3>
+  <ul>
+    <li>Run the vision models on footage from pilot barns and compare them with the current setup in shadow mode.</li>
+    <li>Add a shift briefing, a herd question box and a task list for the day.</li>
+    <li>Add push, SMS and WhatsApp notifications and user roles.</li>
+    <li>Add wearable sensors for temperature and rumination.</li>
+    <li>Rebuild the screens with the new MooVision design and a public website.</li>
+  </ul>
+  <p class="foot">MooVision · technical document · December 2026</p>
+</section>
+
+</main>
+</body>
+</html>
