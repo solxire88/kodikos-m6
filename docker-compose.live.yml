@@ -14,7 +14,7 @@ services:
       CAMERA_ID: cam1
       CAMERA_URL: rtsp://go2rtc:8554/cam1
       MODEL: yolo11n-cow-behaviour
-      MODEL_VERSION: "0.1.0"
+      MODEL_VERSION: "0.2.0"
       FPS: "4"
     command: ["barn-vision", "run", "--no-clips"]
     volumes:
