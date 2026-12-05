@@ -9,6 +9,25 @@ import { useLoad } from "../useLoad";
 
 type Props = { camId?: string };
 
+const BOXES_KEY = "barn.live.boxes";
+
+/** Cow outlines are off until the user turns them on; the choice is then remembered. */
+function readBoxes(): boolean {
+  try {
+    return localStorage.getItem(BOXES_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function saveBoxes(on: boolean): void {
+  try {
+    localStorage.setItem(BOXES_KEY, on ? "on" : "off");
+  } catch {
+    // private mode or no storage: the choice lasts for this visit only
+  }
+}
+
 /** Live view: pick a camera, watch it, and see the zones the detection rules use. */
 export function LivePage({ camId }: Props) {
   const t = useT();
@@ -56,7 +75,7 @@ type BodyProps = {
 
 function LiveBody({ cameras, camId, zones, zonesFailed }: BodyProps) {
   const t = useT();
-  const [showCows, setShowCows] = useState(true);
+  const [showCows, setShowCows] = useState(readBoxes);
   const camera = cameras.find((c) => c.cam_id === camId) ?? cameras[0];
   const own = zones.filter((z) => z.cam_id === camera.cam_id);
 
@@ -107,7 +126,10 @@ function LiveBody({ cameras, camId, zones, zonesFailed }: BodyProps) {
             <input
               type="checkbox"
               checked={showCows}
-              onChange={(e) => setShowCows(e.target.checked)}
+              onChange={(e) => {
+                setShowCows(e.target.checked);
+                saveBoxes(e.target.checked);
+              }}
             />
             <FormattedMessage id="live.detect.show" />
           </label>
