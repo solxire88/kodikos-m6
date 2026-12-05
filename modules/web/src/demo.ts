@@ -363,3 +363,33 @@ export function demoProposals(): Schemas["Proposal"][] {
     },
   ] as Schemas["Proposal"][];
 }
+
+/** Seven daily herd points with the normal band, for the overview trend chart. */
+export function demoHerdSeries(metric: string): Schemas["Series"] {
+  const base: Record<
+    string,
+    { v: number; swing: number; low: number; high: number; unit: string }
+  > = {
+    feeding_min: { v: 292, swing: 14, low: 270, high: 320, unit: "min" },
+    lying_min: { v: 705, swing: 22, low: 650, high: 760, unit: "min" },
+    activity_index: { v: 97, swing: 8, low: 82, high: 112, unit: "index" },
+  };
+  const b = base[metric] ?? base.feeding_min;
+  const wave = [0.2, -0.6, 0.5, 0.9, -0.3, -0.9, 0.4];
+  return {
+    metric,
+    bucket: "1d",
+    unit: b.unit,
+    points: wave.map((w, i) => ({
+      ts: ago((6 - i) * DAY),
+      value: Math.round((b.v + w * b.swing) * 10) / 10,
+      baseline_low: b.low,
+      baseline_high: b.high,
+      coverage: 1,
+    })),
+    source: "real",
+  } as Schemas["Series"];
+}
+
+/** Daily open-alert counts for the last seven days (sample). */
+export const DEMO_ALERT_TREND = [2, 3, 1, 4, 3, 5, 6];

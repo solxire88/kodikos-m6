@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import type { Schemas } from "@barn/contracts";
 import { api } from "../api";
+import { Bars, CountUp, Donut, Sparkline, TrendChart } from "../components/charts";
+import { DEMO, DEMO_ALERT_TREND } from "../demo";
 import { TIME_ZONE, useLocalized, useT } from "../i18n";
 import { alertHref, cowHref } from "../route";
 import { useLoad } from "../useLoad";
@@ -23,14 +26,18 @@ export function Overview({ overview, refreshKey = 0 }: Props) {
       {overview && (
         <section className="stats" aria-label={t("overview.summary")}>
           <div className="stat">
-            <span className="stat-value">{overview.cows_total}</span>
+            <span className="stat-value">
+              <CountUp value={overview.cows_total} />
+            </span>
             <span className="muted">
               <FormattedMessage id="overview.cows_total" />
             </span>
           </div>
           {SEVERITIES.map((s) => (
             <div key={s} className={`stat sev-${s}`}>
-              <span className="stat-value">{overview.open_alerts[s] ?? 0}</span>
+              <span className="stat-value">
+                <CountUp value={overview.open_alerts[s] ?? 0} />
+              </span>
               <span className="muted">{t(`severity.${s}`)}</span>
             </div>
           ))}
@@ -41,6 +48,10 @@ export function Overview({ overview, refreshKey = 0 }: Props) {
             </span>
           </div>
         </section>
+      )}
+
+      {overview && (
+        <Analytics overview={overview} items={attention.state === "ready" ? attention.data : []} />
       )}
 
       <section aria-labelledby="attention-title" className="card">
@@ -60,6 +71,181 @@ export function Overview({ overview, refreshKey = 0 }: Props) {
         {attention.state === "ready" && <AttentionList items={attention.data} />}
       </section>
     </main>
+  );
+}
+
+const TREND_METRICS = ["feeding_min", "lying_min", "activity_index"] as const;
+const SEVERITY_CLASS = { urgent: "is-urgent", warn: "is-warn", watch: "is-watch" } as const;
+
+/** Charts for the herd: health mix, alerts by type, herd by status and a 7-day trend. */
+function Analytics({
+  overview,
+  items,
+}: {
+  overview: Schemas["HerdOverview"];
+  items: Schemas["AttentionItem"][];
+}) {
+  const t = useT();
+  const intl = useIntl();
+  const [metric, setMetric] = useState<(typeof TREND_METRICS)[number]>("feeding_min");
+  const [seriesState] = useLoad(() => api.herdSeries(metric, 7), `series:${metric}`);
+  const series =
+    seriesState.state === "ready"
+      ? { ...seriesState, data: { ...seriesState.data, points: seriesState.data.points ?? [] } }
+      : seriesState;
+  const [cows] = useLoad(() => api.cows(), "cows:overview");
+
+  const open = overview.open_alerts;
+  const flagged = (open.urgent ?? 0) + (open.warn ?? 0) + (open.watch ?? 0);
+  const healthy = Math.max(0, overview.cows_total - flagged);
+  const pct = overview.cows_total ? Math.round((healthy / overview.cows_total) * 100) : 100;
+
+  const byType = new Map<string, number>();
+  for (const it of items) byType.set(it.alert_type, (byType.get(it.alert_type) ?? 0) + 1);
+  const typeRows = [...byType.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([type, value]) => ({
+      key: type,
+      label: t(`alert.type.${type}`, {}, "alert.type.system"),
+      value,
+    }));
+
+  const statusCount = new Map<string, number>();
+  if (cows.state === "ready")
+    for (const c of cows.data) statusCount.set(c.status, (statusCount.get(c.status) ?? 0) + 1);
+  const statusRows = [...statusCount.entries()].map(([status, value]) => ({
+    key: status,
+    label: t(`cow.status.${status}`),
+    value,
+  }));
+
+  return (
+    <div className="analytics" aria-label={t("analytics.title")}>
+      <section className="card chart-card rise" style={{ animationDelay: "0ms" }}>
+        <h2>
+          <FormattedMessage id="analytics.health" />
+        </h2>
+        <Donut
+          caption={t("analytics.health.caption", { pct })}
+          slices={[
+            { key: "ok", label: t("analytics.healthy"), value: healthy, className: "is-ok" },
+            {
+              key: "watch",
+              label: t("severity.watch"),
+              value: open.watch ?? 0,
+              className: "is-watch",
+            },
+            { key: "warn", label: t("severity.warn"), value: open.warn ?? 0, className: "is-warn" },
+            {
+              key: "urgent",
+              label: t("severity.urgent"),
+              value: open.urgent ?? 0,
+              className: "is-urgent",
+            },
+          ]}
+          centre={
+            <>
+              <strong className="donut-pct">
+                <CountUp value={pct} />%
+              </strong>
+              <span className="muted">{t("analytics.healthy")}</span>
+            </>
+          }
+        />
+        <ul className="legend plain">
+          {(["urgent", "warn", "watch"] as const).map((sv) => (
+            <li key={sv}>
+              <i className={`dot ${SEVERITY_CLASS[sv]}`} aria-hidden="true" />
+              {t(`severity.${sv}`)} <bdi dir="ltr">{open[sv] ?? 0}</bdi>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card chart-card rise" style={{ animationDelay: "90ms" }}>
+        <h2>
+          <FormattedMessage id="analytics.types" />
+        </h2>
+        {typeRows.length === 0 ? (
+          <p className="muted">
+            <FormattedMessage id="overview.attention.empty" />
+          </p>
+        ) : (
+          <Bars rows={typeRows} />
+        )}
+        {DEMO && (
+          <div className="trend-mini">
+            <span className="muted">
+              <FormattedMessage id="analytics.week" />
+            </span>
+            <Sparkline values={DEMO_ALERT_TREND} label={t("analytics.week")} />
+          </div>
+        )}
+      </section>
+
+      <section className="card chart-card rise" style={{ animationDelay: "180ms" }}>
+        <h2>
+          <FormattedMessage id="analytics.status" />
+        </h2>
+        {statusRows.length === 0 ? (
+          <p className="muted">
+            <FormattedMessage id="common.loading" />
+          </p>
+        ) : (
+          <Bars rows={statusRows} max={overview.cows_total || undefined} />
+        )}
+      </section>
+
+      <section className="card chart-card chart-wide rise" style={{ animationDelay: "270ms" }}>
+        <div className="chart-head">
+          <h2>
+            <FormattedMessage id="analytics.trend" />
+          </h2>
+          <div className="seg" role="tablist" aria-label={t("analytics.trend")}>
+            {TREND_METRICS.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={metric === m}
+                className={metric === m ? "on" : ""}
+                onClick={() => setMetric(m)}
+              >
+                {t(`analytics.metric.${m}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        {series.state === "ready" && series.data.points.length > 1 && (
+          <>
+            <TrendChart
+              key={metric}
+              caption={t("analytics.trend.caption", { metric: t(`analytics.metric.${metric}`) })}
+              points={series.data.points.map((p) => ({
+                label: intl.formatDate(p.ts, { weekday: "short", timeZone: TIME_ZONE }),
+                value: p.value,
+                low: p.baseline_low,
+                high: p.baseline_high,
+              }))}
+            />
+            <p className="muted chart-note">
+              <FormattedMessage id="analytics.trend.note" />
+            </p>
+          </>
+        )}
+        {series.state === "loading" && (
+          <p className="muted">
+            <FormattedMessage id="common.loading" />
+          </p>
+        )}
+        {(series.state === "error" ||
+          (series.state === "ready" && series.data.points.length < 2)) && (
+          <p className="muted">
+            <FormattedMessage id="analytics.trend.none" />
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
