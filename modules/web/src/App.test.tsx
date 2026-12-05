@@ -484,7 +484,7 @@ describe("phase 2: alerts, status, live updates", () => {
 describe("phase 3: live view", () => {
   const frame = () => document.querySelector<HTMLImageElement>(".live-frame img");
 
-  it("shows the camera, a snapshot when video is unavailable, and the zone overlay", async () => {
+  it("shows the camera, a snapshot when video is unavailable, and no zone overlay on the video", async () => {
     await signIn();
     go("#/live");
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("البث المباشر");
@@ -500,7 +500,7 @@ describe("phase 3: live view", () => {
     expect(screen.getByText("Feed fence")).toBeInTheDocument();
     expect(screen.queryByText("Other camera zone")).not.toBeInTheDocument();
     expect(screen.getByText(/لم يُرسم الإطار/)).toBeInTheDocument();
-    expect(document.querySelectorAll(".zone-overlay polygon")).toHaveLength(1);
+    expect(document.querySelectorAll(".zone-overlay polygon")).toHaveLength(0);
     expect(document.querySelector(".live-frame")).toHaveAttribute("dir", "ltr");
     expect(screen.getByRole("link", { name: "البث المباشر" })).toHaveAttribute(
       "aria-current",
@@ -549,12 +549,14 @@ describe("phase 3: live view", () => {
     expect(screen.queryByText(/في الكادر/)).not.toBeInTheDocument();
   });
 
-  it("hides the zones on request", async () => {
+  it("does not draw zones on the video and has no switch for them", async () => {
     await signIn();
     go("#/live");
     await screen.findByText("Feed fence");
-    fireEvent.click(screen.getByRole("checkbox", { name: "إظهار المناطق على الفيديو" }));
-    expect(document.querySelectorAll(".zone-overlay polygon")).toHaveLength(0);
+    expect(
+      screen.queryByRole("checkbox", { name: "إظهار المناطق على الفيديو" }),
+    ).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".zone-overlay")).toHaveLength(0);
   });
 
   it("refreshes the snapshot every second", async () => {
