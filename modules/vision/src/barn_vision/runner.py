@@ -28,6 +28,9 @@ from barn_vision.worker import CameraWorker, Publisher
 
 log = logging.getLogger("barn_vision")
 
+# The process itself reports `ok` this often; the MQTT last-will reports `down` if it dies.
+SERVICE_HEARTBEAT_S = 30.0
+
 ModelFactory = Callable[..., CowModel]
 GrabberFactory = Callable[..., Any]
 
@@ -61,6 +64,7 @@ class VisionService:
         self._make_model, self._make_grabber = make_model, make_grabber
         self.runs: list[CameraRun] = []
         self._stop = threading.Event()
+        self._last_beat: datetime | None = None
 
     def build(self) -> None:
         for cam in self.cameras:
@@ -138,8 +142,31 @@ class VisionService:
 
     def tick(self, now: datetime | None = None) -> None:
         now = now or datetime.now(UTC)
+        self._heartbeat(now)
         for run in self.runs:
             run.live.tick(now)
+
+    @property
+    def health_topic(self) -> str:
+        return f"barn/{self.site_id}/health/vision/v1"
+
+    def _heartbeat(self, now: datetime) -> None:
+        """Say the vision process is alive (retained), so a stale `down` from a restart clears."""
+        if self._last_beat and (now - self._last_beat).total_seconds() < SERVICE_HEARTBEAT_S:
+            return
+        self._last_beat = now
+        self._pub.publish(
+            self.health_topic,
+            {
+                "schema": "system.health.v1",
+                "ts": now.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+                "site_id": self.site_id,
+                "source": "real",
+                "component": "vision",
+                "status": "ok",
+            },
+            retain=True,
+        )
 
     def run(self, stop: threading.Event) -> None:
         self.build()
