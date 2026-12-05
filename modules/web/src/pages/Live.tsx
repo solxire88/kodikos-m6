@@ -56,7 +56,6 @@ type BodyProps = {
 
 function LiveBody({ cameras, camId, zones, zonesFailed }: BodyProps) {
   const t = useT();
-  const [showCows, setShowCows] = useState(true);
   const camera = cameras.find((c) => c.cam_id === camId) ?? cameras[0];
   const own = zones.filter((z) => z.cam_id === camera.cam_id);
 
@@ -76,7 +75,7 @@ function LiveBody({ cameras, camId, zones, zonesFailed }: BodyProps) {
           label={camera.name}
           zones={own}
           showZones={false}
-          showCows={showCows}
+          showCows={false}
         />
       </section>
       <div>
@@ -103,14 +102,6 @@ function LiveBody({ cameras, camId, zones, zonesFailed }: BodyProps) {
           <h2 id="zones-title">
             <FormattedMessage id="live.zones.title" />
           </h2>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={showCows}
-              onChange={(e) => setShowCows(e.target.checked)}
-            />
-            <FormattedMessage id="live.detect.show" />
-          </label>
           {zonesFailed && (
             <p role="alert" className="error">
               <FormattedMessage id="live.zones.error" />

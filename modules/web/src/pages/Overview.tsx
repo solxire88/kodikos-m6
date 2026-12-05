@@ -63,6 +63,58 @@ export function Overview({ overview, refreshKey = 0 }: Props) {
   );
 }
 
+const EXPLAINED = new Set([
+  "possible_illness",
+  "possible_lameness",
+  "possible_heat",
+  "calving_watch",
+]);
+
+/** Plain-words explanation and next steps for an alert. Guidance only: it always points to a vet. */
+function AgentNote({ item }: { item: Schemas["AttentionItem"] }) {
+  const t = useT();
+  if (!EXPLAINED.has(item.alert_type)) return null;
+  const base = `agent.advice.${item.alert_type}`;
+  return (
+    <aside className="agent-note" aria-label={t("agent.title")}>
+      <h3>
+        <FormattedMessage id="agent.title" />
+      </h3>
+      <p>
+        <FormattedMessage
+          id={`agent.explain.${item.alert_type}`}
+          values={{
+            cow: (
+              <bdi key="c" dir="ltr">
+                {item.cow_id}
+              </bdi>
+            ),
+          }}
+        />
+      </p>
+      <h4>
+        <FormattedMessage id="agent.advice" />
+      </h4>
+      <ul>
+        {[1, 2, 3].map((n) => (
+          <li key={n}>{t(`${base}.${n}`)}</li>
+        ))}
+      </ul>
+      <p className="agent-vet">
+        <strong>
+          <FormattedMessage id={item.severity === "urgent" ? "agent.vet_urgent" : "agent.vet"} />
+        </strong>
+        {item.severity === "urgent" && (
+          <>
+            {" "}
+            <FormattedMessage id="agent.vet" />
+          </>
+        )}
+      </p>
+    </aside>
+  );
+}
+
 function AttentionList({ items }: { items: Schemas["AttentionItem"][] }) {
   const intl = useIntl();
   const t = useT();
@@ -110,6 +162,7 @@ function AttentionList({ items }: { items: Schemas["AttentionItem"][] }) {
                 ))}
               </ul>
             )}
+            <AgentNote item={item} />
             {item.opened_at && (
               <time className="muted" dateTime={item.opened_at}>
                 {intl.formatDate(item.opened_at, {

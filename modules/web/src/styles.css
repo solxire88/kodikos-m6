@@ -800,3 +800,31 @@ input[type="checkbox"] {
     max-inline-size: none;
   }
 }
+
+/* ---- Assistant explanation under an attention item */
+.agent-note {
+  margin-block: var(--space-2);
+  padding: var(--space-3);
+  background: var(--barn-blue-100);
+  border-inline-start: 4px solid var(--brand);
+  border-radius: var(--radius-md);
+  color: var(--barn-blue-900);
+}
+.agent-note h3,
+.agent-note h4 {
+  margin: 0 0 var(--space-1);
+  font-size: 1rem;
+}
+.agent-note h4 {
+  margin-block-start: var(--space-2);
+}
+.agent-note p {
+  margin: 0 0 var(--space-1);
+}
+.agent-note ul {
+  margin: 0 0 var(--space-2);
+  padding-inline-start: var(--space-4);
+}
+.agent-note .agent-vet {
+  margin: 0;
+}
