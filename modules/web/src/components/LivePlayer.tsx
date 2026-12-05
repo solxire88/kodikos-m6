@@ -28,6 +28,20 @@ type Track = DetectionFrame["tracks"][number];
 
 const STALE_AFTER_MS = 2_500;
 
+/** Boxes come only from the cattle-detector pipeline (0.2.0 and newer); frames from any other
+ * model, such as the first detector or a placeholder, are ignored. */
+const BOX_MODEL = "yolo11n-cow-behaviour";
+const BOX_MIN_VERSION = [0, 2, 0];
+
+export function isBoxModel(model: { name: string; version: string } | undefined): boolean {
+  if (!model || model.name !== BOX_MODEL) return false;
+  const v = model.version.split(".").map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i += 1) {
+    if ((v[i] ?? 0) !== BOX_MIN_VERSION[i]) return (v[i] ?? 0) > BOX_MIN_VERSION[i];
+  }
+  return true;
+}
+
 /** The cows the model found in the latest frame; empty once frames stop coming. */
 export function useDetections(camId: string, enabled: boolean): Track[] {
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -36,6 +50,7 @@ export function useDetections(camId: string, enabled: boolean): Track[] {
     if (!enabled) return;
     let stale: ReturnType<typeof setTimeout> | undefined;
     const stop = subscribeDetections(camId, (frame) => {
+      if (!isBoxModel(frame.model)) return;
       setTracks(frame.tracks);
       clearTimeout(stale);
       stale = setTimeout(() => setTracks([]), STALE_AFTER_MS);
