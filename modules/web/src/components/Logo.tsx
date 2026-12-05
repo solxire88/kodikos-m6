@@ -1,17 +1,18 @@
 import { useIntl } from "react-intl";
 
 type Props = {
-  /** Horizontal lockup (reversed, for the blue top bar) or stacked lockup (colour, for light pages). */
+  /** Primary logo: reversed for the blue top bar, colour for cream and paper pages. */
   variant?: "bar" | "stacked";
   className?: string;
 };
 
-/** MooVision lockup. Arabic layouts use the Arabic files, with the tile at the start (right). */
+/** MooVision primary logo. Arabic layouts use the Arabic wordmark files. */
 export function Logo({ variant = "bar", className }: Props) {
   const intl = useIntl();
-  const file =
-    variant === "bar" ? "moovision-lockup-horizontal-reversed" : "moovision-lockup-stacked-colour";
-  const name = intl.locale.startsWith("ar") ? file.replace("moovision-", "moovision-ar-") : file;
+  const tone = variant === "bar" ? "reversed" : "colour";
+  const name = intl.locale.startsWith("ar")
+    ? `moovision-ar-wordmark-${tone}`
+    : `moovision-primary-${tone}`;
   return (
     <img
       className={className}

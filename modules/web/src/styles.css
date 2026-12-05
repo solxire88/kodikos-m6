@@ -191,7 +191,7 @@ a {
 }
 .topbar a.brand img {
   display: block;
-  block-size: 30px;
+  block-size: 28px;
   inline-size: auto;
 }
 .nav {
@@ -213,10 +213,12 @@ a {
   font: var(--text-ar-app-label);
 }
 .nav a:hover {
-  background: var(--barn-blue-500);
+  background: color-mix(in srgb, var(--on-brand) 14%, transparent);
 }
+/* One blue on the bar: the active item is a cream tab with brand-blue text. */
 .nav a[aria-current="page"] {
-  background: var(--barn-blue-900);
+  background: var(--on-brand);
+  color: var(--brand);
   font-weight: 800;
 }
 .topbar-actions {
@@ -255,15 +257,15 @@ a {
 .icon-btn:hover,
 .topbar-link:hover,
 .lang-switch:hover {
-  background: var(--barn-blue-500);
+  background: color-mix(in srgb, var(--on-brand) 14%, transparent);
 }
 .icon-btn[aria-pressed="true"] {
-  background: var(--barn-blue-900);
+  background: color-mix(in srgb, var(--on-brand) 24%, transparent);
 }
 .who {
   padding-inline: var(--space-3);
   margin-inline-start: var(--space-1);
-  border-inline-start: 1px solid var(--barn-blue-500);
+  border-inline-start: 1px solid color-mix(in srgb, var(--on-brand) 24%, transparent);
   font: var(--text-app-label);
   opacity: 0.9;
 }
@@ -280,8 +282,8 @@ a {
 }
 .login-logo {
   display: block;
-  inline-size: 220px;
-  max-inline-size: 70%;
+  inline-size: 260px;
+  max-inline-size: 80%;
   margin-inline: auto;
   margin-block-end: var(--space-5);
 }
@@ -770,7 +772,7 @@ input[type="checkbox"] {
     margin-inline: calc(var(--space-4) * -1);
     padding-inline: var(--space-2);
     inline-size: calc(100% + var(--space-4) * 2);
-    border-block-start: 1px solid var(--barn-blue-500);
+    border-block-start: 1px solid color-mix(in srgb, var(--on-brand) 24%, transparent);
   }
   .nav a {
     flex: 1 1 0;

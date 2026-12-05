@@ -1,0 +1,18 @@
+# Static web app plus the two same-origin proxies the browser needs: the API under /api and
+# the go2rtc live view under /live (prefix stripped). Service names resolve inside the compose
+# network; if a service is not running, only requests to it fail.
+:80 {
+	encode zstd gzip
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /live/* {
+		uri strip_prefix /live
+		reverse_proxy go2rtc:1984
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
