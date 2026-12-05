@@ -111,11 +111,6 @@ export function AlertPage({ alertId, refreshKey }: Props) {
             {a.model ? ` · ${a.model.name} ${a.model.version}` : ""}
           </bdi>
         </span>
-        {a.source === "sim" && (
-          <span className="badge sim">
-            <FormattedMessage id="alert.source.sim" />
-          </span>
-        )}
       </section>
 
       {!closed && (

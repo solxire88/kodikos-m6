@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 import type { Schemas } from "@barn/contracts";
+import { type DetectionFrame, subscribeDetections } from "../detectionStream";
 import { connectLive, type LiveState, snapshotUrl } from "../liveStream";
 import { useT } from "../i18n";
 
@@ -23,15 +24,66 @@ export function centroid(points: Point[]): Point {
   return [points.reduce((s, p) => s + p[0], 0) / n, points.reduce((s, p) => s + p[1], 0) / n];
 }
 
-type Props = { stream: string; label: string; zones: Zone[]; showZones: boolean };
+type Track = DetectionFrame["tracks"][number];
+
+const STALE_AFTER_MS = 2_500;
+
+/** The cows the model found in the latest frame; empty once frames stop coming. */
+export function useDetections(camId: string, enabled: boolean): Track[] {
+  const [tracks, setTracks] = useState<Track[]>([]);
+  useEffect(() => {
+    setTracks([]);
+    if (!enabled) return;
+    let stale: ReturnType<typeof setTimeout> | undefined;
+    const stop = subscribeDetections(camId, (frame) => {
+      setTracks(frame.tracks);
+      clearTimeout(stale);
+      stale = setTimeout(() => setTracks([]), STALE_AFTER_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(stale);
+    };
+  }, [camId, enabled]);
+  return tracks;
+}
+
+/** What the cow is doing, in words: its behaviour if it has one, else a known posture. */
+export function trackLabelKey(track: Track): string | null {
+  if (track.behaviour.label !== "none") return `live.detect.behaviour.${track.behaviour.label}`;
+  if (track.posture.label !== "unknown") return `live.detect.posture.${track.posture.label}`;
+  return null;
+}
+
+/** A normalised [x1, y1, x2, y2] box as percentages of the frame, or null if it is not one. */
+export function boxStyle(bbox: number[]) {
+  if (bbox.length !== 4 || !bbox.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) return null;
+  const [x1, y1, x2, y2] = bbox;
+  if (x2 <= x1 || y2 <= y1) return null;
+  const pct = (v: number) => `${Number((v * 100).toFixed(3))}%`;
+  return { left: pct(x1), top: pct(y1), width: pct(x2 - x1), height: pct(y2 - y1) };
+}
+
+type Props = {
+  camId: string;
+  stream: string;
+  label: string;
+  zones: Zone[];
+  showZones: boolean;
+  showCows: boolean;
+};
 
 /**
  * One camera: live video when the browser can play it, otherwise a snapshot that refreshes
  * every second. The frame is forced left to right: zone polygons are image coordinates, so
  * they must not mirror when the page is right to left.
  */
-export function LivePlayer({ stream, label, zones, showZones }: Props) {
+export function LivePlayer({ camId, stream, label, zones, showZones, showCows }: Props) {
   const t = useT();
+  const cows = useDetections(camId, showCows).flatMap((track) => {
+    const style = boxStyle(track.bbox);
+    return style ? [{ track, style }] : [];
+  });
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<LiveState>("connecting");
   const [tick, setTick] = useState(0);
@@ -81,6 +133,18 @@ export function LivePlayer({ stream, label, zones, showZones }: Props) {
             <FormattedMessage id="live.offline" />
           </p>
         )}
+        {cows.map(({ track, style }) => {
+          const key = trackLabelKey(track);
+          return (
+            <div key={track.track_id} className="cow-box" style={style} aria-hidden="true">
+              {key && (
+                <span className="cow-box-label">
+                  <bdi dir="auto">{t(key)}</bdi>
+                </span>
+              )}
+            </div>
+          );
+        })}
         {showZones && shapes.length > 0 && (
           <>
             <svg
@@ -120,6 +184,11 @@ export function LivePlayer({ stream, label, zones, showZones }: Props) {
       <p className={`live-state live-state-${state}`} role="status">
         <FormattedMessage id={`live.state.${state}`} />
       </p>
+      {showCows && (
+        <p className="live-count" role="status">
+          <FormattedMessage id="live.detect.count" values={{ count: cows.length }} />
+        </p>
+      )}
     </div>
   );
 }

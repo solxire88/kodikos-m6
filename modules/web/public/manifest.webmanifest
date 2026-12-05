@@ -1,14 +1,14 @@
 {
-  "name": "Barn",
-  "short_name": "Barn",
+  "name": "MooVision",
+  "short_name": "MooVision",
   "description": "Dairy barn monitoring for staff",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f6f7f5",
-  "theme_color": "#1f5f3f",
+  "background_color": "#fffcf5",
+  "theme_color": "#1d4a6f",
   "lang": "ar",
   "dir": "auto",
   "icons": [

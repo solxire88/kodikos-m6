@@ -1,9 +1,11 @@
 /**
  * Live video from go2rtc, through the reverse proxy at `/live` (Caddy strips the prefix).
  *
- * MSE over a WebSocket: it needs only the HTTP port the proxy already exposes. WebRTC would
- * also need UDP 8555 published and ICE candidates configured (infra). When MSE is missing
- * (some phones) or fails, the page shows a JPEG snapshot that refreshes every second.
+ * WebRTC first (lowest delay): signalling goes over the same `/live` WebSocket, the media over
+ * go2rtc's port 8555 (published, with `webrtc.candidates` set, in infra). If WebRTC cannot
+ * connect or drops, MSE over the WebSocket is used, which needs only the HTTP port the proxy
+ * already exposes. When MSE is missing (some phones) or fails, the page shows a JPEG snapshot
+ * that refreshes every second.
  *
  * Protocol (go2rtc `/api/ws`): the client sends {type:"mse", value:<codecs it can play>}, the
  * server answers {type:"mse", value:<mime type>} and then streams fMP4 segments as binary.
@@ -49,8 +51,8 @@ export function supportedCodecs(ctor: MediaSourceCtor): string {
   return CODECS.filter((c) => ctor.isTypeSupported(`video/mp4; codecs="${c}"`)).join();
 }
 
-/** Play `stream` in `video`. Reports its state; returns a function that stops everything. */
-export function connectLive(
+/** MSE over a WebSocket, retrying with backoff, showing snapshots in between. */
+function connectMse(
   video: HTMLVideoElement,
   stream: string,
   onState: (state: LiveState) => void,
@@ -178,5 +180,122 @@ export function connectLive(
     stopped = true;
     clearTimeout(retryTimer);
     closeCurrent?.();
+  };
+}
+
+const WEBRTC_TIMEOUT_MS = 8_000;
+
+/**
+ * WebRTC through go2rtc's WebSocket signalling: the browser sends an offer, go2rtc answers, and
+ * ICE candidates go both ways. No STUN server: the barn works offline, so only the candidates
+ * go2rtc advertises (`webrtc.candidates`, UDP/TCP 8555) are used. Calls `onFail` once if the
+ * connection cannot be made or drops, so the caller can fall back to MSE.
+ */
+function connectWebRtc(
+  video: HTMLVideoElement,
+  stream: string,
+  onState: (state: LiveState) => void,
+  onFail: () => void,
+): () => void {
+  onState("connecting");
+  const pc = new RTCPeerConnection({ iceServers: [] });
+  const ws = new WebSocket(wsUrl(stream));
+  let live = false;
+  let done = false;
+
+  const teardown = () => {
+    clearTimeout(timer);
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    pc.onconnectionstatechange = pc.ontrack = pc.onicecandidate = null;
+    ws.close();
+    pc.close();
+    video.srcObject = null;
+  };
+  const fail = () => {
+    if (done) return;
+    done = true;
+    teardown();
+    onFail();
+  };
+  const timer = setTimeout(fail, WEBRTC_TIMEOUT_MS);
+  const send = (msg: object) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(msg));
+
+  pc.addTransceiver("video", { direction: "recvonly" });
+  pc.ontrack = (event) => {
+    video.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+  };
+  pc.onicecandidate = (event) => {
+    if (event.candidate) send({ type: "webrtc/candidate", value: event.candidate.candidate });
+  };
+  pc.onconnectionstatechange = () => {
+    const state = pc.connectionState;
+    if (state === "connected") {
+      live = true;
+      clearTimeout(timer);
+      onState("live");
+      video.play().catch(() => undefined); // muted, so autoplay is allowed
+    } else if (state === "failed" || state === "closed" || (live && state === "disconnected")) {
+      fail();
+    }
+  };
+
+  ws.onopen = async () => {
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      send({ type: "webrtc/offer", value: offer.sdp });
+    } catch {
+      fail();
+    }
+  };
+  ws.onmessage = async (event: MessageEvent) => {
+    if (typeof event.data !== "string") return;
+    try {
+      const msg = JSON.parse(event.data) as { type?: string; value?: string };
+      if (msg.type === "webrtc/answer" && msg.value) {
+        await pc.setRemoteDescription({ type: "answer", sdp: msg.value });
+      } else if (msg.type === "webrtc/candidate" && msg.value) {
+        await pc.addIceCandidate({ candidate: msg.value, sdpMid: "0" });
+      } else if (msg.type === "error") {
+        fail();
+      }
+    } catch {
+      fail();
+    }
+  };
+  ws.onerror = fail;
+  ws.onclose = () => {
+    if (!live) fail();
+  };
+
+  return () => {
+    done = true;
+    teardown();
+  };
+}
+
+/**
+ * Play `stream` in `video`: WebRTC when the browser has it, otherwise (or when WebRTC cannot
+ * connect or drops) MSE, otherwise snapshots. Reports its state; returns a function that stops
+ * everything.
+ */
+export function connectLive(
+  video: HTMLVideoElement,
+  stream: string,
+  onState: (state: LiveState) => void,
+): () => void {
+  if (typeof RTCPeerConnection === "undefined" || typeof WebSocket === "undefined") {
+    return connectMse(video, stream, onState);
+  }
+  let stopped = false;
+  let stopMse: (() => void) | undefined;
+  const fallBack = () => {
+    if (!stopped && !stopMse) stopMse = connectMse(video, stream, onState);
+  };
+  const stopRtc = connectWebRtc(video, stream, onState, fallBack);
+  return () => {
+    stopped = true;
+    stopRtc();
+    stopMse?.();
   };
 }

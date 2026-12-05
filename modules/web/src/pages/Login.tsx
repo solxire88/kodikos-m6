@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { FormattedMessage } from "react-intl";
 import type { Schemas } from "@barn/contracts";
 import { api, ApiError } from "../api";
+import { Logo } from "../components/Logo";
 import { useT } from "../i18n";
 
 type Props = { onLogin: (session: Schemas["Session"]) => void };
@@ -27,6 +28,7 @@ export function Login({ onLogin }: Props) {
 
   return (
     <main className="page page-narrow">
+      <Logo variant="stacked" className="login-logo" />
       <form className="card form" onSubmit={submit} aria-labelledby="login-title">
         <h1 id="login-title">
           <FormattedMessage id="login.title" />

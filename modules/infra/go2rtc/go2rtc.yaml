@@ -7,6 +7,10 @@ rtsp:
   listen: ":8554"
 webrtc:
   listen: ":8555"
+  # Address the browser sends media to (no STUN: the barn works offline). Dev: Compose publishes
+  # 8555 on the host's loopback. On the edge machine add its LAN address, e.g. 192.168.1.10:8555.
+  candidates:
+    - 127.0.0.1:8555
 streams:
   cam1:
     - exec:ffmpeg -hide_banner -re -stream_loop -1 -i /media/barn-loop.mp4 -c copy -rtsp_transport tcp -f rtsp {output}

@@ -5,6 +5,22 @@
  * but the Prism mock only understands the header, and the same code must run against both.
  */
 import type { Schemas } from "@barn/contracts";
+import {
+  DEMO,
+  demoAlert,
+  demoAttention,
+  demoCameras,
+  demoCow,
+  demoDocuments,
+  demoModelHealth,
+  demoModels,
+  demoNotes,
+  demoOverview,
+  demoProposals,
+  demoStatus,
+  demoTimeline,
+  demoZones,
+} from "./demo";
 
 export const API_BASE = "/api/v1";
 const TOKEN_KEY = "barn.session";
@@ -122,6 +138,25 @@ async function json<T>(path: string, opts?: RequestOptions): Promise<T> {
 
 const cowPath = (cowId: string) => `/cows/${encodeURIComponent(cowId)}`;
 
+/**
+ * Reads show the demo fill (demo.ts) when the API has nothing to give or cannot be reached.
+ * Only with VITE_DEMO_DATA=true; a 401 always passes through so sign-in still works.
+ */
+async function orDemo<T>(
+  real: () => Promise<T>,
+  demo: () => T,
+  empty: (value: T) => boolean = (value) => Array.isArray(value) && value.length === 0,
+): Promise<T> {
+  if (!DEMO) return real();
+  try {
+    const value = await real();
+    return empty(value) ? demo() : value;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) throw err;
+    return demo();
+  }
+}
+
 export const api = {
   async login(body: Schemas["LoginRequest"]): Promise<Schemas["Session"]> {
     const session = await json<Schemas["Session"]>("/auth/login", { method: "POST", json: body });
@@ -139,17 +174,43 @@ export const api = {
   updateMe: (prefs: Schemas["UserPreferences"]) =>
     json<Schemas["User"]>("/auth/me", { method: "PATCH", json: prefs }),
 
-  herdOverview: () => json<Schemas["HerdOverview"]>("/herd/overview"),
+  herdOverview: () =>
+    orDemo(
+      () => json<Schemas["HerdOverview"]>("/herd/overview"),
+      demoOverview,
+      (overview) => overview.cows_total === 0,
+    ),
   attention: async (limit = 20) =>
-    (await json<{ items: Schemas["AttentionItem"][] }>(`/herd/attention?limit=${limit}`)).items,
+    orDemo(
+      async () =>
+        (await json<{ items: Schemas["AttentionItem"][] }>(`/herd/attention?limit=${limit}`)).items,
+      () => demoAttention().slice(0, limit),
+    ),
 
-  cow: (cowId: string) => json<Schemas["Cow"]>(cowPath(cowId)),
-  timeline: (cowId: string) => json<Schemas["TimelineEntry"][]>(`${cowPath(cowId)}/timeline`),
+  cow: (cowId: string) =>
+    orDemo(
+      () => json<Schemas["Cow"]>(cowPath(cowId)),
+      () => demoCow(cowId),
+      () => false,
+    ),
+  timeline: (cowId: string) =>
+    orDemo(
+      () => json<Schemas["TimelineEntry"][]>(`${cowPath(cowId)}/timeline`),
+      () => demoTimeline(cowId),
+    ),
   tags: (cowId: string) => json<Schemas["CowTag"][]>(`${cowPath(cowId)}/tags`),
-  notes: (cowId: string) => json<Schemas["Note"][]>(`${cowPath(cowId)}/notes`),
+  notes: (cowId: string) =>
+    orDemo(
+      () => json<Schemas["Note"][]>(`${cowPath(cowId)}/notes`),
+      () => demoNotes(cowId),
+    ),
   createNote: (cowId: string, note: Schemas["NoteCreate"]) =>
     json<Schemas["Note"]>(`${cowPath(cowId)}/notes`, { method: "POST", json: note }),
-  documents: (cowId: string) => json<Schemas["Document"][]>(`${cowPath(cowId)}/documents`),
+  documents: (cowId: string) =>
+    orDemo(
+      () => json<Schemas["Document"][]>(`${cowPath(cowId)}/documents`),
+      () => demoDocuments(cowId),
+    ),
   uploadDocument(
     cowId: string,
     file: File,
@@ -160,21 +221,39 @@ export const api = {
     form.append("category", category);
     return json<Schemas["Document"]>(`${cowPath(cowId)}/documents`, { method: "POST", form });
   },
-  alert: (alertId: number) => json<Schemas["AlertDetail"]>(`/alerts/${alertId}`),
+  alert: (alertId: number) =>
+    orDemo(
+      () => json<Schemas["AlertDetail"]>(`/alerts/${alertId}`),
+      () => demoAlert(alertId),
+      () => false,
+    ),
   acknowledgeAlert: (alertId: number) =>
     json<Schemas["Alert"]>(`/alerts/${alertId}/acknowledge`, { method: "POST" }),
   alertFeedback: (alertId: number, body: Schemas["AlertFeedbackCreate"]) =>
     json<Schemas["AlertFeedback"]>(`/alerts/${alertId}/feedback`, { method: "POST", json: body }),
-  systemStatus: () => json<Schemas["SystemStatus"]>("/system/status"),
-  models: () => json<Schemas["ModelInfo"][]>("/orchestrator/models"),
-  modelHealth: (name: string, version: string) =>
-    json<Schemas["ModelHealth"]>(
-      `/orchestrator/models/${encodeURIComponent(name)}/${encodeURIComponent(version)}/health`,
+  systemStatus: () =>
+    orDemo(
+      () => json<Schemas["SystemStatus"]>("/system/status"),
+      demoStatus,
+      () => false,
     ),
-  cameras: () => json<Schemas["Camera"][]>("/config/cameras"),
-  zones: () => json<Schemas["Zone"][]>("/config/zones"),
+  models: () => orDemo(() => json<Schemas["ModelInfo"][]>("/orchestrator/models"), demoModels),
+  modelHealth: (name: string, version: string) =>
+    orDemo(
+      () =>
+        json<Schemas["ModelHealth"]>(
+          `/orchestrator/models/${encodeURIComponent(name)}/${encodeURIComponent(version)}/health`,
+        ),
+      () => demoModelHealth(name, version),
+      () => false,
+    ),
+  cameras: () => orDemo(() => json<Schemas["Camera"][]>("/config/cameras"), demoCameras),
+  zones: () => orDemo(() => json<Schemas["Zone"][]>("/config/zones"), demoZones),
   proposals: (status?: Schemas["ProposalStatus"]) =>
-    json<Schemas["Proposal"][]>(`/proposals${status ? `?status=${status}` : ""}`),
+    orDemo(
+      () => json<Schemas["Proposal"][]>(`/proposals${status ? `?status=${status}` : ""}`),
+      () => (status && status !== "proposed" ? [] : demoProposals()),
+    ),
   decideProposal: (id: number, decision: "approve" | "reject", comment?: string) =>
     json<Schemas["Proposal"]>(`/proposals/${id}/${decision}`, {
       method: "POST",

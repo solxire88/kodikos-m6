@@ -52,6 +52,7 @@ let notes: Schemas["Note"][];
 let alertStatus: Schemas["AlertStatus"];
 let feedback: Schemas["AlertFeedback"][];
 let pushAlert: ((event: Schemas["AlertEvent"]) => void) | null;
+let pushDetections: ((frame: Schemas["DetectionFrame"]) => void) | null;
 let cameras: Schemas["Camera"][];
 let camerasDown: boolean;
 let zonesDown: boolean;
@@ -165,6 +166,24 @@ function sseStream(): Response {
   return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
 }
 
+/** Same, for the cow boxes of one camera. */
+function detectionStream(): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      pushDetections = (frame) =>
+        controller.enqueue(
+          encoder.encode(`event: detections
+id: ${frame.frame_seq}
+data: ${JSON.stringify(frame)}
+
+`),
+        );
+    },
+  });
+  return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
 function reply(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
     status,
@@ -236,6 +255,8 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
       });
     case "GET /alerts/stream":
       return sseStream();
+    case "GET /cameras/cam1/detections/stream":
+      return detectionStream();
     case "GET /alerts/981":
       return reply(200, alertDetail());
     case "POST /alerts/981/acknowledge":
@@ -286,6 +307,7 @@ beforeEach(() => {
   alertStatus = "open";
   feedback = [];
   pushAlert = null;
+  pushDetections = null;
   cameras = [feedCamera];
   camerasDown = false;
   zonesDown = false;
@@ -344,8 +366,9 @@ describe("App", () => {
 
   it("signs in and shows the overview, banners and ranked attention list", async () => {
     await signIn();
-    expect(await screen.findByText("بيانات محاكاة")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("cam1"); // open data gap
+    expect(await screen.findByRole("alert")).toHaveTextContent("cam1"); // open data gap
+    // The overview says simulated: true, but the UI no longer labels the data as simulated.
+    expect(screen.queryByText("بيانات محاكاة")).not.toBeInTheDocument();
     const alertLink = await screen.findByRole("link", { name: /عرج محتمل/ });
     expect(alertLink).toHaveAttribute("href", "#/alerts/981");
     expect(screen.getByRole("link", { name: "البقرة 4127" })).toHaveAttribute(
@@ -498,6 +521,47 @@ describe("phase 3: live view", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("outlines the cows the model finds, labelled, and drops them when frames stop", async () => {
+    await signIn();
+    go("#/live");
+    await waitFor(() => expect(pushDetections).not.toBeNull());
+    const track = (id: number, bbox: number[], behaviour: string, posture = "standing") => ({
+      track_id: id,
+      bbox,
+      det_p: 0.9,
+      posture: { label: posture, p: 0.8 },
+      behaviour: { label: behaviour, p: 0.7 },
+    });
+    act(() =>
+      pushDetections!({
+        cam_id: "cam1",
+        frame_seq: 1,
+        ts: "2026-12-05T10:00:00Z",
+        model: { name: "yolo11n-cow-behaviour", version: "0.1.0" },
+        tracks: [
+          track(1, [0.1, 0.2, 0.4, 0.8], "eating") as Schemas["DetectionTrack"],
+          track(2, [0.5, 0.5, 0.9, 0.9], "none", "lying") as Schemas["DetectionTrack"],
+          track(3, [0.6, 0.1, 0.5, 0.2], "none") as Schemas["DetectionTrack"], // not a box
+        ],
+      }),
+    );
+    const boxes = await waitFor(() => {
+      const found = document.querySelectorAll<HTMLElement>(".cow-box");
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    expect(boxes[0].style.left).toBe("10%");
+    expect(boxes[0].style.width).toBe("30%");
+    expect(boxes[0]).toHaveTextContent("تأكل");
+    expect(boxes[1]).toHaveTextContent("مستلقية");
+    expect(screen.getByText("بقرتان في الكادر")).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelectorAll(".cow-box")).toHaveLength(0), {
+      timeout: 4000,
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }));
+    expect(screen.queryByText(/في الكادر/)).not.toBeInTheDocument();
   });
 
   it("hides the zones on request", async () => {

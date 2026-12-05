@@ -435,6 +435,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/cameras/{cam_id}/detections/stream": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        cam_id: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * @description Server-Sent Events. Event name `detections` with `data` = `DetectionFrame` JSON, one per
+     *     processed frame of this camera (the API relays the vision worker's `cow.observation.v1`
+     *     messages); `heartbeat` every 15 s. Live view only: nothing is stored or replayed, a client
+     *     that reconnects simply picks up the next frame. Shadow-model frames are not relayed.
+     */
+    get: operations["streamDetections"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/alerts/{alert_id}": {
     parameters: {
       query?: never;
@@ -1348,6 +1372,35 @@ export interface components {
       /** @enum {string} */
       event: "created" | "updated" | "closed";
       alert: components["schemas"]["Alert"];
+    };
+    /** @description Cows found in one frame of a camera, boxes normalised to the frame. */
+    DetectionFrame: {
+      cam_id: string;
+      frame_seq: number;
+      /** Format: date-time */
+      ts: string;
+      model: {
+        name: string;
+        version: string;
+      };
+      tracks: components["schemas"]["DetectionTrack"][];
+    };
+    DetectionTrack: {
+      track_id: number;
+      /** @description Normalised [x1, y1, x2, y2], each 0..1, origin top-left. */
+      bbox: number[];
+      det_p?: number;
+      zone?: string | null;
+      posture: {
+        /** @enum {string} */
+        label: "standing" | "lying" | "unknown";
+        p: number;
+      };
+      behaviour: {
+        /** @enum {string} */
+        label: "eating" | "drinking" | "walking" | "mounting" | "none";
+        p: number;
+      };
     };
     AlertFeedbackCreate: {
       /** @enum {string} */
@@ -2403,6 +2456,30 @@ export interface operations {
           "text/event-stream": string;
         };
       };
+    };
+  };
+  streamDetections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        cam_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description SSE stream */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/event-stream": string;
+        };
+      };
+      401: components["responses"]["Unauthorized"];
+      503: components["responses"]["Problem"];
     };
   };
   getAlert: {

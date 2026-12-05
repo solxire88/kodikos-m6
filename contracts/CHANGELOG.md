@@ -2,6 +2,10 @@
 
 Format: one entry per contract-change PR. Newest first. Mark each item `added`, `changed` (additive only within a major) or `breaking` (new major file).
 
+## 2026-12-05 — live detections stream
+
+- added `http/openapi.yaml`: `GET /cameras/{cam_id}/detections/stream` (SSE, event `detections`, heartbeat), schemas `DetectionFrame`, `DetectionTrack`. The API relays `cow.observation.v1` messages (no new MQTT topic); shadow frames are not relayed.
+
 ## 2026-12-05 — reference library
 
 - added `http/openapi.yaml`: `GET|POST /reference-documents`, `GET /agent-tools/search_reference_documents`, schemas `ReferenceDocument`, `ReferenceDocumentUpload`.

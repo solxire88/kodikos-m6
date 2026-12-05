@@ -1,19 +1,22 @@
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 import { useAlarmPreference } from "../alarm";
+import { Icon } from "./Icon";
 
 /** Turns the urgent-alert sound on or off. The click is what lets the browser play sound. */
 export function AlarmToggle() {
   const intl = useIntl();
   const { on, toggle } = useAlarmPreference();
+  const label = intl.formatMessage({ id: on ? "alarm.mute" : "alarm.enable" });
   return (
     <button
       type="button"
-      className="ghost"
+      className="icon-btn"
       aria-pressed={on}
-      title={intl.formatMessage({ id: "alarm.hint" })}
+      aria-label={label}
+      title={`${label}. ${intl.formatMessage({ id: "alarm.hint" })}`}
       onClick={toggle}
     >
-      <FormattedMessage id={on ? "alarm.mute" : "alarm.enable"} />
+      <Icon name="alert" size={20} />
     </button>
   );
 }

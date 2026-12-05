@@ -1,0 +1,26 @@
+# Live view with real cow detection on the looping demo camera (brief 3.1).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.live.yml \
+#     --profile api --profile video --profile vision --profile web up -d --build
+#
+# go2rtc loops modules/infra/media/barn-loop.mp4 as camera `cam1`; vision reads it over RTSP, runs
+# the YOLO11 detector + behaviour classifier from modules/infra/models/ (see its README) and
+# publishes boxes; the API relays them to the browser as SSE next to the WebRTC video.
+# Single camera from the environment: no database schedule, no clips.
+services:
+  vision:
+    environment:
+      DATABASE_URL: ""
+      CAMERA_ID: cam1
+      CAMERA_URL: rtsp://go2rtc:8554/cam1
+      MODEL: yolo11n-cow-behaviour
+      MODEL_VERSION: "0.1.0"
+      FPS: "4"
+    command: ["barn-vision", "run", "--no-clips"]
+    volumes:
+      - ./modules/infra/models:/data/models:ro
+    depends_on: !override
+      mosquitto:
+        condition: service_healthy
+      go2rtc:
+        condition: service_started

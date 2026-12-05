@@ -49,6 +49,7 @@ Sessions are signed tokens (`SESSION_SECRET`), sent as `Authorization: Bearer` o
 | notes | `GET/POST /cows/{cow_id}/notes`, `PATCH/DELETE /notes/{note_id}`, `GET /notes/{note_id}/revisions` |
 | documents | `GET/POST /cows/{cow_id}/documents`, `GET/PATCH/DELETE /documents/{document_id}`, `GET /documents/{document_id}/content` |
 | herd | `GET /herd/overview`, `GET /herd/attention` |
+| detections | `GET /cameras/{cam_id}/detections/stream` (SSE; relays vision's `cow.observation.v1` from MQTT; needs `MQTT_HOST`) |
 | alerts | `GET /alerts`, `GET /alerts/{alert_id}`, `POST /alerts/{alert_id}/acknowledge`, `POST /alerts/{alert_id}/feedback`, `GET /alerts/stream` (SSE) |
 | system | `GET /system/status`, `GET /system/gaps` |
 
