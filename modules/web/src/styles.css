@@ -883,3 +883,266 @@ input[type="checkbox"] {
     grid-column: 1 / -1;
   }
 }
+
+/* ---- Overview analytics: cards rise in, charts draw themselves. All of it is off when the user
+   asks for reduced motion; the charts then simply show their final state. */
+.analytics {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-block: var(--space-4);
+}
+.chart-card h2 {
+  margin-block-end: var(--space-3);
+  font-size: 1.05rem;
+}
+.chart-wide {
+  grid-column: 1 / -1;
+}
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--barn-blue-100);
+  border-radius: 999px;
+}
+.seg button {
+  min-block-size: 36px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--barn-blue-900);
+  font: var(--text-app-label);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.seg button.on {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.donut {
+  position: relative;
+  inline-size: 160px;
+  margin-inline: auto;
+}
+.donut svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.donut-track {
+  fill: none;
+  stroke: var(--barn-blue-100);
+  stroke-width: 16;
+}
+.donut-slice {
+  fill: none;
+  stroke-width: 16;
+  stroke-linecap: butt;
+  animation: donut-in 0.9s ease-out both;
+}
+.donut-slice.is-ok {
+  stroke: var(--brand);
+}
+.donut-slice.is-watch,
+.dot.is-watch,
+.bar-fill.is-watch {
+  stroke: var(--alert-watch-mark);
+  background: var(--alert-watch-mark);
+}
+.donut-slice.is-warn,
+.dot.is-warn {
+  stroke: var(--alert-warn-mark);
+  background: var(--alert-warn-mark);
+}
+.donut-slice.is-urgent,
+.dot.is-urgent {
+  stroke: var(--alert-urgent-mark);
+  background: var(--alert-urgent-mark);
+}
+.donut-centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.donut-pct {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+ul.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+  margin-block-start: var(--space-3);
+  font-size: 0.9rem;
+}
+.dot {
+  display: inline-block;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+}
+.bars {
+  display: grid;
+  gap: var(--space-3);
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(80px, 38%) 1fr auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.bar-track {
+  block-size: 12px;
+  background: var(--barn-blue-100);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.bar-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--brand);
+  border-radius: 999px;
+  transform-origin: inline-start;
+  animation: bar-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.bar-value {
+  font-weight: 700;
+  min-inline-size: 2ch;
+  text-align: end;
+}
+.trend-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--border);
+}
+.spark {
+  inline-size: 96px;
+  block-size: 28px;
+}
+.spark-line,
+.trend-line {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trend {
+  inline-size: 100%;
+  block-size: auto;
+  direction: ltr;
+}
+.trend-band {
+  fill: var(--barn-blue-200);
+  opacity: 0.55;
+}
+.trend-dot {
+  fill: var(--paper, #fff);
+  stroke: var(--brand);
+  stroke-width: 2;
+}
+.grid-line {
+  stroke: var(--border);
+  stroke-dasharray: 3 4;
+}
+.axis {
+  fill: var(--text-muted);
+  font-size: 10px;
+}
+.chart-note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.85rem;
+}
+.draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.2s ease-out 0.15s forwards;
+}
+.fade-in {
+  animation: fade 0.6s ease-out both;
+}
+.rise {
+  animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stat {
+  animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.stat:nth-child(2) {
+  animation-delay: 60ms;
+}
+.stat:nth-child(3) {
+  animation-delay: 120ms;
+}
+.stat:nth-child(4) {
+  animation-delay: 180ms;
+}
+.stat:nth-child(5) {
+  animation-delay: 240ms;
+}
+.attention-item.sev-urgent .badge {
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes bar-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes donut-in {
+  from {
+    opacity: 0;
+    stroke-width: 4;
+  }
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--alert-urgent-mark) 22%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draw,
+  .fade-in,
+  .rise,
+  .stat,
+  .bar-fill,
+  .donut-slice,
+  .attention-item.sev-urgent .badge {
+    animation: none;
+  }
+  .draw {
+    stroke-dashoffset: 0;
+  }
+}

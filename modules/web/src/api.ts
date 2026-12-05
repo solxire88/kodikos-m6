@@ -19,6 +19,7 @@ import {
   demoProposals,
   demoStatus,
   demoTimeline,
+  demoHerdSeries,
   demoZones,
   withDemoAlerts,
 } from "./demo";
@@ -203,6 +204,21 @@ export const api = {
   },
   createCow: (cow: Schemas["CowCreate"]) =>
     json<Schemas["Cow"]>("/cows", { method: "POST", json: cow }),
+  herdSeries: (metric: Schemas["Metric"], days = 7) => {
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 86_400_000);
+    const qs = new URLSearchParams({
+      metric,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      bucket: "1d",
+    });
+    return orDemo(
+      () => json<Schemas["Series"]>(`/herd/series?${qs}`),
+      () => demoHerdSeries(metric),
+      (series) => series.points.length < 2,
+    );
+  },
   createNote: (cowId: string, note: Schemas["NoteCreate"]) =>
     json<Schemas["Note"]>(`${cowPath(cowId)}/notes`, { method: "POST", json: note }),
   documents: (cowId: string) =>
