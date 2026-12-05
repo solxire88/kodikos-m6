@@ -315,6 +315,11 @@ async function fakeFetch(input: RequestInfo | URL, init: RequestInit = {}): Prom
 }
 
 beforeEach(() => {
+  try {
+    localStorage.clear();
+  } catch {
+    // no storage in this environment
+  }
   calls = [];
   signedIn = false;
   notes = [];
@@ -525,6 +530,10 @@ describe("phase 3: live view", () => {
   it("outlines the cows the model finds, labelled, and drops them when frames stop", async () => {
     await signIn();
     go("#/live");
+    expect(pushDetections).toBeNull(); // off until the user turns it on
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }),
+    );
     await waitFor(() => expect(pushDetections).not.toBeNull());
     const track = (id: number, bbox: number[], behaviour: string, posture = "standing") => ({
       track_id: id,
@@ -566,6 +575,9 @@ describe("phase 3: live view", () => {
   it("ignores detection frames from any other model", async () => {
     await signIn();
     go("#/live");
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "إظهار إطار حول الأبقار على الفيديو" }),
+    );
     await waitFor(() => expect(pushDetections).not.toBeNull());
     act(() =>
       pushDetections!({
