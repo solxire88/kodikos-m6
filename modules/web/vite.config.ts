@@ -33,5 +33,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
+    // Tests see exactly what the fake API returns, whatever .env.local says.
+    env: { VITE_DEMO_DATA: "" },
   },
 });

@@ -1,5 +1,6 @@
 /**
- * Live alerts from `GET /alerts/stream` (Server-Sent Events).
+ * Server-Sent Events from the API: live alerts (`GET /alerts/stream`) and the cow boxes of a
+ * camera (`GET /cameras/{id}/detections/stream`, see detectionStream.ts).
  *
  * Read with fetch instead of EventSource so the session header goes along (EventSource
  * cannot send headers). Reconnects with backoff and resumes with Last-Event-ID.
@@ -45,8 +46,15 @@ const sleep = (ms: number, signal: AbortSignal) =>
     });
   });
 
-/** Call `onEvent` for every alert change until the returned function is called. */
-export function subscribeAlerts(onEvent: (event: Schemas["AlertEvent"]) => void): () => void {
+/**
+ * Call `onEvent` with the JSON of every `event` message on `path` until the returned function is
+ * called. A dropped stream is reopened with backoff, resuming from the last event id.
+ */
+export function subscribeSse<T>(
+  path: string,
+  event: string,
+  onEvent: (data: T) => void,
+): () => void {
   const abort = new AbortController();
   const { signal } = abort;
   let lastEventId: string | undefined;
@@ -55,7 +63,7 @@ export function subscribeAlerts(onEvent: (event: Schemas["AlertEvent"]) => void)
     let delay = RETRY_MIN_MS;
     while (!signal.aborted) {
       try {
-        const res = await send("/alerts/stream", {
+        const res = await send(path, {
           accept: "text/event-stream",
           headers: lastEventId ? { "Last-Event-ID": lastEventId } : {},
           signal,
@@ -72,10 +80,10 @@ export function subscribeAlerts(onEvent: (event: Schemas["AlertEvent"]) => void)
           buffer = rest;
           for (const m of messages) {
             if (m.id) lastEventId = m.id;
-            if (m.event !== "alert") continue;
+            if (m.event !== event) continue;
             delay = RETRY_MIN_MS; // the stream works: reset backoff
             try {
-              onEvent(JSON.parse(m.data) as Schemas["AlertEvent"]);
+              onEvent(JSON.parse(m.data) as T);
             } catch {
               // malformed event: skip it, keep the stream
             }
@@ -93,3 +101,7 @@ export function subscribeAlerts(onEvent: (event: Schemas["AlertEvent"]) => void)
   void run();
   return () => abort.abort();
 }
+
+/** Call `onEvent` for every alert change until the returned function is called. */
+export const subscribeAlerts = (onEvent: (event: Schemas["AlertEvent"]) => void) =>
+  subscribeSse("/alerts/stream", "alert", onEvent);

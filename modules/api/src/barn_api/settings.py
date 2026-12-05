@@ -44,6 +44,11 @@ class Settings:
     clip_s3_bucket: str = "barn-clips"
     clip_s3_access_key: str = ""
     clip_s3_secret_key: str = ""
+    # The broker the live detections stream subscribes to; empty host switches the stream off.
+    mqtt_host: str = ""
+    mqtt_port: int = 1883
+    mqtt_username: str = ""
+    mqtt_password: str = ""
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -67,4 +72,8 @@ class Settings:
             clip_s3_bucket=os.environ.get("CLIP_S3_BUCKET", "barn-clips"),
             clip_s3_access_key=os.environ.get("CLIP_S3_ACCESS_KEY", ""),
             clip_s3_secret_key=os.environ.get("CLIP_S3_SECRET_KEY", ""),
+            mqtt_host=os.environ.get("MQTT_HOST", ""),
+            mqtt_port=int(os.environ.get("MQTT_PORT", "1883")),
+            mqtt_username=os.environ.get("MQTT_USERNAME", ""),
+            mqtt_password=os.environ.get("MQTT_PASSWORD", ""),
         )

@@ -5,6 +5,9 @@
 *.pem
 *.key
 
+# Footage for the fake camera (see modules/infra/media/README.md): never committed
+modules/infra/media/*.mp4
+
 # Python
 __pycache__/
 *.py[cod]
@@ -45,3 +48,6 @@ tmp/
 
 # Playwright MCP browser session files
 .playwright-mcp/
+
+# ONNX model weights (large, built from the research .pt files)
+modules/infra/models/*.onnx

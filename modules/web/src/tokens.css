@@ -1,0 +1,332 @@
+/* MooVision â€” generated from tokens.json */
+:root,
+[data-theme="light"] {
+  --barn-blue-900: #10263a; /* Deepest blue. Text on butter-500 and butter-300 (11.0:1), dark panels, the photo scrim, footer and slide backgrounds. Cream text on it: 15.1:1. */
+  --barn-blue-700: #1d4a6f; /* PRIMARY brand colour. Logo, buttons, links and headings on cream-50, paper and cream-100 (9.1:1 on cream-50); cream-50 text on it 9.1:1. About 18% of a layout. */
+  --barn-blue-500: #356e98; /* Secondary blue for icons, chart lines, selected-state strokes and large text on cream-50 or paper (5.3:1). Never for the logo. */
+  --barn-blue-200: #c9dcea; /* Soft blue field for illustration panels and the pressed state of tinted buttons. Text on it: barn-blue-900 (11.0:1) or barn-blue-700 (6.6:1). */
+  --barn-blue-100: #e4eef5; /* Blue tint for selected rows, info panels and tonal buttons. Text on it: barn-blue-900 (13.1:1) or barn-blue-700 (7.9:1). */
+  --butter-500: #f6d874; /* ACCENT. One accent moment per view: the main call to action on a dark blue field, a highlight block, the eye counter in the logo. Always at lightness L* 87 or higher, never used for status. Text on it: barn-blue-900 (11.0:1). */
+  --butter-300: #fae7a8; /* Butter tint for large highlight panels and quote blocks. Text on it: barn-blue-900 (12.5:1) or barn-blue-700 (7.5:1). */
+  --butter-100: #fdf3d3; /* Palest butter for section bands and empty-state illustrations. Text: ink or barn-blue-900. */
+  --cream-50: #fffcf5; /* PAGE BACKGROUND. The light base for web, app and print. Body text on it: ink (15.1:1). */
+  --paper: #ffffff; /* Cards, inputs and sheets that sit on cream-50 or cream-100. Text on it: ink (15.5:1). */
+  --cream-100: #fbf5e6; /* Section bands, list-row hover and quiet panels. Text: ink (14.3:1), sand-700 (6.4:1). */
+  --cream-200: #f1e8d2; /* Sunken fields, Holstein patch tone, progress tracks, dividers on cream-100. Secondary text on it: sand-700 (5.7:1). */
+  --sand-300: #d9ccb0; /* Decorative hairlines and card borders. Not for controls: use sand-500 for any border that must be seen. */
+  --sand-500: #8f8062; /* Borders of inputs and outline buttons, focus-free control edges (3.8:1 on cream-50, 3.5:1 on cream-100). */
+  --sand-700: #645841; /* Secondary text, captions, helper text on cream-50, paper, cream-100 and cream-200 (5.7 to 6.8:1). */
+  --ink: #26241f; /* Warm near-black for body text and headings on cream and paper (15.1:1 on cream-50). */
+  --alert-watch-bg: #fff0c2; /* PRODUCT alert, Watch: card and chip background. Text on it: alert-watch-fg (8.2:1). */
+  --alert-watch-fg: #5e4200; /* PRODUCT alert, Watch: text on alert-watch-bg. */
+  --alert-watch-mark: #e0a100; /* PRODUCT alert, Watch: the filled mark behind the glyph (circle shape). Glyph on it is ink (6.8:1). Lightness L* 70, always below butter-500 (L* 87). */
+  --alert-warn-bg: #ffe0c7; /* PRODUCT alert, Warn: card and chip background. Text on it: alert-warn-fg (7.7:1). */
+  --alert-warn-fg: #74300a; /* PRODUCT alert, Warn: text on alert-warn-bg. */
+  --alert-warn-mark: #e8700a; /* PRODUCT alert, Warn: the filled mark behind the glyph (triangle shape). Glyph on it is ink (5.0:1). */
+  --alert-urgent-bg: #ffd9d6; /* PRODUCT alert, Urgent: card and chip background. Text on it: alert-urgent-fg (7.7:1). */
+  --alert-urgent-fg: #86100e; /* PRODUCT alert, Urgent: text on alert-urgent-bg. */
+  --alert-urgent-mark: #d3302b; /* PRODUCT alert, Urgent: the filled mark behind the glyph (octagon shape). Glyph on it is white (5.0:1); 4.9:1 against cream-50. */
+  --bg: var(--cream-50); /* Semantic: page background. */
+  --surface: var(--paper); /* Semantic: cards, inputs, sheets. */
+  --text: var(--ink); /* Semantic: body text on bg, surface and surface-quiet. */
+  --text-muted: var(
+    --sand-700
+  ); /* Semantic: secondary text on bg, surface, surface-quiet and cream-200. */
+  --brand: var(
+    --barn-blue-700
+  ); /* Semantic: primary buttons, links, active navigation, headings. */
+  --on-brand: var(--cream-50); /* Semantic: text and icons on brand and on barn-blue-900. */
+  --accent: var(--butter-500); /* Semantic: the one accent moment per view. */
+  --on-accent: var(--barn-blue-900); /* Semantic: text and icons on accent and butter tints. */
+  --surface-quiet: var(--cream-100); /* Semantic: section bands and hover rows. */
+  --border: var(--sand-300); /* Semantic: decorative hairlines. */
+  --border-strong: var(--sand-500); /* Semantic: input and outline-button borders (3:1 or more). */
+  --focus-ring: var(
+    --barn-blue-900
+  ); /* Semantic: 3px solid focus ring with a 2px cream-50 gap; 15.1:1 on cream-50, 3:1 or more on every brand surface. */
+  --shadow-card:
+    0 1px 2px rgba(38, 36, 31, 0.08), 0 4px 14px rgba(38, 36, 31, 0.06); /* Resting cards on cream-50. */
+  --shadow-raised:
+    0 2px 4px rgba(16, 38, 58, 0.1), 0 12px 28px rgba(16, 38, 58, 0.12); /* Sheets, menus, a card being dragged. */
+}
+:root {
+  --space-1: 4px; /* Icon-to-text gap, tight stacks. */
+  --space-2: 8px; /* Chip padding, gaps in a row of buttons. */
+  --space-3: 12px; /* List-row inner gap, input vertical padding. */
+  --space-4: 16px; /* Card padding on phones, screen gutters. */
+  --space-5: 24px; /* Card padding on desktop, gap between cards. */
+  --space-6: 32px; /* Gap between groups inside a section. */
+  --space-7: 48px; /* Section padding on phones, hero gaps. */
+  --space-8: 64px; /* Section padding on tablets. */
+  --space-9: 96px; /* Section padding on desktop. */
+  --radius-sm: 8px; /* Chips, small tags, input corners inside dense tables. */
+  --radius-md: 14px; /* Buttons and inputs. */
+  --radius-lg: 22px; /* Cards, alert cards, tiles. */
+  --radius-xl: 32px; /* Hero photo frames, sheets, the patch-window crop. */
+  --radius-pill: 999px; /* Status pills, avatars, toggles. */
+  --touch-min: 48px; /* Minimum height and width of any tappable control. */
+  --touch-primary: 56px; /* Height of the main button on a screen and of list rows that open a cow. */
+  --font-latin: "Nunito", system-ui, sans-serif;
+  --font-arabic: "Cairo", "Noto Sans Arabic", system-ui, sans-serif;
+  --font-ui: "Nunito", "Cairo", system-ui, sans-serif;
+  --text-display: 800 64px/68px var(--font-ui); /* Hero headline, one per page. Sentence case. */
+  --text-h1: 800 48px/54px var(--font-ui); /* Page titles. */
+  --text-h2: 800 36px/42px var(--font-ui); /* Section headings. */
+  --text-h3: 700 28px/34px var(--font-ui); /* Feature and card titles. */
+  --text-lead: 500 20px/30px var(--font-ui); /* Intro paragraph under a headline. */
+  --text-body: 400 18px/28px var(--font-ui); /* Running text. */
+  --text-small: 600 15px/22px var(--font-ui); /* Notes, footers, captions. */
+  --text-eyebrow: 800 13px/16px var(--font-ui); /* Label above a heading. Latin only, uppercase. Arabic never uses letter-spacing or uppercase: use ar-small instead. */
+  --text-app-title: 800 24px/30px var(--font-ui); /* Screen title in the top bar or page. */
+  --text-app-heading: 800 19px/26px var(--font-ui); /* Section and card headings. */
+  --text-app-body: 500 17px/24px var(--font-ui); /* Default app text. 17px minimum for anything read in glare. */
+  --text-app-body-strong: 800 17px/24px var(--font-ui); /* Cow names in lists, key values. */
+  --text-app-label: 700 15px/20px var(--font-ui); /* Input labels, chips, metadata. */
+  --text-app-caption: 600 13px/18px var(--font-ui); /* Smallest text: timestamps only. Never for instructions or alerts. */
+  --text-app-number: 800 36px/40px var(--font-ui); /* Dashboard tile numbers. Western digits, tabular figures. */
+  --text-app-button: 800 18px/24px var(--font-ui); /* Button labels. */
+  --text-ar-display: 800 60px/80px var(--font-arabic); /* Arabic hero headline. 4px smaller than display, 12px taller line. */
+  --text-ar-h1: 800 46px/64px var(--font-arabic); /* Arabic page titles. */
+  --text-ar-h2: 800 34px/50px var(--font-arabic); /* Arabic section headings. */
+  --text-ar-h3: 700 27px/40px var(--font-arabic); /* Arabic feature and card titles. */
+  --text-ar-lead: 500 21px/38px var(--font-arabic); /* Arabic intro paragraph. */
+  --text-ar-body: 400 19px/34px var(--font-arabic); /* Arabic running text. */
+  --text-ar-small: 600 16px/26px var(--font-arabic); /* Arabic notes, footers, eyebrows (no letter-spacing). */
+  --text-ar-app-title: 800 24px/38px var(--font-arabic); /* Arabic screen title. */
+  --text-ar-app-heading: 800 19px/30px var(--font-arabic); /* Arabic section and card headings. */
+  --text-ar-app-body: 600 18px/30px var(--font-arabic); /* Arabic default app text. */
+  --text-ar-app-body-strong: 800 18px/30px var(--font-arabic); /* Arabic cow names, key values. */
+  --text-ar-app-label: 700 15px/24px var(--font-arabic); /* Arabic labels, chips, metadata. */
+  --text-ar-app-caption: 600 14px/22px var(--font-arabic); /* Arabic timestamps only (14px minimum). */
+  --text-ar-app-button: 800 18px/28px var(--font-arabic); /* Arabic button labels. */
+}
+.display {
+  font-family: var(--font-ui);
+  font-size: 64px;
+  line-height: 68px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.h1 {
+  font-family: var(--font-ui);
+  font-size: 48px;
+  line-height: 54px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+.h2 {
+  font-family: var(--font-ui);
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.h3 {
+  font-family: var(--font-ui);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.lead {
+  font-family: var(--font-ui);
+  font-size: 20px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.app-title {
+  font-family: var(--font-ui);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.app-heading {
+  font-family: var(--font-ui);
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.app-body {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.app-body-strong {
+  font-family: var(--font-ui);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.app-label {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.app-caption {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.app-number {
+  font-family: var(--font-ui);
+  font-size: 36px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.app-button {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-display {
+  font-family: var(--font-arabic);
+  font-size: 60px;
+  line-height: 80px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-h1 {
+  font-family: var(--font-arabic);
+  font-size: 46px;
+  line-height: 64px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-h2 {
+  font-family: var(--font-arabic);
+  font-size: 34px;
+  line-height: 50px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-h3 {
+  font-family: var(--font-arabic);
+  font-size: 27px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.ar-lead {
+  font-family: var(--font-arabic);
+  font-size: 21px;
+  line-height: 38px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ar-body {
+  font-family: var(--font-arabic);
+  font-size: 19px;
+  line-height: 34px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.ar-small {
+  font-family: var(--font-arabic);
+  font-size: 16px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ar-app-title {
+  font-family: var(--font-arabic);
+  font-size: 24px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-app-heading {
+  font-family: var(--font-arabic);
+  font-size: 19px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-app-body {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ar-app-body-strong {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  line-height: 30px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+.ar-app-label {
+  font-family: var(--font-arabic);
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.ar-app-caption {
+  font-family: var(--font-arabic);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ar-app-button {
+  font-family: var(--font-arabic);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("/brand/fonts/Nunito-Variable.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Cairo";
+  src: url("/brand/fonts/Cairo-Arabic-Variable.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}

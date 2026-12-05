@@ -56,14 +56,6 @@ function StatusBody({ status }: { status: Schemas["SystemStatus"] }) {
             <FormattedMessage id="status.overall" />
           </span>
         </div>
-        <div className="stat">
-          <span className="stat-value">
-            {t(status.simulated ? "status.simulated.yes" : "status.simulated.no")}
-          </span>
-          <span className="muted">
-            <FormattedMessage id="status.simulated" />
-          </span>
-        </div>
         {status.disk_usage_pct != null && (
           <div className="stat">
             <span className="stat-value">

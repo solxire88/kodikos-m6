@@ -518,6 +518,29 @@ paths:
             text/event-stream:
               schema: { type: string }
               x-sse-event-schema: { $ref: '#/components/schemas/AlertEvent' }
+  /cameras/{cam_id}/detections/stream:
+    parameters:
+      - name: cam_id
+        in: path
+        required: true
+        schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+    get:
+      tags: [system]
+      operationId: streamDetections
+      description: |
+        Server-Sent Events. Event name `detections` with `data` = `DetectionFrame` JSON, one per
+        processed frame of this camera (the API relays the vision worker's `cow.observation.v1`
+        messages); `heartbeat` every 15 s. Live view only: nothing is stored or replayed, a client
+        that reconnects simply picks up the next frame. Shadow-model frames are not relayed.
+      responses:
+        '200':
+          description: SSE stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-sse-event-schema: { $ref: '#/components/schemas/DetectionFrame' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/Problem' }
   /alerts/{alert_id}:
     parameters: [{ $ref: '#/components/parameters/AlertId' }]
     get:
@@ -1349,6 +1372,48 @@ components:
       properties:
         event: { type: string, enum: [created, updated, closed] }
         alert: { $ref: '#/components/schemas/Alert' }
+    DetectionFrame:
+      type: object
+      description: Cows found in one frame of a camera, boxes normalised to the frame.
+      required: [cam_id, frame_seq, ts, model, tracks]
+      properties:
+        cam_id: { type: string }
+        frame_seq: { type: integer, minimum: 0 }
+        ts: { type: string, format: date-time }
+        model:
+          type: object
+          required: [name, version]
+          properties:
+            name: { type: string }
+            version: { type: string }
+        tracks:
+          type: array
+          items: { $ref: '#/components/schemas/DetectionTrack' }
+    DetectionTrack:
+      type: object
+      required: [track_id, bbox, posture, behaviour]
+      properties:
+        track_id: { type: integer, minimum: 0 }
+        bbox:
+          description: Normalised [x1, y1, x2, y2], each 0..1, origin top-left.
+          type: array
+          items: { type: number, minimum: 0, maximum: 1 }
+          minItems: 4
+          maxItems: 4
+        det_p: { type: number, minimum: 0, maximum: 1 }
+        zone: { type: [string, 'null'] }
+        posture:
+          type: object
+          required: [label, p]
+          properties:
+            label: { type: string, enum: [standing, lying, unknown] }
+            p: { type: number, minimum: 0, maximum: 1 }
+        behaviour:
+          type: object
+          required: [label, p]
+          properties:
+            label: { type: string, enum: [eating, drinking, walking, mounting, none] }
+            p: { type: number, minimum: 0, maximum: 1 }
     AlertFeedbackCreate:
       type: object
       required: [label]

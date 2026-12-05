@@ -12,11 +12,6 @@ export function StatusBanners({ overview }: Props) {
   const gaps = (overview.active_gaps ?? []).filter((gap) => !gap.to);
   return (
     <>
-      {overview.simulated && (
-        <div role="status" className="sim-banner">
-          <FormattedMessage id="app.simulated_banner" />
-        </div>
-      )}
       {overview.data_health !== "ok" && (
         <div role="status" className={`health-banner health-${overview.data_health}`}>
           <FormattedMessage id={`health.banner.${overview.data_health}`} />{" "}

@@ -107,6 +107,9 @@ services:
     ports:
       - "127.0.0.1:${GO2RTC_API_PORT:-1984}:1984"
       - "127.0.0.1:${GO2RTC_RTSP_PORT:-8554}:8554"
+      # WebRTC media to the browser (signalling goes through the API port's WebSocket).
+      - "127.0.0.1:${GO2RTC_WEBRTC_PORT:-8555}:8555/tcp"
+      - "127.0.0.1:${GO2RTC_WEBRTC_PORT:-8555}:8555/udp"
 
   # S3 bucket for event clips (vision uploads, key = ab/<sha256>.mp4). SeaweedFS with its S3
   # gateway (MinIO no longer publishes free images). Dev credentials come from .env; for a real

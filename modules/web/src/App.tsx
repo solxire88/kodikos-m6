@@ -6,7 +6,9 @@ import { alarmEnabled, playAlarm, shouldSound } from "./alarm";
 import { api, ApiError, setToken, setUnauthorizedHandler } from "./api";
 import { AlarmToggle } from "./components/AlarmToggle";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { Icon } from "./components/Icon";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
+import { Logo } from "./components/Logo";
 import { StatusBanners } from "./components/StatusBanners";
 import {
   applyDocumentLocale,
@@ -25,7 +27,7 @@ import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
 import { ModelsPage } from "./pages/Models";
 import { StatusPage } from "./pages/Status";
-import { useInstallPrompt, useOnline } from "./pwa";
+import { useOnline } from "./pwa";
 import { approvalsHref, liveHref, modelsHref, overviewHref, statusHref, useRoute } from "./route";
 
 type Props = { initialLocale?: Locale };
@@ -43,7 +45,6 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
   const [liveTick, setLiveTick] = useState(0);
   const route = useRoute();
   const online = useOnline();
-  const installPrompt = useInstallPrompt();
   const debounce = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -128,38 +129,38 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
       )}
       <header className="topbar">
         <a href={overviewHref} className="brand">
-          <FormattedMessage id="app.title" />
+          <Logo />
         </a>
         {user && (
           <nav className="nav" aria-label="main">
             <a href={overviewHref} aria-current={route.name === "overview" ? "page" : undefined}>
+              <Icon name="herd" />
               <FormattedMessage id="nav.overview" />
             </a>
             <a href={liveHref()} aria-current={route.name === "live" ? "page" : undefined}>
+              <Icon name="camera-view" />
               <FormattedMessage id="nav.live" />
             </a>
             <a href={approvalsHref} aria-current={route.name === "approvals" ? "page" : undefined}>
+              <Icon name="approval" />
               <FormattedMessage id="nav.approvals" />
             </a>
             <a href={modelsHref} aria-current={route.name === "models" ? "page" : undefined}>
+              <Icon name="report" />
               <FormattedMessage id="nav.models" />
             </a>
             <a href={statusHref} aria-current={route.name === "status" ? "page" : undefined}>
+              <Icon name="health" />
               <FormattedMessage id="nav.status" />
             </a>
           </nav>
         )}
         <div className="topbar-actions">
-          {installPrompt.canInstall && (
-            <button type="button" className="ghost" onClick={installPrompt.install}>
-              <FormattedMessage id="install.button" />
-            </button>
-          )}
           {user && (
             <>
               <AlarmToggle />
               <bdi className="who">{user.display_name || user.username}</bdi>
-              <button type="button" className="ghost" onClick={logout}>
+              <button type="button" className="topbar-link" onClick={logout}>
                 <FormattedMessage id="auth.logout" />
               </button>
             </>

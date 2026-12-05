@@ -468,14 +468,61 @@ class AlertEvent(BaseModel):
     alert: Alert
 
 
+class Model(BaseModel):
+    name: str
+    version: str
+
+
+class BboxItem(RootModel[float]):
+    root: float = Field(..., ge=0.0, le=1.0)
+
+
 class Label(StrEnum):
+    standing = "standing"
+    lying = "lying"
+    unknown = "unknown"
+
+
+class Posture(BaseModel):
+    label: Label
+    p: float = Field(..., ge=0.0, le=1.0)
+
+
+class Label1(StrEnum):
+    eating = "eating"
+    drinking = "drinking"
+    walking = "walking"
+    mounting = "mounting"
+    none = "none"
+
+
+class Behaviour(BaseModel):
+    label: Label1
+    p: float = Field(..., ge=0.0, le=1.0)
+
+
+class DetectionTrack(BaseModel):
+    track_id: int = Field(..., ge=0)
+    bbox: list[BboxItem] = Field(
+        ...,
+        description="Normalised [x1, y1, x2, y2], each 0..1, origin top-left.",
+        max_length=4,
+        min_length=4,
+    )
+    det_p: float | None = Field(None, ge=0.0, le=1.0)
+    zone: str | None = None
+    posture: Posture
+    behaviour: Behaviour
+
+
+class Label2(StrEnum):
     confirmed = "confirmed"
     false_alarm = "false_alarm"
     vet_called = "vet_called"
 
 
 class AlertFeedbackCreate(BaseModel):
-    label: Label
+    label: Label2
     comment: str | None = Field(None, max_length=2000)
 
 
@@ -758,6 +805,18 @@ class AlertDetail(Alert):
     clips: list[Clip] | None = None
     notes: list[Note] | None = None
     feedback: list[AlertFeedback] | None = None
+
+
+class DetectionFrame(BaseModel):
+    """
+    Cows found in one frame of a camera, boxes normalised to the frame.
+    """
+
+    cam_id: str
+    frame_seq: int = Field(..., ge=0)
+    ts: AwareDatetime
+    model: Model
+    tracks: list[DetectionTrack]
 
 
 class SystemStatus(BaseModel):

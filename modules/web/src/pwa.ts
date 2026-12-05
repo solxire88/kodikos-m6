@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 /** Register the offline-shell service worker. Production builds only: in dev it would hide edits. */
 export function registerServiceWorker(): void {
@@ -24,29 +24,4 @@ export function useOnline(): boolean {
     () => navigator.onLine,
     () => true,
   );
-}
-
-type InstallEvent = Event & { prompt: () => Promise<void> };
-
-/** The browser's "install app" prompt, kept until the user asks for it. */
-export function useInstallPrompt(): { canInstall: boolean; install: () => void } {
-  const [event, setEvent] = useState<InstallEvent | null>(null);
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvent(e as InstallEvent);
-    };
-    const onInstalled = () => setEvent(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-  const install = useCallback(() => {
-    void event?.prompt();
-    setEvent(null);
-  }, [event]);
-  return { canInstall: event !== null, install };
 }
