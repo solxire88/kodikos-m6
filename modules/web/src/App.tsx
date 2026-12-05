@@ -23,7 +23,6 @@ import { AlertPage } from "./pages/Alert";
 import { ApprovalsPage } from "./pages/Approvals";
 import { CowPage } from "./pages/Cow";
 import { LivePage } from "./pages/Live";
-import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
 import { ModelsPage } from "./pages/Models";
 import { StatusPage } from "./pages/Status";
@@ -56,7 +55,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
     if (isLocale(next.locale)) setLocale(next.locale);
   }, []);
 
-  // A request answered 401 means the session ended: show the sign-in page, keep nothing.
+  // A request answered 401 means the barn service is not reachable as a user: show the retry panel.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setToken(null);
@@ -66,7 +65,7 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
     return () => setUnauthorizedHandler(null);
   }, []);
 
-  // Restore the session (cookie or stored token) once.
+  // Ask the API who is using the app once; the web server signs requests in on the server side.
   useEffect(() => {
     api.me().then(signedIn, (err: unknown) => {
       if (err instanceof ApiError && err.status === 401) setToken(null);
@@ -104,14 +103,6 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
   function changeLocale(next: Locale) {
     setLocale(next);
     if (user) api.updateMe({ locale: next }).catch(() => undefined); // saved per user
-  }
-
-  function logout() {
-    api.logout().catch(() => undefined);
-    setToken(null);
-    setUser(null);
-    setOverview(null);
-    window.location.hash = overviewHref;
   }
 
   return (
@@ -160,9 +151,6 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
             <>
               <AlarmToggle />
               <bdi className="who">{user.display_name || user.username}</bdi>
-              <button type="button" className="topbar-link" onClick={logout}>
-                <FormattedMessage id="auth.logout" />
-              </button>
             </>
           )}
           <LanguageSwitcher locale={locale} onChange={changeLocale} />
@@ -176,7 +164,21 @@ export function App({ initialLocale = DEFAULT_LOCALE }: Props) {
             </p>
           </main>
         )}
-        {user === null && <Login onLogin={(session) => signedIn(session.user)} />}
+        {user === null && (
+          <main className="page page-narrow">
+            <div className="card" role="alert">
+              <h1>
+                <FormattedMessage id="session.unavailable.title" />
+              </h1>
+              <p className="muted">
+                <FormattedMessage id="session.unavailable.body" />
+              </p>
+              <button type="button" className="primary" onClick={() => window.location.reload()}>
+                <FormattedMessage id="session.unavailable.retry" />
+              </button>
+            </div>
+          </main>
+        )}
         {user && route.name === "cow" && <CowPage key={route.cowId} cowId={route.cowId} />}
         {user && route.name === "alert" && (
           <AlertPage key={route.alertId} alertId={route.alertId} refreshKey={liveTick} />

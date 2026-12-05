@@ -407,7 +407,7 @@ describe("requests", () => {
     expect(sawSignal).toBe(own.signal);
   });
 
-  it("calls the unauthorized handler on 401 for signed-in requests, not for the login itself", async () => {
+  it("calls the unauthorized handler on a 401 answer", async () => {
     const handler = vi.fn();
     setUnauthorizedHandler(handler);
     vi.stubGlobal(
@@ -418,8 +418,6 @@ describe("requests", () => {
       ),
     );
     await expect(api.herdOverview()).rejects.toBeInstanceOf(ApiError);
-    expect(handler).toHaveBeenCalledTimes(1);
-    await expect(api.login({ username: "a", password: "b" })).rejects.toBeInstanceOf(ApiError);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });

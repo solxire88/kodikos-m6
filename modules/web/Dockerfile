@@ -10,4 +10,5 @@ RUN pnpm install --frozen-lockfile --filter web... && pnpm --filter web build
 FROM caddy:2
 COPY --from=build /app/modules/web/dist /srv
 COPY modules/web/Caddyfile /etc/caddy/Caddyfile
-CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+COPY modules/web/docker-entrypoint.sh /docker-entrypoint.sh
+ENTRYPOINT ["/docker-entrypoint.sh"]
