@@ -317,7 +317,7 @@
   <h3>How the two vision models work together</h3>
   <p>The detector finds cows. The classifier then looks at the cut-out picture of each cow and names the behaviour. <i>Lying</i> and <i>standing</i> become the cow's posture. <i>Eating, drinking, walking</i> and <i>mounting</i> become her behaviour, with posture set to standing. If the classifier is not confident enough, the result is <i>unknown</i> and nothing is claimed.</p>
   <p>Both models run in the same adapter, with an agreed format that every model must follow. The adapter checks the file of each model against a stored checksum when it starts, so a changed file is refused. Models are exported to the ONNX format and run on the machine's CPU, so no graphics card is needed.</p>
-  <p>On their own validation sets the detector reached a mean average precision (mAP50) of 0.49 and the classifier a top-1 accuracy of 0.875. We read these as a starting point, not as proof. Each new model first runs in shadow mode next to the current one. The orchestrator compares them, and a person decides in Approvals whether to promote it.</p>
+  <p>On their own validation sets the detector reached a mean average precision (mAP50) of 0.61 and the classifier a top-1 accuracy of 0.875. We read these as a starting point, not as proof. Each new model first runs in shadow mode next to the current one. The orchestrator compares them, and a person decides in Approvals whether to promote it.</p>
 </section>
 
 <section id="s6">
@@ -392,7 +392,7 @@
   <div class="short"><b>In short.</b> The foundation is in place. The next job is to prove accuracy on real barns and to finish the licence checks.</div>
   <h3>What is still to prove</h3>
   <ul>
-    <li><b>Accuracy in a real barn.</b> The two vision models have been checked on their own validation sets and on test pictures, not yet on a full barn over time. The detector can wrongly label a person as a cow, and dark cows in night footage are easy to miss. We run them in shadow first and tune thresholds on each barn.</li>
+    <li><b>Accuracy in a real barn.</b> The two vision models have been checked on their own validation sets and on test pictures, not yet on a full barn over time. The detector finds most cows, including dark ones, but it can box a logo or watermark on the video and still misses some cows that are far away or at the edge of the picture. We run them in shadow first and tune thresholds on each barn.</li>
     <li><b>Label quality.</b> Better health models need good labels. Staff feedback on alerts, vet treatments and calving dates will provide them over time.</li>
     <li><b>Identity.</b> One camera cannot follow every cow across the barn. MooVision shows <i>unresolved</i> when it is not sure, and relies on tag reads, records and later wearables.</li>
     <li><b>Licences.</b> The model weights come from Ultralytics under AGPL-3.0, and the licences of the training datasets still need checking. This must be settled before commercial use.</li>
