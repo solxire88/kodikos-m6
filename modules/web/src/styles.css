@@ -828,3 +828,58 @@ input[type="checkbox"] {
 .agent-note .agent-vet {
   margin: 0;
 }
+
+/* ---- Herd page: readable table, search row, two-column add form */
+.table-wrap {
+  overflow-x: auto;
+  margin-block-start: var(--space-3);
+}
+.herd-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+.herd-table th,
+.herd-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  border-block-end: 1px solid var(--border);
+  white-space: nowrap;
+}
+.herd-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--barn-blue-100);
+  color: var(--barn-blue-900);
+  font-weight: 700;
+}
+.herd-table tbody tr:hover {
+  background: var(--barn-blue-100);
+}
+.herd-table tbody th {
+  font-weight: 700;
+}
+.herd-table td:last-child {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.card .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+.card .row > label {
+  flex: 1 1 220px;
+}
+@media (min-width: 900px) {
+  #add-cow-title + form.form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+  #add-cow-title + form.form > button {
+    grid-column: 1 / -1;
+  }
+}
