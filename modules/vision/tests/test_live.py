@@ -569,3 +569,23 @@ def test_a_clip_row_is_written_with_the_files_sha256_and_the_alert_id(vision_db,
     assert row[0] == "cam1" and row[1] == rel and row[4] == alert_id
     assert row[2] == hashlib.sha256((store / rel).read_bytes()).hexdigest()
     assert row[3] == (store / rel).stat().st_size and row[5] == timedelta(seconds=20)
+
+
+def test_the_service_reports_itself_ok_and_repeats_on_a_schedule():
+    cam = CameraConfig("cam1", url="x", schedule=[Schedule(MOCK, "0.1.0", 1.0, "live")])
+    pub = Collect()
+    service = VisionService(
+        site_id="site-dev",
+        cameras=[cam],
+        publisher=pub,
+        make_grabber=lambda **kw: ScriptGrabber(1, **kw),
+    )
+    service.build()
+    t0 = datetime(2026, 12, 5, 6, 0, tzinfo=UTC)
+    service.tick(t0)
+    service.tick(t0 + timedelta(seconds=10))  # too soon: no second message
+    service.tick(t0 + timedelta(seconds=31))
+    beats = [m[1] for m in pub.msgs if m[0] == "barn/site-dev/health/vision/v1"]
+    assert len(beats) == 2
+    assert all(b["component"] == "vision" and b["status"] == "ok" for b in beats)
+    assert all(errors("system.health.v1", b) == [] for b in beats)
