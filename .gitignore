@@ -51,3 +51,4 @@ tmp/
 
 # ONNX model weights (large, built from the research .pt files)
 modules/infra/models/*.onnx
+!modules/infra/media/barn-loop.mp4
