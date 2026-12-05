@@ -6,6 +6,10 @@ It runs on one machine in the barn, works without the internet, and the app is i
 
 > MooVision is not a veterinary service. It never gives a diagnosis, a treatment, a dose or a withdrawal period. When health is at stake it says: call a vet.
 
+## Demo
+
+**[Watch the demo video of the app](https://drive.google.com/file/d/1nrfc6t8Rwk3r_dYcskjeqlCxoX5heHk3/view?usp=drive_link)** (Google Drive).
+
 ## What it does
 
 - **Needs-attention list.** Cows ranked by urgency with the reason in one line, updated live.
